@@ -4,7 +4,8 @@
       {{
         mode() === 'list'
           ? isTicket
-            ? ('support_requests' | t)
+            ? ((session.account()?.role === 'USER' ? 'my_support_requests' : 'support_requests')
+              | t)
             : ('users' | t)
           : mode() === 'create'
             ? isTicket
@@ -29,24 +30,53 @@
   </div>
   <div class="heading-actions">
     @if (editing && isTicket) {
-      <span class="badge">{{ editing['code'] ?? '#' + editing.id }}</span>
+      <strong class="ticket-code">{{ ticketReference(editing) }}</strong>
     }
-    <span class="badge" data-tone="neutral">{{ 'demo_data' | t }}</span>
-    @if (mode() === 'list') {
-      <a
-        class="primary"
-        [routerLink]="['/', resource(), 'new']"
-        [queryParams]="isTicket && requesterId ? { requesterId } : null"
-        ><i class="bi bi-plus-lg" aria-hidden="true"></i
-        >{{ isTicket ? ('new_request' | t) : ('add_user' | t) }}</a
-      >
-    } @else {
+    @if (!secured) {
+      <span class="badge" data-tone="neutral">{{ 'demo_data' | t }}</span>
+    }
+    @if (mode() !== 'list') {
       <a class="text-button" [routerLink]="['/', resource()]" [queryParams]="scope"
         ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
       >
+    } @else {
+      <button type="button" class="secondary" [disabled]="busy" (click)="load(page)">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
+      </button>
     }
   </div>
 </div>
+@if (isTicket && editing && secured) {
+  <section class="panel ticket-actions-bar" [attr.aria-label]="'actions' | t">
+    <div class="iam-actions">
+      <span class="badge">{{ status(editing['status'])?.label | t }}</span>
+      @if (mode() === 'view' && canEdit(editing)) {
+        <a
+          class="text-button"
+          [routerLink]="['/tickets', editing.id, 'edit']"
+          [queryParams]="scope"
+          >{{ 'edit_request' | t }}</a
+        >
+      }
+    </div>
+    <app-ticket-actions [ticket]="editing" (changed)="changeTicket($event)" />
+    @if (ownTicket) {
+      <p class="muted">
+        {{
+          (canEdit(editing)
+            ? 'ticket_edit_window'
+            : editing['status'] === 'CLOSED'
+              ? 'this_request_is_closed'
+              : 'api_TICKET_EDIT_EXPIRED'
+          ) | t
+        }}
+      </p>
+    }
+  </section>
+}
+@if (isTicket && mode() === 'list') {
+  <app-quick-ticket [names]="accountNames" [scope]="scope" (changed)="changeTicket($event)" />
+}
 @if (notice) {
   <p class="notice success" role="status">
     <i class="bi bi-check-circle" aria-hidden="true"></i>
@@ -89,73 +119,145 @@
         <a class="notice-link" routerLink="/tickets">{{ 'see_all_requests' | t }}</a>
       </p>
     }
-    <form
-      class="toolbar"
-      [class.ticket-toolbar]="isTicket"
-      [class.users-toolbar]="!isTicket"
-      (ngSubmit)="applyFilters()"
-    >
-      <label class="field search-field"
-        >{{ 'search' | t }}
-        <input
-          type="search"
-          name="search"
-          maxlength="100"
-          [placeholder]="isTicket ? ('code_title_or_description' | t) : ('name_or_email' | t)"
-          [(ngModel)]="search"
-        />
-      </label>
-      <label class="field"
-        >{{ isTicket ? ('status' | t) : ('role' | t) }}
-        <select name="filter" [(ngModel)]="filter">
-          <option value="">{{ 'all' | t }}</option>
-          @for (item of filters; track item.value) {
-            <option [value]="item.value">{{ item.label | t }}</option>
+    <div class="table-command-strip">
+      <form
+        class="toolbar"
+        [class.ticket-toolbar]="isTicket"
+        [class.users-toolbar]="!isTicket"
+        (ngSubmit)="applyFilters()"
+      >
+        <div
+          class="field search-field ticket-search-box"
+          (focusin)="searchOpen = true"
+          (focusout)="leaveSearch($event)"
+          (keydown.escape)="searchOpen = false"
+        >
+          <label for="workspace-search">{{ 'search' | t }}</label>
+          <input
+            id="workspace-search"
+            type="search"
+            name="search"
+            maxlength="100"
+            autocomplete="off"
+            [disabled]="batchBusy()"
+            [placeholder]="isTicket ? ('ticket_search_placeholder' | t) : ('name_or_email' | t)"
+            [ngModel]="search"
+            (ngModelChange)="searchChanged($event)"
+          />
+          @if (
+            isTicket &&
+            searchOpen &&
+            search.trim() &&
+            applied.search === search.trim() &&
+            !busy &&
+            !error
+          ) {
+            <section class="ticket-search-results" aria-label="{{ 'ticket_suggestions' | t }}">
+              <strong>{{ 'ticket_suggestions' | t }}</strong>
+              <ul>
+                @for (row of rows.slice(0, 5); track row.id) {
+                  <li>
+                    <a [routerLink]="['/tickets', row.id, itemMode(row)]" [queryParams]="scope">
+                      <span>{{ ticketReference(row) }} · {{ row['title'] }}</span>
+                      <small class="muted">{{ categoryName(+(row['categoryId'] ?? 0)) }}</small>
+                    </a>
+                  </li>
+                } @empty {
+                  <li class="muted">{{ 'no_matching_results' | t }}</li>
+                }
+              </ul>
+            </section>
           }
-        </select>
-      </label>
-      @if (isTicket) {
+        </div>
         <label class="field"
-          >{{ 'priority' | t }}
-          <select name="priorityFilter" [(ngModel)]="priorityFilter">
+          >{{ isTicket ? ('status' | t) : ('role' | t) }}
+          <select
+            name="filter"
+            [disabled]="batchBusy()"
+            [ngModel]="filter"
+            (ngModelChange)="filter = $event; applyFilters()"
+          >
             <option value="">{{ 'all' | t }}</option>
-            @for (item of priorities; track item.value) {
+            @for (item of filters; track item.value) {
               <option [value]="item.value">{{ item.label | t }}</option>
             }
           </select>
         </label>
+        @if (isTicket) {
+          <label class="field"
+            >{{ 'priority' | t }}
+            <select
+              name="priorityFilter"
+              [disabled]="batchBusy()"
+              [ngModel]="priorityFilter"
+              (ngModelChange)="priorityFilter = $event; applyFilters()"
+            >
+              <option value="">{{ 'all' | t }}</option>
+              @for (item of priorities; track item.value) {
+                <option [value]="item.value">{{ item.label | t }}</option>
+              }
+            </select>
+          </label>
+          <label class="field"
+            >{{ 'request_category' | t }}
+            <select
+              name="categoryFilter"
+              [disabled]="batchBusy()"
+              [ngModel]="categoryFilter"
+              (ngModelChange)="categoryFilter = $event; applyFilters()"
+            >
+              <option [ngValue]="0">{{ 'all_categories' | t }}</option>
+              @for (item of categoryOptions; track item.id) {
+                <option [ngValue]="item.id">{{ categoryName(item.id) }}</option>
+              }
+            </select>
+          </label>
+        }
         <label class="field"
-          >{{ 'request_category' | t }}
-          <select name="categoryFilter" [(ngModel)]="categoryFilter">
-            <option [ngValue]="0">{{ 'all_categories' | t }}</option>
-            @for (item of categoryOptions; track item.id) {
-              <option [ngValue]="item.id">{{ i18n.category(item) }}</option>
+          >{{ 'sort_by' | t }}
+          <select
+            name="order"
+            [disabled]="batchBusy()"
+            [ngModel]="order"
+            (ngModelChange)="order = $event; applyFilters()"
+          >
+            @if (isTicket) {
+              <option value="recent">{{ 'newest_first' | t }}</option>
             }
+            <option value="asc">{{ 'a_to_z' | t }}</option>
+            <option value="desc">{{ 'z_to_a' | t }}</option>
           </select>
         </label>
+        <div class="toolbar-actions">
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="busy || batchBusy()"
+            (click)="clearFilters()"
+          >
+            {{ 'clear_filters' | t }}
+          </button>
+        </div>
+      </form>
+      @if (!selection.ids().size) {
+        <a
+          class="primary"
+          [routerLink]="['/', resource(), 'new']"
+          [queryParams]="isTicket && requesterId ? { requesterId } : null"
+          ><i class="bi bi-plus-lg" aria-hidden="true"></i
+          >{{ isTicket ? ('new_request' | t) : ('add_user' | t) }}</a
+        >
       }
-      <label class="field"
-        >{{ 'sort_by' | t }}
-        <select name="order" [(ngModel)]="order">
-          @if (isTicket) {
-            <option value="recent">{{ 'newest_first' | t }}</option>
-          }
-          <option value="asc">{{ 'a_to_z' | t }}</option>
-          <option value="desc">{{ 'z_to_a' | t }}</option>
-        </select>
-      </label>
-      <div class="toolbar-actions">
-        <button class="primary" type="submit" [disabled]="busy">
-          <i class="bi bi-search" aria-hidden="true"></i> {{ 'search_2' | t }}
-        </button>
-        <button class="text-button" type="button" [disabled]="busy" (click)="clearFilters()">
-          {{ 'clear_filters' | t }}
-        </button>
-      </div>
-    </form>
-    @if (canDelete) {
-      <app-bulk-actions [selection]="selection" (archived)="load(1)" />
-    }
+      @if (canDelete) {
+        <app-bulk-actions
+          [selection]="selection"
+          [rows]="rows"
+          [scope]="scope"
+          [batchEnabled]="secured"
+          (archived)="load(1)"
+        />
+      }
+    </div>
     @if (busy) {
       <app-loading />
     } @else if (!error) {
@@ -190,7 +292,11 @@
           [attr.aria-label]="isTicket ? ('request_list' | t) : ('user_list' | t)"
           tabindex="0"
         >
-          <table [class.ticket-table]="isTicket">
+          <table
+            [class.ticket-table]="isTicket"
+            class="admin-data-table"
+            animate.enter="page-content-enter"
+          >
             <thead>
               <tr>
                 @if (canDelete) {
@@ -198,6 +304,7 @@
                     <input
                       type="checkbox"
                       [attr.aria-label]="'select_page' | t"
+                      [disabled]="batchBusy()"
                       [checked]="selection.ids().size === rowIds.length"
                       [indeterminate]="
                         selection.ids().size > 0 && selection.ids().size < rowIds.length
@@ -206,7 +313,7 @@
                     />
                   </th>
                 }
-                <th scope="col">{{ 'code' | t }}</th>
+                <th scope="col">{{ 'ticket_number_label' | t }}</th>
                 <th scope="col">{{ isTicket ? ('title' | t) : ('full_name' | t) }}</th>
                 @if (isTicket) {
                   <th scope="col">{{ 'category' | t }}</th>
@@ -225,11 +332,12 @@
             </thead>
             <tbody>
               @for (row of rows; track row.id) {
-                <tr>
+                <tr [class.is-selected]="selection.ids().has(row.id)">
                   @if (canDelete) {
                     <td class="selection-cell">
                       <input
                         type="checkbox"
+                        [disabled]="batchBusy()"
                         [attr.aria-label]="
                           'select_item'
                             | t
@@ -245,10 +353,30 @@
                     </td>
                   }
                   <td>
-                    <span class="badge">{{ row['code'] ?? '#' + row.id }}</span>
+                    @if (isTicket) {
+                      <button
+                        class="text-button table-quick-view ticket-code"
+                        type="button"
+                        (click)="quickTicket()?.open(row.id)"
+                      >
+                        {{ ticketReference(row) }}
+                      </button>
+                    } @else {
+                      <span class="badge">{{ ticketReference(row) }}</span>
+                    }
                   </td>
                   <td class="title-cell">
-                    <strong>{{ isTicket ? row[displayField] : (i18n.personKey(row) | t) }}</strong>
+                    @if (isTicket) {
+                      <button
+                        class="text-button table-quick-view"
+                        type="button"
+                        (click)="quickTicket()?.open(row.id)"
+                      >
+                        {{ row[displayField] }}
+                      </button>
+                    } @else {
+                      <strong>{{ i18n.personKey(row) | t }}</strong>
+                    }
                   </td>
                   @if (isTicket) {
                     <td>{{ categoryName(+(row['categoryId'] ?? 0)) }}</td>
@@ -289,23 +417,38 @@
                   <td class="aux-cell">
                     <app-row-menu
                       [menuId]="resource() + '-actions-' + row.id"
-                      [rowName]="isTicket ? (row[displayField]?.toString() ?? '') : (i18n.personKey(row) | t)"
+                      [rowName]="
+                        isTicket ? (row[displayField]?.toString() ?? '') : (i18n.personKey(row) | t)
+                      "
                     >
-                      <a
-                        class="row-menu-item"
-                        [routerLink]="['/', resource(), row.id, requesterId ? 'view' : 'edit']"
-                        [queryParams]="scope"
-                      >
-                        <i class="bi" [class]="requesterId || row['status'] === 'CLOSED' ? 'bi-eye' : 'bi-pencil'" aria-hidden="true"></i>
-                        {{
-                          (requesterId || row['status'] === 'CLOSED' ? 'view_action' : 'edit') | t
-                        }}
-                      </a>
+                      @if (isTicket) {
+                        <button
+                          class="row-menu-item"
+                          type="button"
+                          (click)="quickTicket()?.open(row.id)"
+                        >
+                          <i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}
+                        </button>
+                      }
+                      @if (!isTicket || canEdit(row)) {
+                        <a
+                          class="row-menu-item"
+                          [routerLink]="['/', resource(), row.id, itemMode(row)]"
+                          [queryParams]="scope"
+                        >
+                          <i
+                            class="bi"
+                            [class]="itemMode(row) === 'view' ? 'bi-eye' : 'bi-pencil'"
+                            aria-hidden="true"
+                          ></i>
+                          {{ (itemMode(row) === 'view' ? 'view_action' : 'edit') | t }}
+                        </a>
+                      }
                       @if (canDelete) {
                         <button
                           class="row-menu-item is-danger"
                           type="button"
-                          [disabled]="bulk()?.busy()"
+                          [disabled]="batchBusy()"
                           (click)="bulk()?.ask([row.id])"
                         >
                           <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
@@ -317,7 +460,11 @@
                           [disabled]="statusSaving"
                           (click)="toggleUser(row)"
                         >
-                          <i class="bi" [class]="row['isActive'] ? 'bi-pause-circle' : 'bi-play-circle'" aria-hidden="true"></i>
+                          <i
+                            class="bi"
+                            [class]="row['isActive'] ? 'bi-pause-circle' : 'bi-play-circle'"
+                            aria-hidden="true"
+                          ></i>
                           {{ (row['isActive'] ? 'deactivate_action' : 'activate_action') | t }}
                         </button>
                       }
@@ -327,33 +474,6 @@
               }
             </tbody>
           </table>
-        </div>
-        <div class="pagination">
-          <p role="status">
-            {{ 'showing' | t }} {{ startRow }}–{{ startRow + rows.length - 1 }} / {{ total }}
-            {{ 'results' | t }}
-          </p>
-          <div class="pager">
-            <button
-              class="secondary"
-              type="button"
-              [disabled]="page <= 1"
-              (click)="load(page - 1)"
-              [attr.aria-label]="'previous_page' | t"
-            >
-              <i class="bi bi-chevron-left" aria-hidden="true"></i>
-            </button>
-            <span>{{ 'page' | t }} {{ page }} / {{ totalPages }}</span>
-            <button
-              class="secondary"
-              type="button"
-              [disabled]="page >= totalPages"
-              (click)="load(page + 1)"
-              [attr.aria-label]="'next_page' | t"
-            >
-              <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </button>
-          </div>
         </div>
       } @else {
         <div class="empty-data" role="status">
@@ -368,11 +488,75 @@
           }
         </div>
       }
+      <div class="pagination table-footer">
+        <p role="status">
+          {{ 'showing' | t }} {{ rows.length ? startRow : 0 }}–{{
+            rows.length ? startRow + rows.length - 1 : 0
+          }}
+          / {{ total }}
+          {{ 'results' | t }}
+        </p>
+        <div class="table-footer-controls">
+          @if (isTicket) {
+            <label class="field ticket-page-size">
+              <span>{{ 'rows_per_page' | t }}</span>
+              <select [ngModel]="pageSize" (ngModelChange)="pageSize = $event; applyFilters()">
+                @for (size of pageSizes; track size) {
+                  <option [ngValue]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+          }
+          <div class="pager">
+            <button
+              class="secondary"
+              type="button"
+              [disabled]="page <= 1"
+              (click)="load(page - 1)"
+              [attr.aria-label]="'previous_page' | t"
+            >
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <span>{{ 'page' | t }} {{ page }} / {{ totalPages || 1 }}</span>
+            <button
+              class="secondary"
+              type="button"
+              [disabled]="page >= totalPages"
+              (click)="load(page + 1)"
+              [attr.aria-label]="'next_page' | t"
+            >
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
     }
   </section>
 } @else if (busy) {
   <app-loading />
 } @else if (fields.length && (mode() === 'create' || editing)) {
+  @if (editing?.mergedInto; as target) {
+    <p class="notice">
+      {{ 'merged_into' | t }}
+      <a class="notice-link" [routerLink]="['/tickets', target.id, 'view']">{{
+        formatTicketCode(target.code)
+      }}</a>
+    </p>
+  }
+  @if (editing?.mergedTickets?.length) {
+    <section class="panel merged-ticket-list">
+      <h2>{{ 'merged_tickets' | t }}</h2>
+      <ul>
+        @for (source of editing?.mergedTickets; track source.id) {
+          <li>
+            <a [routerLink]="['/tickets', source.id, 'view']">{{
+              formatTicketCode(source.code)
+            }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
   <div class="editor-layout" [class.ticket-editor-layout]="isTicket">
     <form class="panel editor" #editor="ngForm" (ngSubmit)="save(editor)">
       <div class="editor-heading">
@@ -387,6 +571,53 @@
           }}
         </p>
       </div>
+      @if (isTicket && mode() === 'create') {
+        <div class="wide">
+          <div class="ticket-number-preview" aria-live="polite">
+            <strong>{{ 'ticket_number_field' | t }}</strong>
+            <strong class="ticket-code">{{ ticketNumber }}</strong>
+          </div>
+          @if (ticketNumberError) {
+            <small class="field-error">{{ ticketNumberError | t }}</small>
+          }
+        </div>
+      }
+      @if (editing?.['responseDueAt']; as responseDueAt) {
+        <section class="wide iam-fieldset">
+          <h3>{{ 'sla_ticket' | t }}</h3>
+          <dl class="iam-fields iam-metadata">
+            <div>
+              <dt>{{ 'sla_response_due' | t }}</dt>
+              <dd>{{ $any(responseDueAt) | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
+              <dd class="badge">
+                {{ slaStatus($any(responseDueAt), $any(editing?.['firstResponseAt'])) | t }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'sla_resolution_due' | t }}</dt>
+              <dd>{{ $any(editing?.['resolutionDueAt']) | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
+              <dd class="badge">
+                {{
+                  slaStatus($any(editing?.['resolutionDueAt']), $any(editing?.['resolvedAt'])) | t
+                }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      }
+      @if (requesterProfile; as requester) {
+        <section class="wide iam-fieldset">
+          <h3>{{ 'requester_details' | t }}</h3>
+          <strong>{{ requester['fullName'] }}</strong>
+          @if (requester['department'] || requester['position']) {
+            <p class="muted">
+              {{ requester['department']
+              }}{{ requester['department'] && requester['position'] ? ' · ' : ''
+              }}{{ requester['position'] }}
+            </p>
+          }
+        </section>
+      }
       @for (field of fields; track field.key) {
         @let control = editor.controls[field.key];
         @let invalid = control?.invalid && (control?.touched || editor.submitted);
@@ -402,8 +633,9 @@
               <select
                 [id]="field.key"
                 [name]="field.key"
-                [(ngModel)]="form[field.key]"
-                [disabled]="readOnly || saving || (field.key === 'requesterId' && fixedRequester)"
+                [ngModel]="form[field.key]"
+                (ngModelChange)="selectField(field, $event)"
+                [disabled]="readOnly || saving || lockedField(field)"
                 [required]="!field.optional"
                 [attr.aria-invalid]="invalid ? 'true' : null"
                 [attr.aria-describedby]="invalid ? field.key + '-error' : null"
@@ -421,7 +653,7 @@
                 [id]="field.key"
                 [name]="field.key"
                 [(ngModel)]="form[field.key]"
-                [readOnly]="readOnly || saving"
+                [readOnly]="readOnly || saving || lockedField(field)"
                 [placeholder]="field.placeholder | t"
                 [maxlength]="field.maxLength ?? 10000"
                 [attr.aria-invalid]="invalid ? 'true' : null"
@@ -432,11 +664,13 @@
               <input
                 required
                 [id]="field.key"
-                [type]="field.kind === 'email' ? 'email' : 'text'"
+                [type]="field.kind === 'email' || field.kind === 'password' ? field.kind : 'text'"
+                [attr.autocomplete]="field.kind === 'password' ? 'new-password' : null"
+                [minlength]="field.kind === 'password' ? 12 : 0"
                 [email]="field.kind === 'email'"
                 [name]="field.key"
                 [(ngModel)]="form[field.key]"
-                [readOnly]="readOnly || saving"
+                [readOnly]="readOnly || saving || lockedField(field)"
                 [placeholder]="field.placeholder | t"
                 [maxlength]="field.maxLength ?? 200"
                 [attr.aria-invalid]="invalid ? 'true' : null"
@@ -451,6 +685,20 @@
                 : ('enter_or_choose' | t) + (field.label | t).toLowerCase() + '.'
             }}</small>
           }
+        </div>
+      }
+      @if (transitionNoteRequired && !readOnly) {
+        <label class="field wide">
+          <span>{{
+            (form['status'] === 'PENDING_CUSTOMER' ? 'request_more_information' : 'transition_note')
+              | t
+          }}</span>
+          <textarea name="note" [(ngModel)]="form['note']" maxlength="2000" required></textarea>
+        </label>
+      }
+      @if (isTicket && secured && mode() === 'create') {
+        <div class="wide">
+          <app-knowledge-links mode="suggestions" [title]="form['title']?.toString() ?? ''" />
         </div>
       }
       @if (isTicket) {
@@ -506,7 +754,7 @@
                   <a [href]="'/api/v1/tickets/' + editing?.id + '/attachments/' + file.id">{{
                     file.name
                   }}</a>
-                  @if (!readOnly) {
+                  @if (!readOnly && session.allows('ADMIN')) {
                     <button
                       type="button"
                       class="icon-button"
@@ -545,11 +793,23 @@
         </section>
       }
       <div class="form-actions">
+        @if (secured && mode() === 'view' && editing && !closed && !editing.mergedInto) {
+          <a
+            class="primary"
+            [routerLink]="['/tickets', editing.id, 'edit']"
+            [queryParams]="scope"
+            >{{ 'edit' | t }}</a
+          >
+        }
         <a class="secondary" [routerLink]="['/', resource()]" [queryParams]="scope">{{
           readOnly ? ('go_back' | t) : ('cancel' | t)
         }}</a>
         @if (!readOnly) {
-          <button class="primary" type="submit" [disabled]="saving">
+          <button
+            class="primary"
+            type="submit"
+            [disabled]="saving || (isTicket && mode() === 'create' && !senderId)"
+          >
             {{
               saving
                 ? ('saving' | t)
@@ -582,6 +842,9 @@
                       event.at | date: 'dd/MM/yyyy HH:mm' : '+0700'
                     }}</time>
                   </p>
+                  @if (event.note) {
+                    <p>{{ event.note }}</p>
+                  }
                 </div>
               </li>
             }
@@ -590,21 +853,149 @@
           <p class="muted">{{ 'what_happens_after_you_send_a_request' | t }}</p>
           <ol class="timeline planned">
             @for (step of statuses; track step.value) {
-              <li>
-                <span class="timeline-dot" aria-hidden="true"
-                  ><i class="bi" [class]="step.icon"></i></span
-                ><strong>{{ step.label | t }}</strong>
-              </li>
+              @if (step.value !== 'PENDING_CUSTOMER') {
+                <li>
+                  <span class="timeline-dot" aria-hidden="true"
+                    ><i class="bi" [class]="step.icon"></i></span
+                  ><strong>{{ step.label | t }}</strong>
+                </li>
+              }
             }
           </ol>
         }
       </section>
     }
   </div>
+  @if (!isTicket && (specialties || specialtyFeedback)) {
+    <section class="panel portal-card">
+      <h2>{{ 'technician_specialties' | t }}</h2>
+      @if (specialtyFeedback) {
+        <p role="status">{{ specialtyFeedback | t }}</p>
+      }
+      @if (specialties; as options) {
+        <div class="portal-choices">
+          @for (category of options.categories; track category.id) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="options.selected.has(category.id)"
+                [disabled]="saving"
+                (change)="toggleSpecialty(category.id, $any($event.target).checked)"
+              />
+              {{ i18n.category(category) }}
+            </label>
+          }
+        </div>
+        <button class="secondary" type="button" [disabled]="saving" (click)="saveSpecialties()">
+          {{ 'save_changes' | t }}
+        </button>
+      }
+    </section>
+  }
+  @if (isTicket && secured && editing) {
+    <section class="panel portal-card ticket-conversation" aria-labelledby="conversation-title">
+      <h2 id="conversation-title">{{ 'ticket_live_chat' | t }}</h2>
+      @if (editing['chatExpiresAt'] && !chatLocked) {
+        <p class="muted">
+          {{
+            'ticket_chat_until'
+              | t
+                : {
+                    at:
+                      (editing['chatExpiresAt']?.toString() | date: 'dd/MM/yyyy HH:mm' : '+0700') ??
+                      '',
+                  }
+          }}
+        </p>
+      }
+      @if (commentError) {
+        <p class="notice error" role="alert">{{ commentError | t }}</p>
+      }
+      <ul class="portal-updates chat-messages" role="log" aria-live="polite">
+        @for (item of comments; track item.id) {
+          <li>
+            <div>
+              <strong>{{ item.authorName }}</strong>
+              @if (item.internal) {
+                <span class="badge" data-tone="warning">{{ 'internal_note' | t }}</span>
+              }
+              <time [attr.datetime]="item.createdAt">{{
+                item.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700'
+              }}</time>
+              @for (line of messageLines(item.body); track $index) {
+                @if (line.id) {
+                  <a [routerLink]="['/knowledge', line.id]" target="_blank" rel="noopener">{{
+                    line.text
+                  }}</a>
+                } @else {
+                  <p>{{ line.text }}</p>
+                }
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">{{ 'no_comments' | t }}</li>
+        }
+      </ul>
+      @if (!chatLocked && canWriteChat) {
+        <form class="field" (ngSubmit)="sendComment()">
+          <label for="ticket-comment">{{
+            (internalNote ? 'internal_note' : 'public_reply') | t
+          }}</label>
+          @if (canWriteInternalNote) {
+            <label class="checkbox-field">
+              <input
+                name="internalNote"
+                type="checkbox"
+                [(ngModel)]="internalNote"
+                [disabled]="commentSaving"
+              />
+              {{ 'internal_note_only' | t }}
+            </label>
+          }
+          <textarea
+            id="ticket-comment"
+            name="comment"
+            [(ngModel)]="comment"
+            [readOnly]="commentSaving"
+            maxlength="5000"
+          ></textarea>
+          <div class="iam-actions">
+            <button type="submit" class="secondary" [disabled]="commentSaving || !comment.trim()">
+              {{ 'send_comment' | t }}
+            </button>
+            @if (canWriteInternalNote) {
+              <button type="button" class="text-button" (click)="knowledgePicker.showModal()">
+                {{ 'knowledge_insert' | t }}
+              </button>
+              <dialog #knowledgePicker class="confirm-dialog quick-ticket">
+                <header class="iam-section-heading">
+                  <h3>{{ 'knowledge_insert' | t }}</h3>
+                  <button type="button" class="text-button" (click)="knowledgePicker.close()">
+                    {{ 'close' | t }}
+                  </button>
+                </header>
+                <app-knowledge-links
+                  mode="picker"
+                  [publicOnly]="!internalNote"
+                  (chosen)="appendArticle($event); knowledgePicker.close()"
+                />
+              </dialog>
+            }
+          </div>
+        </form>
+      } @else if (chatLocked) {
+        <p class="notice" role="status">{{ 'api_CHAT_EXPIRED' | t }}</p>
+      }
+    </section>
+  }
   @if (isTicket && mode() !== 'view') {
     <section class="panel today-tickets" aria-labelledby="today-title">
       <div class="section-heading">
         <h2 id="today-title">{{ 'requests_created_today' | t }}</h2>
+        <button type="button" class="secondary" [disabled]="todayBusy" (click)="loadToday(1)">
+          {{ 'refresh_data' | t }}
+        </button>
         <a class="text-button" routerLink="/tickets" [queryParams]="scope">{{
           'see_the_list' | t
         }}</a>
@@ -628,7 +1019,7 @@
           <table class="today-table">
             <thead>
               <tr>
-                <th scope="col">{{ 'code' | t }}</th>
+                <th scope="col">{{ 'ticket_number_label' | t }}</th>
                 <th scope="col">{{ 'title' | t }}</th>
                 <th scope="col">{{ 'status' | t }}</th>
                 <th scope="col">{{ 'time_created' | t }}</th>
@@ -642,7 +1033,7 @@
                       class="badge"
                       [routerLink]="['/tickets', row.id, requesterId ? 'view' : 'edit']"
                       [queryParams]="scope"
-                      >{{ row['code'] }}</a
+                      >{{ ticketReference(row) }}</a
                     >
                   </td>
                   <td>{{ row['title'] }}</td>

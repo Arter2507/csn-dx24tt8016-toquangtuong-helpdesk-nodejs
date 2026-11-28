@@ -1,0 +1,344 @@
+<div class="page-heading">
+  <div>
+    <h1>
+      {{
+        mode() === 'list'
+          ? ('ticket_types' | t)
+          : mode() === 'create'
+            ? ('add_category' | t)
+            : ('edit_category' | t)
+      }}
+    </h1>
+    @if (mode() === 'list') {
+      <p>{{ 'manage_request_categories_and_their_availability' | t }}</p>
+    }
+  </div>
+  <div class="heading-actions">
+    @if (editingId !== null) {
+      <span class="badge">{{ code }}</span>
+    }
+    @if (mode() !== 'list') {
+      <a class="text-button" routerLink="/categories/ticket-types"
+        ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
+      >
+    } @else {
+      <button type="button" class="secondary" (click)="load()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
+      </button>
+    }
+  </div>
+</div>
+@if (notice) {
+  <p class="notice success" role="status">
+    <i class="bi bi-check-circle" aria-hidden="true"></i> {{ notice | t }}
+  </p>
+}
+@if (statusError) {
+  <p class="notice error" role="alert">{{ statusError | t }}</p>
+}
+@if (error) {
+  <div role="alert" class="notice error">
+    {{ error | t }}
+    @if (mode() === 'list') {
+      <button class="text-button" type="button" (click)="load()">{{ 'try_again' | t }}</button>
+    }
+  </div>
+}
+@if (mode() === 'list') {
+  <section class="panel">
+    <div class="table-command-strip">
+      <form class="toolbar" (ngSubmit)="filter()">
+        <label class="field search-field"
+          >{{ 'search' | t }}
+          <input
+            type="search"
+            name="search"
+            maxlength="100"
+            [placeholder]="'category_code_or_name' | t"
+            [(ngModel)]="search"
+        /></label>
+        <label class="field"
+          >{{ 'status' | t }}
+          <select name="filterActive" [(ngModel)]="isActive">
+            <option value="">{{ 'all' | t }}</option>
+            <option value="true">{{ 'in_use' | t }}</option>
+            <option value="false">{{ 'not_in_use' | t }}</option>
+          </select></label
+        >
+        <label class="field"
+          >{{ 'sort_by' | t }}
+          <select name="sortBy" [(ngModel)]="sortBy">
+            <option value="id">{{ 'id' | t }}</option>
+            <option value="code">{{ 'code' | t }}</option>
+            <option value="name">{{ 'name' | t }}</option>
+          </select></label
+        >
+        <label class="field"
+          >{{ 'sort_order' | t }}
+          <select name="sortOrder" [(ngModel)]="sortOrder">
+            <option value="asc">{{ 'ascending' | t }}</option>
+            <option value="desc">{{ 'descending' | t }}</option>
+          </select></label
+        >
+        <div class="toolbar-actions">
+          <button class="primary" type="submit" [disabled]="loading || saving">
+            <i class="bi bi-search" aria-hidden="true"></i> {{ 'search_2' | t }}
+          </button>
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="loading || saving"
+            (click)="clearFilters()"
+          >
+            {{ 'clear_filters' | t }}
+          </button>
+        </div>
+      </form>
+      @if (!selection.ids().size) {
+        <a class="primary" routerLink="/categories/new"
+          ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'add_category' | t }}</a
+        >
+      }
+    </div>
+    @if (selection.ids().size) {
+      <app-batch-state
+        [count]="selection.ids().size"
+        enableLabel="activate_action"
+        disableLabel="deactivate_action"
+        [busy]="saving || loading"
+        (clear)="selection.clear()"
+        (apply)="batchState($event)"
+      />
+    }
+    @if (loading) {
+      <app-loading />
+    } @else if (!error) {
+      @if (applied.search || applied.active) {
+        <div class="applied-filters" [attr.aria-label]="'active_filters' | t">
+          @if (applied.search) {
+            <span class="badge">{{ 'search_term' | t: { term: applied.search } }}</span>
+          }
+          @if (applied.active) {
+            <span class="badge">{{
+              applied.active === 'true' ? ('in_use' | t) : ('not_in_use' | t)
+            }}</span>
+          }
+        </div>
+      }
+      @if (catalogRows().length) {
+        <details class="catalog-hierarchy">
+          <summary>{{ 'catalog_tree' | t }}</summary>
+          <ul>
+            @for (entry of catalogRows(); track entry.row.id) {
+              <li [style.--unit-depth]="entry.ancestors.length">
+                <a [routerLink]="['/categories', entry.row.id, 'edit']">{{
+                  i18n.category(entry.row)
+                }}</a>
+                <small class="muted"
+                  >{{ entry.row.code }} ·
+                  {{ (entry.row.isActive ? 'in_use' : 'not_in_use') | t }}</small
+                >
+              </li>
+            }
+          </ul>
+        </details>
+      }
+      @if (categories.length) {
+        <div
+          class="table-scroll"
+          role="region"
+          [attr.aria-label]="'category_list' | t"
+          tabindex="0"
+        >
+          <table class="admin-data-table" animate.enter="page-content-enter">
+            <thead>
+              <tr>
+                <th scope="col" class="selection-cell">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'select_page' | t"
+                    [checked]="selection.ids().size === rowIds.length"
+                    [indeterminate]="
+                      selection.ids().size > 0 && selection.ids().size < rowIds.length
+                    "
+                    [disabled]="saving"
+                    (change)="selection.set(rowIds, $any($event.target).checked)"
+                  />
+                </th>
+                <th scope="col">{{ 'code' | t }}</th>
+                <th scope="col">{{ 'name' | t }}</th>
+                <th scope="col">{{ 'status' | t }}</th>
+                <th scope="col">{{ 'actions' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of categories; track row.id) {
+                <tr [class.is-selected]="selection.ids().has(row.id)">
+                  <td class="selection-cell">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'select_item' | t: { name: row.name }"
+                      [disabled]="saving"
+                      [checked]="selection.ids().has(row.id)"
+                      (change)="selection.set([row.id], $any($event.target).checked)"
+                    />
+                  </td>
+                  <td>
+                    <span class="badge">{{ row.code }}</span>
+                  </td>
+                  <td>{{ pathsById().get(row.id) || i18n.category(row) }}</td>
+                  <td>
+                    <span
+                      class="badge badge-dot"
+                      [attr.data-tone]="row.isActive ? 'success' : 'neutral'"
+                      >{{ row.isActive ? ('in_use' | t) : ('not_in_use' | t) }}</span
+                    >
+                  </td>
+                  <td class="aux-cell">
+                    <app-row-menu
+                      [menuId]="'category-actions-' + row.id"
+                      [rowName]="i18n.category(row)"
+                    >
+                      <a class="row-menu-item" [routerLink]="['/categories', row.id, 'edit']">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
+                      </a>
+                      <button
+                        class="row-menu-item"
+                        type="button"
+                        [disabled]="saving"
+                        (click)="toggleCategory(row)"
+                      >
+                        <i
+                          class="bi"
+                          [class]="row.isActive ? 'bi-pause-circle' : 'bi-play-circle'"
+                          aria-hidden="true"
+                        ></i>
+                        {{ (row.isActive ? 'deactivate_action' : 'activate_action') | t }}
+                      </button>
+                    </app-row-menu>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <p role="status">{{ meta?.totalItems ?? 0 }} {{ 'results' | t }}</p>
+          <div class="pager">
+            <button
+              class="secondary"
+              type="button"
+              [disabled]="page <= 1"
+              (click)="page = page - 1; load()"
+              [attr.aria-label]="'previous_page' | t"
+            >
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <span>{{ 'page' | t }} {{ page }} / {{ meta?.totalPages || 1 }}</span>
+            <button
+              class="secondary"
+              type="button"
+              [disabled]="!meta || page >= meta.totalPages"
+              (click)="page = page + 1; load()"
+              [attr.aria-label]="'next_page' | t"
+            >
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="empty-data" role="status">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <p>
+            {{
+              applied.search || applied.active
+                ? ('no_categories_match_your_search' | t)
+                : ('no_categories_yet' | t)
+            }}
+          </p>
+        </div>
+      }
+    }
+  </section>
+} @else if (loading) {
+  <app-loading />
+} @else if (mode() === 'create' || editingId !== null) {
+  <form class="panel editor" (ngSubmit)="save(form)" #form="ngForm">
+    <div class="editor-heading">
+      <h2>{{ 'category_details' | t }}</h2>
+      <p>{{ 'fields_marked_are_required' | t }}</p>
+    </div>
+    @let codeError = codeInput.invalid && (codeInput.touched || form.submitted);
+    <div class="field">
+      <label for="category-code"
+        >{{ 'code' | t }}
+        @if (editingId === null) {
+          <span class="required" aria-hidden="true">*</span>
+        }
+      </label>
+      <input
+        id="category-code"
+        #codeInput="ngModel"
+        name="code"
+        [(ngModel)]="code"
+        required
+        maxlength="30"
+        pattern="[A-Z0-9_]+"
+        [placeholder]="'for_example_network' | t"
+        [disabled]="editingId !== null"
+        [attr.aria-invalid]="codeError ? 'true' : null"
+        [attr.aria-describedby]="codeError ? 'code-error' : null"
+      />
+      @if (codeError) {
+        <small id="code-error" class="field-error">{{
+          'use_uppercase_letters_numbers_or_underscores' | t
+        }}</small>
+      }
+    </div>
+    @let nameError = nameInput.invalid && (nameInput.touched || form.submitted);
+    <div class="field">
+      <label for="category-name"
+        >{{ 'name' | t }} <span class="required" aria-hidden="true">*</span></label
+      >
+      <input
+        id="category-name"
+        #nameInput="ngModel"
+        name="name"
+        [(ngModel)]="name"
+        required
+        maxlength="100"
+        [placeholder]="'category_name' | t"
+        [attr.aria-invalid]="nameError ? 'true' : null"
+        [attr.aria-describedby]="nameError ? 'name-error' : null"
+      />
+      @if (nameError) {
+        <small id="name-error" class="field-error">{{ 'enter_a_category_name' | t }}</small>
+      }
+    </div>
+    <label class="field">
+      {{ 'catalog_parent' | t }}
+      <select name="parentId" [(ngModel)]="parentId" [disabled]="!!catalogError">
+        <option [ngValue]="null">{{ 'catalog_root' | t }}</option>
+        @for (item of eligibleParents(); track item.row.id) {
+          <option [ngValue]="item.row.id">{{ item.path }}</option>
+        }
+      </select>
+      @if (catalogError) {
+        <small class="field-error">{{ catalogError | t }}</small>
+      }
+    </label>
+    @if (editingId !== null) {
+      <label class="field wide checkbox-field"
+        ><input type="checkbox" name="active" [(ngModel)]="active" /> {{ 'in_use' | t }}</label
+      >
+    }
+    <div class="form-actions">
+      <a class="secondary" routerLink="/categories/ticket-types">{{ 'cancel' | t }}</a>
+      <button class="primary" type="submit" [disabled]="saving">
+        {{
+          saving ? ('saving' | t) : editingId === null ? ('add_category' | t) : ('save_changes' | t)
+        }}
+      </button>
+    </div>
+  </form>
+}

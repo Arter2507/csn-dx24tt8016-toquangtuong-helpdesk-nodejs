@@ -1,0 +1,271 @@
+<div class="unit-tree-tools">
+  <label class="field">
+    {{ 'search' | t }}
+    <input
+      type="search"
+      [ngModel]="search()"
+      (ngModelChange)="setFilter('search', $event)"
+      [placeholder]="'unit_search_hint' | t"
+    />
+  </label>
+  <label class="field">
+    {{ 'status' | t }}
+    <select [ngModel]="status()" (ngModelChange)="setFilter('status', $event)">
+      <option value="">{{ 'all' | t }}</option>
+      <option value="ACTIVE">{{ 'member_status_active' | t }}</option>
+      <option value="PENDING_ACTIVATION">{{ 'member_status_pending_activation' | t }}</option>
+      <option value="DISABLED">{{ 'member_status_disabled' | t }}</option>
+    </select>
+  </label>
+  @if (session.hasRole('OWNER')) {
+    <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'unit_add' | t }}
+    </button>
+  }
+</div>
+
+@if (!units().length) {
+  <p class="muted">{{ 'unit_empty' | t }}</p>
+}
+
+<dialog #removeDialog class="confirm-dialog" aria-labelledby="unit-remove-title">
+  <h2 id="unit-remove-title">{{ 'unit_delete_title' | t }}</h2>
+  @if (pendingRemoval(); as unit) {
+    <p>{{ 'unit_delete_confirm' | t: { name: unit.name } }}</p>
+    <div class="iam-actions">
+      <button class="secondary" type="button" autofocus (click)="removeDialog.close()">
+        {{ 'cancel' | t }}
+      </button>
+      <button class="danger-button" type="button" (click)="remove(unit)">
+        {{ 'delete_action' | t }}
+      </button>
+    </div>
+  }
+</dialog>
+
+@if (editing() !== undefined) {
+  <form class="unit-editor" #unitForm="ngForm" #unitEditor (ngSubmit)="save()">
+    <h3>{{ (editing() ? 'unit_edit' : 'unit_add') | t }}</h3>
+    <div class="number-rule-fields">
+      <label class="field"
+        >{{ 'name' | t }}<input name="name" [(ngModel)]="form.name" required maxlength="100"
+      /></label>
+      <label class="field"
+        >{{ 'code' | t
+        }}<input
+          name="code"
+          [(ngModel)]="form.code"
+          required
+          maxlength="30"
+          pattern="[A-Za-z0-9_\-]+"
+      /></label>
+      <label class="field">
+        {{ 'unit_parent' | t }}
+        <select name="parentId" [(ngModel)]="form.parentId">
+          <option [ngValue]="null">{{ organization().name }}</option>
+          @for (parent of parentOptions(); track parent.id) {
+            <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="checkbox-field"
+        ><input name="isActive" type="checkbox" [(ngModel)]="form.isActive" />{{
+          'in_use' | t
+        }}</label
+      >
+    </div>
+    <div class="iam-actions">
+      <button class="primary" type="submit" [disabled]="busy() || unitForm.invalid">
+        {{ 'save_changes' | t }}
+      </button>
+      <button class="secondary" type="button" [disabled]="busy()" (click)="editing.set(undefined)">
+        {{ 'cancel' | t }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (error()) {
+  <p class="notice error" role="alert">{{ error() | t }}</p>
+}
+@if (saved()) {
+  <p class="notice success" role="status">{{ saved() | t }}</p>
+}
+
+@if (chart()) {
+  @if (tree(); as root) {
+    <app-org-canvas>
+      <ul class="org-chart">
+        <ng-container *ngTemplateOutlet="chartNode; context: { $implicit: root }" />
+      </ul>
+    </app-org-canvas>
+  } @else {
+    <p>{{ 'no_matching_results' | t }}</p>
+  }
+  <ng-template #chartNode let-node>
+    <li>
+      <div class="org-chart-node" [class.org-chart-root]="node.key === 'organization'">
+        <i
+          class="bi"
+          [class]="
+            node.key === 'organization' ? 'bi-building' : node.unit ? 'bi-diagram-2' : 'bi-person'
+          "
+          aria-hidden="true"
+        ></i>
+        <div>
+          <strong>{{ node.name }}</strong>
+          <small
+            >{{ node.type | t }}
+            @if (node.code) {
+              · {{ node.code }}
+            }
+          </small>
+          @if (node.key === 'organization' && organization().ownerName) {
+            <small>{{ 'member_role_owner' | t }} · {{ organization().ownerName }}</small>
+          }
+          @if (node.status && node.status !== 'ACTIVE') {
+            <small>{{ statusLabel(node.status) | t }}</small>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="nodeActions; context: { $implicit: node }" />
+        @if (node.children.length) {
+          <button
+            class="unit-tree-toggle"
+            type="button"
+            [attr.aria-expanded]="!collapsed().has(node.key)"
+            [attr.aria-label]="'unit_toggle' | t: { name: node.name }"
+            (click)="toggle(node.key)"
+          >
+            <i
+              class="bi"
+              [class]="collapsed().has(node.key) ? 'bi-plus-lg' : 'bi-dash-lg'"
+              aria-hidden="true"
+            ></i>
+          </button>
+        }
+      </div>
+      @if (node.children.length && !collapsed().has(node.key)) {
+        <ul>
+          @for (child of node.children; track child.key) {
+            <ng-container *ngTemplateOutlet="chartNode; context: { $implicit: child }" />
+          }
+        </ul>
+      }
+    </li>
+  </ng-template>
+} @else {
+  <div
+    class="table-scroll"
+    role="region"
+    [attr.aria-label]="'organization_hierarchy' | t"
+    tabindex="0"
+  >
+    <table class="unit-tree-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'name' | t }}</th>
+          <th scope="col">{{ 'code' | t }}</th>
+          <th scope="col">{{ 'unit_parent' | t }}</th>
+          <th scope="col">{{ 'unit_level' | t }}</th>
+          <th scope="col">{{ 'status' | t }}</th>
+          <th scope="col">{{ 'actions' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.node.key) {
+          <tr>
+            <th scope="row">
+              <div class="unit-tree-name" [style.--unit-depth]="row.depth">
+                @if (row.node.children.length) {
+                  <button
+                    type="button"
+                    class="unit-tree-toggle"
+                    [attr.aria-expanded]="!collapsed().has(row.node.key)"
+                    [attr.aria-label]="'unit_toggle' | t: { name: row.node.name }"
+                    (click)="toggle(row.node.key)"
+                  >
+                    <i
+                      class="bi"
+                      [class]="
+                        collapsed().has(row.node.key) ? 'bi-chevron-right' : 'bi-chevron-down'
+                      "
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                } @else {
+                  <span class="unit-tree-spacer" aria-hidden="true"></span>
+                }
+                <div>
+                  {{ row.node.name
+                  }}<small class="unit-tree-mobile-code muted">{{ row.node.code }}</small>
+                </div>
+              </div>
+            </th>
+            <td>{{ row.node.code || '—' }}</td>
+            <td>{{ row.parent || '—' }}</td>
+            <td>
+              {{ row.node.unit ? ('unit_depth' | t: { depth: row.depth }) : (row.node.type | t) }}
+            </td>
+            <td>
+              @if (row.node.status; as status) {
+                <span
+                  class="badge"
+                  [attr.data-tone]="
+                    status === 'ACTIVE'
+                      ? 'success'
+                      : status === 'PENDING_ACTIVATION'
+                        ? 'warning'
+                        : 'neutral'
+                  "
+                  >{{ statusLabel(status) | t }}</span
+                >
+              } @else {
+                —
+              }
+            </td>
+            <td>
+              <ng-container *ngTemplateOutlet="nodeActions; context: { $implicit: row.node }" />
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">
+              {{ 'no_matching_results' | t }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted unit-tree-count" role="status">{{ rows().length }} {{ 'results' | t }}</p>
+}
+
+<ng-template #nodeActions let-node>
+  @if (node.member; as member) {
+    <ng-container
+      *ngTemplateOutlet="memberActions(); context: { $implicit: member, compact: chart() }"
+    />
+  } @else if (session.hasRole('OWNER')) {
+    @if (node.unit; as unit) {
+      <app-row-menu [menuId]="'unit-actions-' + unit.id" [rowName]="unit.name" [compact]="chart()">
+        <button class="row-menu-item" type="button" [disabled]="busy()" (click)="edit(unit)">
+          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'unit_edit' | t }}
+        </button>
+        <button
+          class="row-menu-item is-danger"
+          type="button"
+          [disabled]="busy()"
+          (click)="askRemove(unit)"
+        >
+          <i class="bi bi-trash" aria-hidden="true"></i>{{ 'unit_delete_title' | t }}
+        </button>
+      </app-row-menu>
+    } @else if (node.key === 'organization') {
+      <app-row-menu menuId="organization-actions" [rowName]="node.name" [compact]="chart()">
+        <button class="row-menu-item" type="button" (click)="editOrganization.emit()">
+          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
+        </button>
+      </app-row-menu>
+    }
+  }
+</ng-template>

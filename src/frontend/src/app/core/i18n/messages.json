@@ -1,0 +1,2890 @@
+{
+  "login_identifier": {
+    "vi": "Email hoặc tên đăng nhập",
+    "en": "Email or username"
+  },
+  "username": {
+    "vi": "Tên đăng nhập",
+    "en": "Username"
+  },
+  "username_help": {
+    "vi": "Từ 3 đến 32 ký tự. Dùng chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.",
+    "en": "Use 3–32 letters, numbers, dots, underscores, or hyphens."
+  },
+  "api_USERNAME_TAKEN": {
+    "vi": "Tên đăng nhập này đã được sử dụng.",
+    "en": "This username is already in use."
+  },
+  "repeat_password": {
+    "vi": "Nhập lại mật khẩu",
+    "en": "Confirm password"
+  },
+  "password_mismatch": {
+    "vi": "Hai mật khẩu chưa khớp.",
+    "en": "The passwords do not match."
+  },
+  "refresh_data": {
+    "vi": "Tải lại dữ liệu",
+    "en": "Refresh data"
+  },
+  "ticket_edit_window": {
+    "vi": "Bạn có thể sửa nội dung trong 10 phút kể từ lúc tạo phiếu.",
+    "en": "You can edit the content for 10 minutes after submitting the ticket."
+  },
+  "api_TICKET_EDIT_EXPIRED": {
+    "vi": "Đã hết 10 phút chỉnh sửa phiếu. Bạn có thể bổ sung thông tin qua phần trao đổi.",
+    "en": "The 10-minute edit window has ended. You can add information in the conversation."
+  },
+  "ticket_submitted": {
+    "vi": "Đã tạo phiếu thành công",
+    "en": "Ticket submitted"
+  },
+  "notification_ticket_created": {
+    "vi": "Có phiếu hỗ trợ mới",
+    "en": "New support ticket"
+  },
+  "ticket_transfer": {
+    "vi": "Chuyển người phụ trách",
+    "en": "Transfer ticket"
+  },
+  "ticket_transferred": {
+    "vi": "Đã chuyển phiếu cho người phụ trách mới.",
+    "en": "The ticket has been transferred."
+  },
+  "ticket_update_priority": {
+    "vi": "Điều chỉnh mức ưu tiên",
+    "en": "Change priority"
+  },
+  "ticket_cause": {
+    "vi": "Nguyên nhân",
+    "en": "Cause"
+  },
+  "ticket_reopen_reason": {
+    "vi": "Lý do yêu cầu xử lý lại",
+    "en": "Reason for reopening"
+  },
+  "tasks_dispatch": {
+    "vi": "Bảng điều phối phiếu",
+    "en": "Ticket dispatch"
+  },
+  "dispatch_assigned": {
+    "vi": "Đã phân công",
+    "en": "Assigned"
+  },
+  "knowledge": {
+    "vi": "Kho hướng dẫn",
+    "en": "Knowledge base"
+  },
+  "knowledge_add": {
+    "vi": "Thêm bài hướng dẫn",
+    "en": "Add an article"
+  },
+  "knowledge_body": {
+    "vi": "Nội dung hướng dẫn",
+    "en": "Article content"
+  },
+  "knowledge_search": {
+    "vi": "Tìm trong kho hướng dẫn",
+    "en": "Search the knowledge base"
+  },
+  "knowledge_visibility": {
+    "vi": "Phạm vi hiển thị",
+    "en": "Visibility"
+  },
+  "knowledge_public": {
+    "vi": "Công khai",
+    "en": "Public"
+  },
+  "knowledge_internal": {
+    "vi": "Nội bộ",
+    "en": "Internal"
+  },
+  "knowledge_more": {
+    "vi": "Xem thêm bài viết",
+    "en": "Show more articles"
+  },
+  "knowledge_delete_confirm": {
+    "vi": "Ẩn bài hướng dẫn này?",
+    "en": "Archive this article?"
+  },
+  "knowledge_suggestions": {
+    "vi": "Hướng dẫn có thể giúp bạn",
+    "en": "Articles that may help"
+  },
+  "knowledge_insert": {
+    "vi": "Chèn bài viết KB",
+    "en": "Insert knowledge article"
+  },
+  "api_KB_INTERNAL_LINK": {
+    "vi": "Chỉ được chia sẻ bài công khai trong phản hồi cho người gửi.",
+    "en": "Only public articles can be shared in replies to a requester."
+  },
+  "api_CHAT_EXPIRED": {
+    "vi": "Phiên hỗ trợ đã kết thúc. Bạn vẫn có thể đọc lịch sử.",
+    "en": "This support session has ended. You can still read the conversation."
+  },
+  "ticket_live_chat": {
+    "vi": "Chat hỗ trợ",
+    "en": "Support chat"
+  },
+  "ticket_chat_until": {
+    "vi": "Có thể nhắn tin đến {at} (giờ Việt Nam).",
+    "en": "Messages can be sent until {at} (Vietnam time)."
+  },
+  "ticket_assign": {
+    "vi": "Phân công / Điều phối lại",
+    "en": "Assign or reassign"
+  },
+  "ticket_suggested_technician": {
+    "vi": "Gợi ý theo chuyên môn và số phiếu đang xử lý · {name}",
+    "en": "Suggested by specialty and open workload · {name}"
+  },
+  "ticket_start": {
+    "vi": "Tiếp nhận xử lý",
+    "en": "Start work"
+  },
+  "ticket_resolve": {
+    "vi": "Hoàn tất xử lý",
+    "en": "Resolve request"
+  },
+  "ticket_solution": {
+    "vi": "Giải pháp khắc phục",
+    "en": "Resolution notes"
+  },
+  "ticket_resume": {
+    "vi": "Tiếp tục xử lý",
+    "en": "Resume work"
+  },
+  "ticket_close": {
+    "vi": "Xác nhận hoàn thành & Đóng phiếu",
+    "en": "Confirm completion and close"
+  },
+  "ticket_reopen": {
+    "vi": "Yêu cầu xử lý lại",
+    "en": "Reopen request"
+  },
+  "ticket_quick_view": {
+    "vi": "Xem nhanh phiếu",
+    "en": "Quick ticket view"
+  },
+  "ticket_recent_history": {
+    "vi": "Thay đổi gần đây",
+    "en": "Recent changes"
+  },
+  "ticket_open_full": {
+    "vi": "Mở chi tiết và chat",
+    "en": "Open details and chat"
+  },
+  "ticket_assigned_performance": {
+    "vi": "Tình hình phiếu được giao",
+    "en": "Assigned ticket performance"
+  },
+  "ticket_sla_due_soon": {
+    "vi": "Sắp đến hạn trong 30 phút",
+    "en": "Due in the next 30 minutes"
+  },
+  "ticket_handled": {
+    "vi": "Đã xử lý hoặc đã đóng",
+    "en": "Resolved or closed"
+  },
+  "ticket_created_by_me": {
+    "vi": "Phiếu do tôi tạo",
+    "en": "Tickets I created"
+  },
+  "canvas_zoom_out": {
+    "vi": "Thu nhỏ sơ đồ",
+    "en": "Zoom out"
+  },
+  "canvas_zoom_in": {
+    "vi": "Phóng to sơ đồ",
+    "en": "Zoom in"
+  },
+  "canvas_fit": {
+    "vi": "Vừa khung",
+    "en": "Fit to screen"
+  },
+  "ticket_event_created": {
+    "vi": "Tạo phiếu",
+    "en": "Created"
+  },
+  "ticket_event_status_changed": {
+    "vi": "Đổi trạng thái",
+    "en": "Status updated"
+  },
+  "ticket_event_assignee_changed": {
+    "vi": "Phân công",
+    "en": "Assignee changed"
+  },
+  "ticket_event_category_changed": {
+    "vi": "Đổi danh mục",
+    "en": "Category changed"
+  },
+  "ticket_event_priority_changed": {
+    "vi": "Đổi độ ưu tiên",
+    "en": "Priority changed"
+  },
+  "ticket_event_merged_into": {
+    "vi": "Gộp vào phiếu khác",
+    "en": "Merged into another ticket"
+  },
+  "ticket_event_merged_ticket": {
+    "vi": "Nhận phiếu gộp",
+    "en": "Merged another ticket"
+  },
+  "ticket_event_content_changed": {
+    "vi": "Cập nhật nội dung",
+    "en": "Content updated"
+  },
+  "notification_sla_response": {
+    "vi": "Phiếu sắp đến hạn phản hồi",
+    "en": "First response due soon"
+  },
+  "notification_sla_resolution": {
+    "vi": "Phiếu sắp đến hạn xử lý",
+    "en": "Resolution due soon"
+  },
+  "unit_delete_title": {
+    "vi": "Xóa đơn vị",
+    "en": "Delete unit"
+  },
+  "unit_delete_confirm": {
+    "vi": "Xóa đơn vị “{name}”? Chỉ có thể xóa đơn vị chưa có nhân sự và đơn vị trực thuộc.",
+    "en": "Delete “{name}”? Only units without members or sub-units can be deleted."
+  },
+  "unit_delete_named": {
+    "vi": "Xóa đơn vị {name}",
+    "en": "Delete unit {name}"
+  },
+  "unit_deleted": {
+    "vi": "Đã xóa đơn vị.",
+    "en": "Unit deleted."
+  },
+  "api_UNIT_IN_USE": {
+    "vi": "Đơn vị còn nhân sự hoặc đơn vị trực thuộc. Hãy chuyển các mục này hoặc ngưng sử dụng đơn vị.",
+    "en": "This unit still has members or sub-units. Move them first or mark the unit inactive."
+  },
+  "catalog_tree": {
+    "vi": "Cây danh mục dịch vụ",
+    "en": "Service catalog tree"
+  },
+  "catalog_parent": {
+    "vi": "Danh mục cha",
+    "en": "Parent category"
+  },
+  "catalog_root": {
+    "vi": "Danh mục cấp đầu",
+    "en": "Top-level category"
+  },
+  "api_CATEGORY_CYCLE": {
+    "vi": "Không thể chuyển danh mục vào chính nó hoặc một danh mục con.",
+    "en": "A category cannot be moved under itself or any of its descendants."
+  },
+  "api_CATEGORY_PARENT_MISSING": {
+    "vi": "Danh mục cha không còn tồn tại.",
+    "en": "The parent category no longer exists."
+  },
+  "api_CATEGORY_PARENT_INACTIVE": {
+    "vi": "Danh mục đang sử dụng cần có các cấp cha đang sử dụng. Hãy cập nhật đồng thời các danh mục liên quan.",
+    "en": "Active categories need active parent categories. Update the related categories together."
+  },
+  "sla_settings": {
+    "vi": "Thời hạn hỗ trợ (SLA)",
+    "en": "Service targets (SLA)"
+  },
+  "sla_help": {
+    "vi": "Đặt giờ làm việc và thời hạn phản hồi, xử lý phiếu theo độ ưu tiên và nhóm khách hàng.",
+    "en": "Set business hours and ticket response and resolution targets by priority and requester group."
+  },
+  "sla_enabled": {
+    "vi": "Áp dụng thời hạn cho phiếu mới",
+    "en": "Apply targets to new tickets"
+  },
+  "sla_hours": {
+    "vi": "Giờ làm việc",
+    "en": "Business hours"
+  },
+  "sla_timezone": {
+    "vi": "Giờ Việt Nam (UTC+7). Thời gian ngoài ca và ngày nghỉ không tính vào hạn.",
+    "en": "Vietnam time (UTC+7). Time outside shifts and holidays does not count toward targets."
+  },
+  "sla_day_mon": {
+    "vi": "Thứ Hai",
+    "en": "Monday"
+  },
+  "sla_day_tue": {
+    "vi": "Thứ Ba",
+    "en": "Tuesday"
+  },
+  "sla_day_wed": {
+    "vi": "Thứ Tư",
+    "en": "Wednesday"
+  },
+  "sla_day_thu": {
+    "vi": "Thứ Năm",
+    "en": "Thursday"
+  },
+  "sla_day_fri": {
+    "vi": "Thứ Sáu",
+    "en": "Friday"
+  },
+  "sla_day_sat": {
+    "vi": "Thứ Bảy",
+    "en": "Saturday"
+  },
+  "sla_day_sun": {
+    "vi": "Chủ nhật",
+    "en": "Sunday"
+  },
+  "sla_start": {
+    "vi": "Bắt đầu",
+    "en": "Start"
+  },
+  "sla_end": {
+    "vi": "Kết thúc",
+    "en": "End"
+  },
+  "sla_remove": {
+    "vi": "Bỏ",
+    "en": "Remove"
+  },
+  "sla_closed_day": {
+    "vi": "Ngày nghỉ",
+    "en": "Day off"
+  },
+  "sla_add_shift": {
+    "vi": "Thêm ca",
+    "en": "Add shift"
+  },
+  "sla_holidays": {
+    "vi": "Ngày nghỉ và ngày lễ",
+    "en": "Holidays and closures"
+  },
+  "sla_no_holidays": {
+    "vi": "Chưa có ngày nghỉ riêng.",
+    "en": "No additional days off."
+  },
+  "sla_date": {
+    "vi": "Ngày",
+    "en": "Date"
+  },
+  "sla_add_holiday": {
+    "vi": "Thêm ngày nghỉ",
+    "en": "Add a day off"
+  },
+  "sla_rules": {
+    "vi": "Mục tiêu theo độ ưu tiên",
+    "en": "Targets by priority"
+  },
+  "sla_separate_vip": {
+    "vi": "Dùng thời hạn riêng cho nhóm VIP",
+    "en": "Use separate VIP targets"
+  },
+  "sla_standard": {
+    "vi": "Tiêu chuẩn",
+    "en": "Standard"
+  },
+  "sla_vip": {
+    "vi": "VIP",
+    "en": "VIP"
+  },
+  "sla_customer_group": {
+    "vi": "Nhóm thời hạn hỗ trợ",
+    "en": "Service target group"
+  },
+  "sla_response_minutes": {
+    "vi": "Phản hồi (phút)",
+    "en": "Response (minutes)"
+  },
+  "sla_resolution_minutes": {
+    "vi": "Xử lý (phút)",
+    "en": "Resolution (minutes)"
+  },
+  "sla_saved": {
+    "vi": "Đã lưu cấu hình thời hạn hỗ trợ.",
+    "en": "Service targets saved."
+  },
+  "sla_invalid": {
+    "vi": "Kiểm tra giờ bắt đầu và kết thúc, ca trùng, ngày nghỉ trùng và thời hạn. Hạn xử lý phải bằng hoặc dài hơn hạn phản hồi. Khi bật SLA, cần ít nhất một ca làm việc.",
+    "en": "Check shift times, overlaps, duplicate holidays and targets. Resolution must take at least as long as response. An enabled policy needs at least one shift."
+  },
+  "sla_ticket": {
+    "vi": "Thời hạn hỗ trợ · Giờ Việt Nam",
+    "en": "Service targets · Vietnam time"
+  },
+  "sla_response_due": {
+    "vi": "Hạn phản hồi đầu tiên",
+    "en": "First response due"
+  },
+  "sla_resolution_due": {
+    "vi": "Hạn xử lý",
+    "en": "Resolution due"
+  },
+  "sla_met": {
+    "vi": "Đúng hạn",
+    "en": "Met"
+  },
+  "sla_missed": {
+    "vi": "Hoàn thành trễ",
+    "en": "Completed late"
+  },
+  "sla_open": {
+    "vi": "Còn trong hạn",
+    "en": "Within target"
+  },
+  "sla_overdue": {
+    "vi": "Quá hạn",
+    "en": "Overdue"
+  },
+  "org_units_guide": {
+    "vi": "Gán nhân sự vào đơn vị để tra cứu theo cơ cấu. Mở Danh sách phân cấp hoặc Quyền theo vai trò để xem ai có thể quản lý tài khoản và xử lý phiếu.",
+    "en": "Assign members to units to see where they work. Open the role list or permission matrix to see who can manage accounts and handle tickets."
+  },
+  "org_delete_help": {
+    "vi": "Chỉ xóa được đơn vị không còn nhân sự hoặc đơn vị trực thuộc. Để giữ cơ cấu, hãy sửa đơn vị và bỏ chọn Đang sử dụng.",
+    "en": "Only empty units can be deleted. To keep a unit in the structure, edit it and clear In use."
+  },
+  "unit_depth": {
+    "vi": "Đơn vị cấp {depth}",
+    "en": "Level {depth} unit"
+  },
+  "clear_selection": {
+    "vi": "Bỏ chọn",
+    "en": "Clear selection"
+  },
+  "confirm_state_title": {
+    "vi": "Xác nhận cập nhật trạng thái",
+    "en": "Confirm status update"
+  },
+  "confirm_state_body": {
+    "vi": "Áp dụng “{action}” cho {count} mục đã chọn?",
+    "en": "Apply “{action}” to the {count} selected items?"
+  },
+  "confirm_state_apply": {
+    "vi": "Áp dụng",
+    "en": "Apply"
+  },
+  "batch_members_outside_scope": {
+    "vi": "Có tài khoản ngoài quyền quản lý trong lựa chọn.",
+    "en": "The selection contains accounts you cannot manage."
+  },
+  "batch_members_enabled": {
+    "vi": "Đã mở khóa các tài khoản đã chọn.",
+    "en": "The selected accounts are enabled."
+  },
+  "batch_members_disabled": {
+    "vi": "Đã khóa các tài khoản đã chọn.",
+    "en": "The selected accounts are locked."
+  },
+  "batch_categories_enabled": {
+    "vi": "Đã bật sử dụng các loại phiếu đã chọn.",
+    "en": "The selected categories are enabled."
+  },
+  "batch_categories_disabled": {
+    "vi": "Đã ngưng sử dụng các loại phiếu đã chọn.",
+    "en": "The selected categories are disabled."
+  },
+  "number_rule_affix_error": {
+    "vi": "Dùng tối đa 12 chữ cái, số, gạch ngang hoặc gạch dưới.",
+    "en": "Use up to 12 letters, digits, hyphens or underscores."
+  },
+  "number_rule_value_error": {
+    "vi": "Nhập số dương vừa với độ dài mã.",
+    "en": "Enter a positive number that fits the code length."
+  },
+  "number_rule_digits_error": {
+    "vi": "Nhập số nguyên từ 1 đến 9.",
+    "en": "Enter a whole number from 1 to 9."
+  },
+  "unit_type": {
+    "vi": "Đơn vị",
+    "en": "Unit"
+  },
+  "unit_unassigned": {
+    "vi": "Chưa gán đơn vị",
+    "en": "Unassigned"
+  },
+  "unit_parent": {
+    "vi": "Thuộc đơn vị",
+    "en": "Parent unit"
+  },
+  "unit_level": {
+    "vi": "Cấp hoặc vai trò",
+    "en": "Level or role"
+  },
+  "unit_search_hint": {
+    "vi": "Tìm theo tên hoặc mã",
+    "en": "Search by name or code"
+  },
+  "unit_add": {
+    "vi": "Thêm đơn vị",
+    "en": "Add unit"
+  },
+  "unit_empty": {
+    "vi": "Chưa có đơn vị trong cơ cấu.",
+    "en": "There are no units in the organization chart."
+  },
+  "unit_edit": {
+    "vi": "Sửa đơn vị",
+    "en": "Edit unit"
+  },
+  "unit_edit_named": {
+    "vi": "Sửa đơn vị {name}",
+    "en": "Edit unit {name}"
+  },
+  "unit_toggle": {
+    "vi": "Mở hoặc thu gọn {name}",
+    "en": "Expand or collapse {name}"
+  },
+  "unit_saved": {
+    "vi": "Đã lưu đơn vị.",
+    "en": "Unit saved."
+  },
+  "api_UNIT_UNAVAILABLE": {
+    "vi": "Đơn vị không tồn tại hoặc đã ngưng sử dụng.",
+    "en": "The unit is missing or disabled."
+  },
+  "api_UNIT_CYCLE": {
+    "vi": "Không thể đặt đơn vị bên dưới chính nó hoặc một đơn vị trực thuộc.",
+    "en": "A unit cannot be moved under itself or one of its descendants."
+  },
+  "api_UNIT_CODE_DUPLICATE": {
+    "vi": "Mã đơn vị đã được sử dụng.",
+    "en": "This unit code is already in use."
+  },
+  "back_to_settings": {
+    "vi": "Về trang cài đặt",
+    "en": "Back to settings"
+  },
+  "hierarchy_graph": {
+    "vi": "Sơ đồ liên kết",
+    "en": "Role graph"
+  },
+  "graph_member_count": {
+    "vi": "{count} thành viên",
+    "en": "{count} members"
+  },
+  "admin_welcome_description": {
+    "vi": "Xem tình hình hỗ trợ, phân công và tiến độ xử lý yêu cầu trong tổ chức.",
+    "en": "Review support requests, assignments and progress across your organization."
+  },
+  "ticket_search_placeholder": {
+    "vi": "Mã phiếu, tiêu đề, nội dung hoặc loại phiếu",
+    "en": "Ticket code, title, description or category"
+  },
+  "ticket_suggestions": {
+    "vi": "Phiếu gợi ý",
+    "en": "Matching tickets"
+  },
+  "rows_per_page": {
+    "vi": "Số dòng mỗi trang",
+    "en": "Rows per page"
+  },
+  "batch_assign": {
+    "vi": "Đổi người phụ trách",
+    "en": "Change assignee"
+  },
+  "batch_merge": {
+    "vi": "Gộp phiếu",
+    "en": "Merge tickets"
+  },
+  "batch_assign_help": {
+    "vi": "Chọn một chuyên viên phù hợp để phụ trách các phiếu đã chọn.",
+    "en": "Choose an eligible technician to handle the selected tickets."
+  },
+  "batch_merge_help": {
+    "vi": "Chọn phiếu chính. Các phiếu còn lại được lưu ở chế độ chỉ xem và liên kết với phiếu chính.",
+    "en": "Choose the primary ticket. The remaining tickets become read-only and are linked to it."
+  },
+  "batch_primary_ticket": {
+    "vi": "Phiếu chính",
+    "en": "Primary ticket"
+  },
+  "batch_choose": {
+    "vi": "Chọn một mục",
+    "en": "Choose an option"
+  },
+  "batch_no_technicians": {
+    "vi": "Chưa có chuyên viên phụ trách loại phiếu này.",
+    "en": "No technicians are available for this category."
+  },
+  "batch_assigned": {
+    "vi": "Đã phân công {count} phiếu.",
+    "en": "Assigned {count} tickets."
+  },
+  "batch_merged": {
+    "vi": "Đã gộp {count} phiếu vào phiếu chính.",
+    "en": "Merged {count} tickets into the primary ticket."
+  },
+  "api_BATCH_CATEGORY": {
+    "vi": "Hãy chọn các phiếu cùng loại để đổi người phụ trách hoặc gộp.",
+    "en": "Select tickets in the same category to reassign or merge them."
+  },
+  "api_BATCH_REQUESTER": {
+    "vi": "Chỉ gộp được các phiếu do cùng một người gửi.",
+    "en": "Only tickets from the same requester can be merged."
+  },
+  "api_BATCH_CLOSED": {
+    "vi": "Phiếu đã đóng không thể đổi người phụ trách.",
+    "en": "Closed tickets cannot be reassigned."
+  },
+  "api_BATCH_TARGET": {
+    "vi": "Hãy chọn một phiếu chính chưa đóng trong các phiếu đã chọn.",
+    "en": "Choose an open primary ticket from the selected tickets."
+  },
+  "merged_into": {
+    "vi": "Đã gộp vào phiếu",
+    "en": "Merged into ticket"
+  },
+  "merged_tickets": {
+    "vi": "Phiếu đã gộp",
+    "en": "Merged tickets"
+  },
+  "organization": {
+    "vi": "Tổ chức",
+    "en": "Organization"
+  },
+  "organization_help": {
+    "vi": "Xem thông tin, cơ cấu nhân sự và quyền trong tổ chức.",
+    "en": "View the organization, its members and their permissions."
+  },
+  "organization_name": {
+    "vi": "Tên tổ chức",
+    "en": "Organization name"
+  },
+  "organization_code": {
+    "vi": "Mã tổ chức",
+    "en": "Organization code"
+  },
+  "description": {
+    "vi": "Mô tả",
+    "en": "Description"
+  },
+  "organization_edit": {
+    "vi": "Sửa thông tin tổ chức",
+    "en": "Edit organization"
+  },
+  "organization_saved": {
+    "vi": "Đã lưu thông tin tổ chức.",
+    "en": "Organization details saved."
+  },
+  "organization_hierarchy": {
+    "vi": "Cơ cấu tổ chức",
+    "en": "Organization hierarchy"
+  },
+  "hierarchy_list": {
+    "vi": "Danh sách phân cấp",
+    "en": "Hierarchy list"
+  },
+  "hierarchy_tree": {
+    "vi": "Sơ đồ cây",
+    "en": "Tree view"
+  },
+  "permission_matrix": {
+    "vi": "Bảng phân quyền",
+    "en": "Permission matrix"
+  },
+  "permission_scope": {
+    "vi": "Quyền và phạm vi",
+    "en": "Permissions and scope"
+  },
+  "member_role_owner": {
+    "vi": "Chủ sở hữu",
+    "en": "Owner"
+  },
+  "member_role_admin": {
+    "vi": "Quản trị viên",
+    "en": "Administrator"
+  },
+  "member_role_technician": {
+    "vi": "Chuyên viên kỹ thuật",
+    "en": "Technician"
+  },
+  "member_role_user": {
+    "vi": "Người dùng nội bộ",
+    "en": "Staff member"
+  },
+  "member_role_owner_scope": {
+    "vi": "Quản lý tổ chức, cấu hình, sao lưu và tất cả vai trò cấp dưới.",
+    "en": "Manage the organization, settings, backups and all lower roles."
+  },
+  "member_role_admin_scope": {
+    "vi": "Quản lý chuyên viên và người dùng. Điều phối phiếu và công việc của tổ chức.",
+    "en": "Manage technicians and staff. Coordinate tickets and team tasks."
+  },
+  "member_role_technician_scope": {
+    "vi": "Xử lý phiếu được giao, xem thông tin cơ bản của người gửi và theo dõi phiếu của mình.",
+    "en": "Handle assigned tickets, view basic requester details and follow your own tickets."
+  },
+  "member_role_user_scope": {
+    "vi": "Gửi yêu cầu, theo dõi tiến độ và trao đổi trên phiếu mình đã tạo.",
+    "en": "Submit requests, track their progress and reply on your own tickets."
+  },
+  "member_status_active": {
+    "vi": "Đang hoạt động",
+    "en": "Active"
+  },
+  "member_status_pending_activation": {
+    "vi": "Chờ kích hoạt",
+    "en": "Pending activation"
+  },
+  "member_status_disabled": {
+    "vi": "Đã khóa",
+    "en": "Disabled"
+  },
+  "members": {
+    "vi": "Nhân sự",
+    "en": "Members"
+  },
+  "members_help": {
+    "vi": "Quản lý hồ sơ, vai trò và trạng thái truy cập của nhân sự.",
+    "en": "Manage member profiles, roles and access status."
+  },
+  "member_name": {
+    "vi": "Họ và tên",
+    "en": "Full name"
+  },
+  "member_department": {
+    "vi": "Phòng ban",
+    "en": "Department"
+  },
+  "member_position": {
+    "vi": "Chức danh",
+    "en": "Job title"
+  },
+  "member_phone": {
+    "vi": "Số điện thoại",
+    "en": "Phone number"
+  },
+  "employee_code": {
+    "vi": "Mã nhân viên",
+    "en": "Employee code"
+  },
+  "member_personal_details": {
+    "vi": "Thông tin cá nhân",
+    "en": "Personal information"
+  },
+  "member_work_details": {
+    "vi": "Thông tin công việc",
+    "en": "Work information"
+  },
+  "member_account_details": {
+    "vi": "Quyền và trạng thái truy cập",
+    "en": "Role and access status"
+  },
+  "no_members": {
+    "vi": "Chưa có nhân sự phù hợp.",
+    "en": "No matching members."
+  },
+  "add_member": {
+    "vi": "Thêm nhân sự",
+    "en": "Add member"
+  },
+  "edit_member": {
+    "vi": "Sửa hồ sơ nhân sự",
+    "en": "Edit member"
+  },
+  "member_saved": {
+    "vi": "Đã lưu hồ sơ nhân sự.",
+    "en": "Member profile saved."
+  },
+  "search_member_hint": {
+    "vi": "Tìm theo tên, email hoặc mã nhân viên",
+    "en": "Search by name, email or employee code"
+  },
+  "enable_member": {
+    "vi": "Mở khóa tài khoản",
+    "en": "Enable account"
+  },
+  "disable_member": {
+    "vi": "Khóa tài khoản",
+    "en": "Disable account"
+  },
+  "activation_link": {
+    "vi": "Liên kết kích hoạt",
+    "en": "Activation link"
+  },
+  "activation_link_help": {
+    "vi": "Gửi riêng cho nhân sự mới. Liên kết dùng một lần và hết hạn lúc {date}.",
+    "en": "Share privately with the new member. The single-use link expires on {date}."
+  },
+  "copy_activation_link": {
+    "vi": "Sao chép liên kết",
+    "en": "Copy link"
+  },
+  "renew_invitation": {
+    "vi": "Tạo lại liên kết kích hoạt",
+    "en": "Generate a new activation link"
+  },
+  "invitation_copied": {
+    "vi": "Đã sao chép liên kết kích hoạt.",
+    "en": "Activation link copied."
+  },
+  "invitation_copy_manual": {
+    "vi": "Chọn và sao chép liên kết trong ô phía trên.",
+    "en": "Select and copy the link in the field above."
+  },
+  "verify_employee_identity": {
+    "vi": "Xác nhận email đúng là tài khoản của nhân sự trước khi thêm. Tài khoản đã đăng ký sẽ được cấp quyền ngay.",
+    "en": "Confirm that the email belongs to the employee before adding them. An existing account will receive access immediately."
+  },
+  "register": {
+    "vi": "Đăng ký tài khoản",
+    "en": "Create an account"
+  },
+  "register_help": {
+    "vi": "Tạo tài khoản Trạm Hỗ Trợ để quản trị viên có thể thêm bạn vào tổ chức.",
+    "en": "Create a Trạm Hỗ Trợ account so an administrator can add you to the organization."
+  },
+  "registration_complete": {
+    "vi": "Đã tạo tài khoản. Hãy đăng nhập để xem trạng thái truy cập.",
+    "en": "Account created. Sign in to check your access status."
+  },
+  "activate": {
+    "vi": "Kích hoạt tài khoản",
+    "en": "Activate account"
+  },
+  "activate_help": {
+    "vi": "Đặt mật khẩu để bắt đầu sử dụng tài khoản được mời.",
+    "en": "Set a password to start using your invited account."
+  },
+  "activation_complete": {
+    "vi": "Tài khoản đã kích hoạt. Bạn có thể đăng nhập ngay.",
+    "en": "Your account is active. You can sign in now."
+  },
+  "initial_password_help": {
+    "vi": "Dùng ít nhất 12 ký tự. Mật khẩu có dấu hoặc emoji có thể có giới hạn ngắn hơn.",
+    "en": "Use at least 12 characters. Accents and emoji can shorten the maximum length."
+  },
+  "pending_assignment": {
+    "vi": "Chờ cấp quyền truy cập",
+    "en": "Waiting for access"
+  },
+  "pending_assignment_help": {
+    "vi": "Tài khoản của bạn hiện không nằm trong bất kỳ tổ chức nào hoặc chưa được cấp quyền truy cập. Vui lòng liên hệ Chủ sở hữu hoặc Quản trị viên của tổ chức để được thêm vào hệ thống.",
+    "en": "Your account does not belong to an organization or has not been granted access. Contact the organization owner or an administrator to be added."
+  },
+  "api_MEMBER_DUPLICATE": {
+    "vi": "Email hoặc mã nhân viên đã được sử dụng.",
+    "en": "This email or employee code is already in use."
+  },
+  "api_INVITATION_INVALID": {
+    "vi": "Liên kết kích hoạt đã hết hạn hoặc đã được dùng. Hãy liên hệ người mời để nhận liên kết mới.",
+    "en": "The link has expired or has already been used. Ask the person who invited you for a new one."
+  },
+  "api_INVITATION_UNAVAILABLE": {
+    "vi": "Chỉ tạo lại liên kết cho tài khoản đang chờ kích hoạt.",
+    "en": "A new link can only be issued for an account awaiting activation."
+  },
+  "api_ORGANIZATION_REQUIRED": {
+    "vi": "Tài khoản chưa được cấp quyền vào tổ chức.",
+    "en": "Your account has not been granted access to the organization."
+  },
+  "api_LOGIN_LIMIT": {
+    "vi": "Bạn đã thử quá nhiều lần. Hãy đợi rồi thử lại.",
+    "en": "Too many attempts. Wait and try again."
+  },
+  "requester_details": {
+    "vi": "Thông tin người gửi",
+    "en": "Requester details"
+  },
+  "profile_role_OWNER": {
+    "vi": "Quản lý tổ chức và phân quyền truy cập.",
+    "en": "Manage the organization and access."
+  },
+  "avatar": {
+    "vi": "Ảnh đại diện",
+    "en": "Profile photo"
+  },
+  "pagination": {
+    "vi": "Phân trang",
+    "en": "Pagination"
+  },
+  "previous": {
+    "vi": "Trang trước",
+    "en": "Previous page"
+  },
+  "next": {
+    "vi": "Trang sau",
+    "en": "Next page"
+  },
+  "directory_users": {
+    "vi": "Danh sách người dùng",
+    "en": "User directory"
+  },
+  "directory_users_description": {
+    "vi": "Quản lý tài khoản và vai trò trong không gian làm việc.",
+    "en": "Manage accounts and workspace roles."
+  },
+  "directory_description": {
+    "vi": "Mở danh sách cần quản lý.",
+    "en": "Open a directory to manage its entries."
+  },
+  "ticket_types": {
+    "vi": "Danh mục loại phiếu",
+    "en": "Ticket categories"
+  },
+  "weekly_calendar_intro": {
+    "vi": "Cập nhật phiếu và hạn nhiệm vụ trong tuần.",
+    "en": "Ticket updates and task due dates for the week."
+  },
+  "calendar_day_summary": {
+    "vi": "{day}, {tickets} phiếu cập nhật, {tasks} nhiệm vụ",
+    "en": "{day}, {tickets} updated tickets, {tasks} tasks"
+  },
+  "tasks_for_date": {
+    "vi": "Nhiệm vụ ngày {date}",
+    "en": "Tasks on {date}"
+  },
+  "no_tasks_on_date": {
+    "vi": "Bạn chưa có nhiệm vụ đến hạn trong ngày này.",
+    "en": "You have no tasks due on this date."
+  },
+  "task_not_found": {
+    "vi": "Không còn tìm thấy nhiệm vụ trong danh sách của bạn.",
+    "en": "This task is no longer in your list."
+  },
+  "general_settings": {
+    "vi": "Cài đặt chung",
+    "en": "General"
+  },
+  "ticket_number_rules": {
+    "vi": "Quy tắc đánh số phiếu",
+    "en": "Ticket numbering"
+  },
+  "ticket_number_description": {
+    "vi": "Đặt mã cho từng loại phiếu. Quy tắc áp dụng khi tạo phiếu mới. Hệ thống tự tăng số và bỏ qua mã đã dùng, kể cả phiếu đã lưu trữ.",
+    "en": "Set the format for each ticket type. Changes apply to new tickets. Numbers increase automatically and skip existing codes, including archived tickets."
+  },
+  "ticket_type": {
+    "vi": "Loại phiếu",
+    "en": "Ticket type"
+  },
+  "ticket_number_prefix": {
+    "vi": "Tiền tố",
+    "en": "Prefix"
+  },
+  "ticket_number_value": {
+    "vi": "Giá trị phần số",
+    "en": "Next number"
+  },
+  "ticket_number_digits": {
+    "vi": "Số ký tự phần số",
+    "en": "Number of digits"
+  },
+  "ticket_number_suffix": {
+    "vi": "Hậu tố",
+    "en": "Suffix"
+  },
+  "ticket_number_preview": {
+    "vi": "Hiển thị",
+    "en": "Preview"
+  },
+  "ticket_number_default": {
+    "vi": "Dùng mã mặc định",
+    "en": "Uses default numbering"
+  },
+  "ticket_number_saved": {
+    "vi": "Đã lưu quy tắc.",
+    "en": "Rule saved."
+  },
+  "ticket_number_no_categories": {
+    "vi": "Tạo danh mục để đặt quy tắc đánh số cho loại phiếu.",
+    "en": "Add a category to set a numbering rule for that ticket type."
+  },
+  "ticket_number_label": {
+    "vi": "Mã phiếu",
+    "en": "Ticket ID"
+  },
+  "ticket_number_field": {
+    "vi": "Số phiếu:",
+    "en": "Ticket number:"
+  },
+  "ticket_number_unavailable": {
+    "vi": "Chưa xem được số phiếu dự kiến.",
+    "en": "The next ticket number could not be loaded."
+  },
+  "api_TICKET_NUMBER_EXHAUSTED": {
+    "vi": "Đã hết số cho loại phiếu này. Hãy nhờ quản trị viên xem lại quy tắc đánh số.",
+    "en": "This ticket type has run out of numbers. Ask an administrator to update its numbering rule."
+  },
+  "waiting_for_customer": {
+    "vi": "Chờ người gửi phản hồi",
+    "en": "Waiting for requester"
+  },
+  "request_more_information": {
+    "vi": "Bạn cần người gửi bổ sung thông tin gì?",
+    "en": "What information do you need from the requester?"
+  },
+  "public_reply": {
+    "vi": "Phản hồi công khai",
+    "en": "Public reply"
+  },
+  "internal_note": {
+    "vi": "Ghi chú nội bộ",
+    "en": "Internal note"
+  },
+  "internal_note_only": {
+    "vi": "Chỉ quản trị viên và chuyên viên phụ trách xem được",
+    "en": "Visible only to administrators and the assigned technician"
+  },
+  "categories": {
+    "vi": "Danh mục",
+    "en": "Categories"
+  },
+  "add_category": {
+    "vi": "Thêm danh mục",
+    "en": "Add category"
+  },
+  "edit_category": {
+    "vi": "Chỉnh sửa danh mục",
+    "en": "Edit category"
+  },
+  "manage_request_categories_and_their_availability": {
+    "vi": "Quản lý các loại yêu cầu hỗ trợ và trạng thái sử dụng.",
+    "en": "Manage request categories and their availability."
+  },
+  "demo_data": {
+    "vi": "Dữ liệu demo",
+    "en": "Demo data"
+  },
+  "back_to_list": {
+    "vi": "Về danh sách",
+    "en": "Back to list"
+  },
+  "try_again": {
+    "vi": "Thử lại",
+    "en": "Try again"
+  },
+  "search": {
+    "vi": "Tìm kiếm",
+    "en": "Search"
+  },
+  "category_code_or_name": {
+    "vi": "Mã hoặc tên danh mục",
+    "en": "Category code or name"
+  },
+  "status": {
+    "vi": "Trạng thái",
+    "en": "Status"
+  },
+  "all": {
+    "vi": "Tất cả",
+    "en": "All"
+  },
+  "active": {
+    "vi": "Hoạt động",
+    "en": "Active"
+  },
+  "inactive": {
+    "vi": "Ngừng hoạt động",
+    "en": "Inactive"
+  },
+  "sort_by": {
+    "vi": "Sắp xếp",
+    "en": "Sort by"
+  },
+  "id": {
+    "vi": "Mã số",
+    "en": "ID"
+  },
+  "code": {
+    "vi": "Mã",
+    "en": "Code"
+  },
+  "name": {
+    "vi": "Tên",
+    "en": "Name"
+  },
+  "sort_order": {
+    "vi": "Thứ tự",
+    "en": "Sort order"
+  },
+  "ascending": {
+    "vi": "Tăng",
+    "en": "Ascending"
+  },
+  "descending": {
+    "vi": "Giảm",
+    "en": "Descending"
+  },
+  "search_2": {
+    "vi": "Tìm",
+    "en": "Search"
+  },
+  "clear_filters": {
+    "vi": "Xóa bộ lọc",
+    "en": "Clear filters"
+  },
+  "loading_categories": {
+    "vi": "Đang tải danh mục…",
+    "en": "Loading categories…"
+  },
+  "active_filters": {
+    "vi": "Bộ lọc đã áp dụng",
+    "en": "Active filters"
+  },
+  "search_3": {
+    "vi": "Tìm “",
+    "en": "Search “"
+  },
+  "category_list": {
+    "vi": "Danh sách danh mục",
+    "en": "Category list"
+  },
+  "actions": {
+    "vi": "Thao tác",
+    "en": "Actions"
+  },
+  "edit": {
+    "vi": "Sửa",
+    "en": "Edit"
+  },
+  "results": {
+    "vi": "kết quả",
+    "en": "results"
+  },
+  "previous_page": {
+    "vi": "Trang trước",
+    "en": "Previous page"
+  },
+  "no_categories_match_your_search": {
+    "vi": "Không tìm thấy danh mục phù hợp.",
+    "en": "No categories match your search."
+  },
+  "no_categories_yet": {
+    "vi": "Chưa có danh mục.",
+    "en": "No categories yet."
+  },
+  "loading_the_form": {
+    "vi": "Đang tải biểu mẫu…",
+    "en": "Loading the form…"
+  },
+  "category_details": {
+    "vi": "Thông tin danh mục",
+    "en": "Category details"
+  },
+  "fields_marked_are_required": {
+    "vi": "Các trường có dấu * là bắt buộc.",
+    "en": "Fields marked * are required."
+  },
+  "for_example_network": {
+    "vi": "Ví dụ NETWORK",
+    "en": "For example, NETWORK"
+  },
+  "use_uppercase_letters_numbers_or_underscores": {
+    "vi": "Nhập mã gồm chữ in hoa, chữ số hoặc dấu gạch dưới.",
+    "en": "Use uppercase letters, numbers, or underscores."
+  },
+  "category_name": {
+    "vi": "Tên danh mục",
+    "en": "Category name"
+  },
+  "enter_a_category_name": {
+    "vi": "Vui lòng nhập tên danh mục.",
+    "en": "Enter a category name."
+  },
+  "cancel": {
+    "vi": "Hủy",
+    "en": "Cancel"
+  },
+  "saving": {
+    "vi": "Đang lưu…",
+    "en": "Saving…"
+  },
+  "save_changes": {
+    "vi": "Lưu thay đổi",
+    "en": "Save changes"
+  },
+  "support_overview": {
+    "vi": "Tổng quan hỗ trợ",
+    "en": "Support overview"
+  },
+  "admin_track_incoming_requests_assignments_and_progress": {
+    "vi": "Quản trị · Theo dõi việc tiếp nhận, phân công và xử lý yêu cầu.",
+    "en": "Admin · Track incoming requests, assignments, and progress."
+  },
+  "new_request": {
+    "vi": "Tạo yêu cầu",
+    "en": "New request"
+  },
+  "we_couldnt_load_the_overview": {
+    "vi": "Không thể tải dữ liệu tổng quan.",
+    "en": "We couldn’t load the overview."
+  },
+  "hello": {
+    "vi": "Xin chào!",
+    "en": "Hello!"
+  },
+  "heres_whats_happening_in_your_demo_workspace": {
+    "vi": "Đây là tình hình hỗ trợ kỹ thuật trong không gian demo.",
+    "en": "Here’s what’s happening in your demo workspace."
+  },
+  "assignment_queue": {
+    "vi": "Hàng đợi phân công",
+    "en": "Assignment queue"
+  },
+  "new_requests_waiting_for_someone_to_pick_them_up": {
+    "vi": "yêu cầu mới chưa có chuyên viên.",
+    "en": "new requests waiting for someone to pick them up."
+  },
+  "view_unassigned_requests": {
+    "vi": "Xem yêu cầu chưa phân công",
+    "en": "View unassigned requests"
+  },
+  "reports": {
+    "vi": "Báo cáo",
+    "en": "Reports"
+  },
+  "requests_by_day": {
+    "vi": "Yêu cầu theo ngày",
+    "en": "Requests by day"
+  },
+  "last_7_days_by_date_added_request_count": {
+    "vi": "7 ngày gần nhất · Theo ngày tạo · Số yêu cầu",
+    "en": "Last 7 days · By date added · Request count"
+  },
+  "no_requests_in_this_period": {
+    "vi": "Chưa có yêu cầu trong kỳ này.",
+    "en": "No requests in this period."
+  },
+  "recent_requests": {
+    "vi": "Yêu cầu gần đây",
+    "en": "Recent requests"
+  },
+  "see_all": {
+    "vi": "Xem tất cả",
+    "en": "See all"
+  },
+  "title": {
+    "vi": "Tiêu đề",
+    "en": "Title"
+  },
+  "priority": {
+    "vi": "Ưu tiên",
+    "en": "Priority"
+  },
+  "you_havent_sent_any_support_requests_yet": {
+    "vi": "Bạn chưa có yêu cầu hỗ trợ nào.",
+    "en": "You haven’t sent any support requests yet."
+  },
+  "loading_the_overview": {
+    "vi": "Đang tải dữ liệu tổng quan…",
+    "en": "Loading the overview…"
+  },
+  "reports_insights": {
+    "vi": "Báo cáo & thống kê",
+    "en": "Reports & insights"
+  },
+  "see_requests_by_category_date_and_status": {
+    "vi": "Phân tích số lượng yêu cầu theo loại, thời gian và trạng thái.",
+    "en": "See requests by category, date, and status."
+  },
+  "we_couldnt_load_the_report": {
+    "vi": "Không thể tải dữ liệu báo cáo.",
+    "en": "We couldn’t load the report."
+  },
+  "time_period": {
+    "vi": "Khoảng thời gian",
+    "en": "Time period"
+  },
+  "request_category": {
+    "vi": "Loại yêu cầu",
+    "en": "Request category"
+  },
+  "all_categories": {
+    "vi": "Tất cả loại",
+    "en": "All categories"
+  },
+  "all_statuses": {
+    "vi": "Tất cả trạng thái",
+    "en": "All statuses"
+  },
+  "apply": {
+    "vi": "Áp dụng",
+    "en": "Apply"
+  },
+  "download_csv": {
+    "vi": "Xuất CSV",
+    "en": "Download CSV"
+  },
+  "requests_by_category": {
+    "vi": "Số yêu cầu theo loại",
+    "en": "Requests by category"
+  },
+  "request_count": {
+    "vi": "· Số yêu cầu",
+    "en": "· Request count"
+  },
+  "no_requests_match_these_filters": {
+    "vi": "Không có yêu cầu phù hợp.",
+    "en": "No requests match these filters."
+  },
+  "category_summary": {
+    "vi": "Tổng hợp theo loại",
+    "en": "Category summary"
+  },
+  "requests": {
+    "vi": "yêu cầu",
+    "en": "requests"
+  },
+  "count": {
+    "vi": "Số lượng",
+    "en": "Count"
+  },
+  "closed": {
+    "vi": "Đã đóng",
+    "en": "Closed"
+  },
+  "in_progress": {
+    "vi": "Đang xử lý",
+    "en": "In progress"
+  },
+  "theres_no_data_for_these_filters": {
+    "vi": "Chưa có dữ liệu cho bộ lọc đã chọn.",
+    "en": "There’s no data for these filters."
+  },
+  "loading_the_report": {
+    "vi": "Đang tải báo cáo…",
+    "en": "Loading the report…"
+  },
+  "demo_workspace": {
+    "vi": "Không gian demo",
+    "en": "Demo workspace"
+  },
+  "technician_workspace": {
+    "vi": "Bàn làm việc kỹ thuật",
+    "en": "Technician workspace"
+  },
+  "my_support_requests": {
+    "vi": "Yêu cầu hỗ trợ của tôi",
+    "en": "My support requests"
+  },
+  "see_whats_assigned_to_you_your_week_and_recent_updates": {
+    "vi": "Theo dõi việc được giao, lịch tuần và các cập nhật cần xử lý.",
+    "en": "See what’s assigned to you, your week, and recent updates."
+  },
+  "send_requests_track_progress_and_see_what_needs_your_attention": {
+    "vi": "Gửi yêu cầu, theo dõi tiến độ và xem những việc cần chú ý.",
+    "en": "Send requests, track progress, and see what needs your attention."
+  },
+  "switch_to_requester_view": {
+    "vi": "Sang góc nhìn người gửi",
+    "en": "Switch to requester view"
+  },
+  "we_couldnt_load_your_data": {
+    "vi": "Không thể tải dữ liệu.",
+    "en": "We couldn’t load your data."
+  },
+  "demo_account": {
+    "vi": "Tài khoản demo",
+    "en": "Demo account"
+  },
+  "technician": {
+    "vi": "Chuyên viên kỹ thuật",
+    "en": "Technician"
+  },
+  "requester": {
+    "vi": "Người gửi yêu cầu",
+    "en": "Requester"
+  },
+  "back_to_technician_workspace": {
+    "vi": "Trở về bàn kỹ thuật",
+    "en": "Back to technician workspace"
+  },
+  "view_demo_requester": {
+    "vi": "Xem người gửi mẫu",
+    "en": "View demo requester"
+  },
+  "view_the_technician_as_a_requester": {
+    "vi": "Xem tài khoản kiêm kỹ thuật",
+    "en": "View the technician as a requester"
+  },
+  "assigned_to_you": {
+    "vi": "Được phân công",
+    "en": "Assigned to you"
+  },
+  "total_requests_sent": {
+    "vi": "Tổng yêu cầu đã gửi",
+    "en": "Total requests sent"
+  },
+  "waiting_for_you_to_review": {
+    "vi": "Chờ xác nhận",
+    "en": "Waiting for you to review"
+  },
+  "todays_tasks": {
+    "vi": "Công việc hôm nay",
+    "en": "Today’s tasks"
+  },
+  "tasks_on": {
+    "vi": "Công việc ngày ",
+    "en": "Tasks on "
+  },
+  "assigned_requests_updated_on_the_selected_day": {
+    "vi": "Yêu cầu được giao có cập nhật trong ngày đã chọn.",
+    "en": "Assigned requests updated on the selected day."
+  },
+  "see_all_my_assignments": {
+    "vi": "Xem toàn bộ việc được giao",
+    "en": "See all my assignments"
+  },
+  "weekly_calendar": {
+    "vi": "Lịch tuần",
+    "en": "Weekly calendar"
+  },
+  "previous_week": {
+    "vi": "Tuần trước",
+    "en": "Previous week"
+  },
+  "today": {
+    "vi": "Hôm nay",
+    "en": "Today"
+  },
+  "next_week": {
+    "vi": "Tuần sau",
+    "en": "Next week"
+  },
+  "requests_by_last_update": {
+    "vi": "· Số yêu cầu theo ngày cập nhật",
+    "en": "· Requests by last update"
+  },
+  "requests_2": {
+    "vi": " yêu cầu",
+    "en": " requests"
+  },
+  "quick_note": {
+    "vi": "Ghi chú nhanh",
+    "en": "Quick note"
+  },
+  "your_note_is_saved_in_this_browser": {
+    "vi": "Ghi chú cá nhân lưu trên trình duyệt này.",
+    "en": "Your note is saved in this browser."
+  },
+  "jot_down_a_troubleshooting_step_or_a_handover_note": {
+    "vi": "Ghi lại bước kiểm tra hoặc việc cần bàn giao…",
+    "en": "Jot down a troubleshooting step or a handover note…"
+  },
+  "unsaved_changes": {
+    "vi": "Có thay đổi chưa lưu",
+    "en": "Unsaved changes"
+  },
+  "save_note": {
+    "vi": "Lưu ghi chú",
+    "en": "Save note"
+  },
+  "quick_links": {
+    "vi": "Truy cập nhanh",
+    "en": "Quick links"
+  },
+  "my_assignments": {
+    "vi": "Việc được giao",
+    "en": "My assignments"
+  },
+  "work_in_progress": {
+    "vi": "Việc đang xử lý",
+    "en": "Work in progress"
+  },
+  "send_my_own_request": {
+    "vi": "Gửi yêu cầu của tôi",
+    "en": "Send my own request"
+  },
+  "sent_requests": {
+    "vi": "Yêu cầu đã gửi",
+    "en": "Sent requests"
+  },
+  "request_period": {
+    "vi": "Khoảng thời gian yêu cầu",
+    "en": "Request period"
+  },
+  "this_week": {
+    "vi": "Tuần này",
+    "en": "This week"
+  },
+  "from": {
+    "vi": "Từ",
+    "en": "From"
+  },
+  "to": {
+    "vi": "đến",
+    "en": "to"
+  },
+  "up_to_8_recent_requests": {
+    "vi": "· Tối đa 8 yêu cầu gần nhất",
+    "en": "· Up to 8 recent requests"
+  },
+  "see_all_my_requests": {
+    "vi": "Xem tất cả yêu cầu của tôi",
+    "en": "See all my requests"
+  },
+  "5_priority_requests": {
+    "vi": "5 yêu cầu ưu tiên",
+    "en": "5 priority requests"
+  },
+  "open_requests_ordered_by_priority_and_then_most_recent_update": {
+    "vi": "Yêu cầu còn mở, xếp theo mức độ ưu tiên rồi lần cập nhật gần nhất.",
+    "en": "Open requests, ordered by priority and then most recent update."
+  },
+  "ready_for_you_to_review": {
+    "vi": "Kết quả chờ bạn xem",
+    "en": "Ready for you to review"
+  },
+  "a_technician_has_updated": {
+    "vi": "Chuyên viên đã cập nhật kết quả cho ",
+    "en": "A technician has updated "
+  },
+  "of_your_requests": {
+    "vi": " yêu cầu của bạn.",
+    "en": " of your requests."
+  },
+  "when_a_technician_finishes_the_request_will_appear_under_waiting_for_you_to": {
+    "vi": "Khi chuyên viên cập nhật kết quả, yêu cầu sẽ xuất hiện ở mục Chờ xác nhận.",
+    "en": "When a technician finishes, the request will appear under Waiting for you to review."
+  },
+  "see_requests_to_review": {
+    "vi": "Xem yêu cầu chờ xác nhận",
+    "en": "See requests to review"
+  },
+  "loading": {
+    "vi": "Đang tải dữ liệu…",
+    "en": "Loading…"
+  },
+  "skip_to_content": {
+    "vi": "Đến nội dung",
+    "en": "Skip to content"
+  },
+  "tr_m_m_o": {
+    "vi": "Trạm Hỗ Trợ",
+    "en": "Trạm Hỗ Trợ"
+  },
+  "tech_trouble_m_o_can_help": {
+    "vi": "Tiếp nhận hỗ trợ yêu cầu kỹ thuật",
+    "en": "Technical support request desk"
+  },
+  "quick_request_search": {
+    "vi": "Tìm nhanh yêu cầu",
+    "en": "Quick request search"
+  },
+  "find_a_request": {
+    "vi": "Tìm nhanh yêu cầu…",
+    "en": "Find a request…"
+  },
+  "find_a_request_2": {
+    "vi": "Tìm yêu cầu",
+    "en": "Find a request"
+  },
+  "notifications": {
+    "vi": "Thông báo",
+    "en": "Notifications"
+  },
+  "profile": {
+    "vi": "Hồ sơ",
+    "en": "Profile"
+  },
+  "main_navigation": {
+    "vi": "Điều hướng chính",
+    "en": "Main navigation"
+  },
+  "color_theme": {
+    "vi": "Chế độ màu",
+    "en": "Color theme"
+  },
+  "light_theme": {
+    "vi": "Giao diện sáng",
+    "en": "Light theme"
+  },
+  "dark_theme": {
+    "vi": "Giao diện tối",
+    "en": "Dark theme"
+  },
+  "expand_sidebar": {
+    "vi": "Mở rộng thanh bên",
+    "en": "Expand sidebar"
+  },
+  "collapse_sidebar": {
+    "vi": "Thu gọn thanh bên",
+    "en": "Collapse sidebar"
+  },
+  "breadcrumbs": {
+    "vi": "Đường dẫn trang",
+    "en": "Breadcrumbs"
+  },
+  "support_requests": {
+    "vi": "Yêu cầu hỗ trợ",
+    "en": "Support requests"
+  },
+  "users": {
+    "vi": "Người dùng",
+    "en": "Users"
+  },
+  "create_a_support_request": {
+    "vi": "Tạo yêu cầu hỗ trợ",
+    "en": "Create a support request"
+  },
+  "add_user": {
+    "vi": "Thêm người dùng",
+    "en": "Add user"
+  },
+  "request_details": {
+    "vi": "Chi tiết yêu cầu",
+    "en": "Request details"
+  },
+  "edit_request": {
+    "vi": "Chỉnh sửa yêu cầu",
+    "en": "Edit request"
+  },
+  "edit_user": {
+    "vi": "Chỉnh sửa người dùng",
+    "en": "Edit user"
+  },
+  "track_and_handle_technical_support_requests": {
+    "vi": "Theo dõi và xử lý các yêu cầu hỗ trợ kỹ thuật.",
+    "en": "Track and handle technical support requests."
+  },
+  "manage_accounts_roles_and_access": {
+    "vi": "Quản lý tài khoản, vai trò và trạng thái hoạt động.",
+    "en": "Manage accounts, roles, and access."
+  },
+  "view_progress": {
+    "vi": "Xem tiến độ",
+    "en": "View progress"
+  },
+  "requester_2": {
+    "vi": "Người gửi: ",
+    "en": "Requester: "
+  },
+  "unassigned_requests": {
+    "vi": "Yêu cầu chưa phân công",
+    "en": "Unassigned requests"
+  },
+  "assigned_to": {
+    "vi": "Phụ trách: ",
+    "en": "Assigned to: "
+  },
+  "see_all_requests": {
+    "vi": "Xem tất cả yêu cầu",
+    "en": "See all requests"
+  },
+  "code_title_or_description": {
+    "vi": "Mã, tiêu đề hoặc mô tả",
+    "en": "Code, title, or description"
+  },
+  "name_or_email": {
+    "vi": "Họ tên hoặc email",
+    "en": "Name or email"
+  },
+  "role": {
+    "vi": "Vai trò",
+    "en": "Role"
+  },
+  "newest_first": {
+    "vi": "Mới nhất",
+    "en": "Newest first"
+  },
+  "a_to_z": {
+    "vi": "A đến Z",
+    "en": "A to Z"
+  },
+  "z_to_a": {
+    "vi": "Z đến A",
+    "en": "Z to A"
+  },
+  "loading_the_list": {
+    "vi": "Đang tải danh sách…",
+    "en": "Loading the list…"
+  },
+  "scroll_sideways_to_see_the_other_columns": {
+    "vi": "Cuộn ngang để xem các cột còn lại.",
+    "en": "Scroll sideways to see the other columns."
+  },
+  "request_list": {
+    "vi": "Danh sách yêu cầu",
+    "en": "Request list"
+  },
+  "user_list": {
+    "vi": "Danh sách người dùng",
+    "en": "User list"
+  },
+  "full_name": {
+    "vi": "Họ tên",
+    "en": "Full name"
+  },
+  "category": {
+    "vi": "Loại",
+    "en": "Category"
+  },
+  "assigned_to_2": {
+    "vi": "Phụ trách",
+    "en": "Assigned to"
+  },
+  "updated": {
+    "vi": "Cập nhật",
+    "en": "Updated"
+  },
+  "unassigned": {
+    "vi": "Chưa phân công",
+    "en": "Unassigned"
+  },
+  "showing": {
+    "vi": "Hiển thị",
+    "en": "Showing"
+  },
+  "no_matching_results": {
+    "vi": "Không tìm thấy kết quả phù hợp.",
+    "en": "No matching results."
+  },
+  "clear_search_and_filters": {
+    "vi": "Xóa tìm kiếm và bộ lọc",
+    "en": "Clear search and filters"
+  },
+  "no_support_requests_yet": {
+    "vi": "Chưa có yêu cầu hỗ trợ nào.",
+    "en": "No support requests yet."
+  },
+  "no_users_yet": {
+    "vi": "Chưa có người dùng nào.",
+    "en": "No users yet."
+  },
+  "request_information": {
+    "vi": "Thông tin yêu cầu",
+    "en": "Request information"
+  },
+  "account_information": {
+    "vi": "Thông tin tài khoản",
+    "en": "Account information"
+  },
+  "this_request_is_closed": {
+    "vi": "Yêu cầu đã đóng.",
+    "en": "This request is closed."
+  },
+  "see_the_request_and_its_progress": {
+    "vi": "Xem nội dung và tiến độ yêu cầu.",
+    "en": "See the request and its progress."
+  },
+  "enter_a_valid_email_address": {
+    "vi": "Nhập địa chỉ email hợp lệ.",
+    "en": "Enter a valid email address."
+  },
+  "enter_or_choose": {
+    "vi": "Vui lòng nhập hoặc chọn ",
+    "en": "Enter or choose "
+  },
+  "attachments": {
+    "vi": "Tệp đính kèm",
+    "en": "Attachments"
+  },
+  "optional": {
+    "vi": "· Không bắt buộc",
+    "en": "· Optional"
+  },
+  "choose_files": {
+    "vi": "Chọn tệp",
+    "en": "Choose files"
+  },
+  "or_drop_images_pdfs_here_up_to_5_files_50_mb_total": {
+    "vi": "Hoặc kéo thả ảnh/PDF vào đây · Tối đa 5 tệp, tổng 50 MB",
+    "en": "Or drop images/PDFs here · Up to 5 files, 50 MB total"
+  },
+  "remove": {
+    "vi": "Gỡ ",
+    "en": "Remove "
+  },
+  "no_attachments": {
+    "vi": "Không có tệp đính kèm.",
+    "en": "No attachments."
+  },
+  "go_back": {
+    "vi": "Quay lại",
+    "en": "Go back"
+  },
+  "send_request": {
+    "vi": "Gửi yêu cầu",
+    "en": "Send request"
+  },
+  "request_progress": {
+    "vi": "Tiến độ yêu cầu",
+    "en": "Request progress"
+  },
+  "what_happens_after_you_send_a_request": {
+    "vi": "Dự kiến sau khi gửi yêu cầu.",
+    "en": "What happens after you send a request."
+  },
+  "requests_created_today": {
+    "vi": "Yêu cầu tạo hôm nay",
+    "en": "Requests created today"
+  },
+  "see_the_list": {
+    "vi": "Xem danh sách",
+    "en": "See the list"
+  },
+  "loading_todays_requests": {
+    "vi": "Đang tải yêu cầu trong ngày…",
+    "en": "Loading today’s requests…"
+  },
+  "we_couldnt_load_todays_requests": {
+    "vi": "Không tải được yêu cầu trong ngày.",
+    "en": "We couldn’t load today’s requests."
+  },
+  "time_created": {
+    "vi": "Giờ tạo",
+    "en": "Time created"
+  },
+  "previous_page_of_todays_requests": {
+    "vi": "Trang trước của yêu cầu hôm nay",
+    "en": "Previous page of today’s requests"
+  },
+  "next_page_of_todays_requests": {
+    "vi": "Trang sau của yêu cầu hôm nay",
+    "en": "Next page of today’s requests"
+  },
+  "no_requests_were_created_today": {
+    "vi": "Hôm nay chưa có yêu cầu nào.",
+    "en": "No requests were created today."
+  },
+  "overview_tr_m_m_o": {
+    "vi": "Tổng quan · Trạm Hỗ Trợ",
+    "en": "Overview · Trạm Hỗ Trợ"
+  },
+  "technician_tr_m_m_o": {
+    "vi": "Chuyên viên kỹ thuật · Trạm Hỗ Trợ",
+    "en": "Technician · Trạm Hỗ Trợ"
+  },
+  "requester_workspace": {
+    "vi": "Không gian người dùng",
+    "en": "My requests"
+  },
+  "requester_workspace_tr_m_m_o": {
+    "vi": "Không gian người dùng · Trạm Hỗ Trợ",
+    "en": "Requester workspace · Trạm Hỗ Trợ"
+  },
+  "request_details_tr_m_m_o": {
+    "vi": "Chi tiết yêu cầu · Trạm Hỗ Trợ",
+    "en": "Request details · Trạm Hỗ Trợ"
+  },
+  "categories_tr_m_m_o": {
+    "vi": "Danh mục · Trạm Hỗ Trợ",
+    "en": "Categories · Trạm Hỗ Trợ"
+  },
+  "reports_insights_tr_m_m_o": {
+    "vi": "Báo cáo & thống kê · Trạm Hỗ Trợ",
+    "en": "Reports & insights · Trạm Hỗ Trợ"
+  },
+  "backups": {
+    "vi": "Sao lưu dữ liệu",
+    "en": "Backups"
+  },
+  "page_not_found": {
+    "vi": "Không tìm thấy trang",
+    "en": "Page not found"
+  },
+  "check_the_address_or_go_back_to_the_overview": {
+    "vi": "Kiểm tra lại đường dẫn hoặc quay về tổng quan.",
+    "en": "Check the address or go back to the overview."
+  },
+  "category_added": {
+    "vi": "Đã thêm danh mục.",
+    "en": "Category added."
+  },
+  "category_updated": {
+    "vi": "Đã cập nhật danh mục.",
+    "en": "Category updated."
+  },
+  "we_couldnt_reach_the_server": {
+    "vi": "Không kết nối được API",
+    "en": "We couldn’t reach the server."
+  },
+  "request_status": {
+    "vi": "Trạng thái yêu cầu",
+    "en": "Request status"
+  },
+  "total_requests": {
+    "vi": "Tổng yêu cầu",
+    "en": "Total requests"
+  },
+  "request_count_by_status": {
+    "vi": "Số yêu cầu theo trạng thái",
+    "en": "Request count by status"
+  },
+  "no_status_data_yet": {
+    "vi": "Chưa có dữ liệu trạng thái.",
+    "en": "No status data yet."
+  },
+  "back_to_overview": {
+    "vi": "Về tổng quan",
+    "en": "Back to overview"
+  },
+  "all_time": {
+    "vi": "Tất cả thời gian",
+    "en": "All time"
+  },
+  "last_7_days": {
+    "vi": "7 ngày gần đây",
+    "en": "Last 7 days"
+  },
+  "last_30_days": {
+    "vi": "30 ngày gần đây",
+    "en": "Last 30 days"
+  },
+  "last_90_days": {
+    "vi": "90 ngày gần đây",
+    "en": "Last 90 days"
+  },
+  "category_2": {
+    "vi": "Danh mục #",
+    "en": "Category #"
+  },
+  "mon": {
+    "vi": "Thứ 2",
+    "en": "Mon"
+  },
+  "tue": {
+    "vi": "Thứ 3",
+    "en": "Tue"
+  },
+  "wed": {
+    "vi": "Thứ 4",
+    "en": "Wed"
+  },
+  "thu": {
+    "vi": "Thứ 5",
+    "en": "Thu"
+  },
+  "fri": {
+    "vi": "Thứ 6",
+    "en": "Fri"
+  },
+  "sat": {
+    "vi": "Thứ 7",
+    "en": "Sat"
+  },
+  "your_browser_is_blocking_note_storage": {
+    "vi": "Trình duyệt đang chặn lưu ghi chú.",
+    "en": "Your browser is blocking note storage."
+  },
+  "saved_in_this_browser": {
+    "vi": "Đã lưu trên trình duyệt này.",
+    "en": "Saved in this browser."
+  },
+  "we_couldnt_save_your_note_in_this_browser": {
+    "vi": "Không thể lưu trên trình duyệt này.",
+    "en": "We couldn’t save your note in this browser."
+  },
+  "workspace": {
+    "vi": "Không gian làm việc",
+    "en": "Workspace"
+  },
+  "overview": {
+    "vi": "Tổng quan",
+    "en": "Overview"
+  },
+  "administration": {
+    "vi": "Quản trị",
+    "en": "Administration"
+  },
+  "backups_2": {
+    "vi": "Sao lưu",
+    "en": "Backups"
+  },
+  "edit_2": {
+    "vi": "Chỉnh sửa",
+    "en": "Edit"
+  },
+  "details": {
+    "vi": "Chi tiết",
+    "en": "Details"
+  },
+  "new": {
+    "vi": "Mới tiếp nhận",
+    "en": "New"
+  },
+  "low": {
+    "vi": "Thấp",
+    "en": "Low"
+  },
+  "medium": {
+    "vi": "Trung bình",
+    "en": "Medium"
+  },
+  "urgent": {
+    "vi": "Khẩn cấp",
+    "en": "Urgent"
+  },
+  "technician_2": {
+    "vi": "Kỹ thuật viên",
+    "en": "Technician"
+  },
+  "administrator": {
+    "vi": "Quản trị viên",
+    "en": "Administrator"
+  },
+  "enter_a_full_name": {
+    "vi": "Nhập họ tên",
+    "en": "Enter a full name"
+  },
+  "account_status": {
+    "vi": "Trạng thái tài khoản",
+    "en": "Account status"
+  },
+  "choose_a_valid_png_jpeg_gif_webp_or_pdf": {
+    "vi": "Chỉ chọn ảnh PNG, JPEG, GIF, WebP hoặc PDF hợp lệ.",
+    "en": "Choose a valid PNG, JPEG, GIF, WebP, or PDF."
+  },
+  "you_can_attach_up_to_5_files_to_a_request": {
+    "vi": "Mỗi yêu cầu chỉ được đính kèm tối đa 5 tệp.",
+    "en": "You can attach up to 5 files to a request."
+  },
+  "attachments_can_be_up_to_50_mb_in_total": {
+    "vi": "Tổng dung lượng đính kèm tối đa 50 MB.",
+    "en": "Attachments can be up to 50 MB in total."
+  },
+  "request_title": {
+    "vi": "Tiêu đề yêu cầu",
+    "en": "Request title"
+  },
+  "enter_a_brief_title": {
+    "vi": "Nhập tiêu đề sự cố",
+    "en": "Enter a brief title"
+  },
+  "choose_a_category": {
+    "vi": "Chọn loại yêu cầu",
+    "en": "Choose a category"
+  },
+  "priority_level": {
+    "vi": "Mức ưu tiên",
+    "en": "Priority level"
+  },
+  "describe_the_issue": {
+    "vi": "Mô tả sự cố",
+    "en": "Describe the issue"
+  },
+  "tell_us_what_happened_and_what_youve_already_tried": {
+    "vi": "Mô tả chi tiết vấn đề bạn gặp phải",
+    "en": "Tell us what happened and what you’ve already tried"
+  },
+  "demo_requester": {
+    "vi": "Người gửi mẫu",
+    "en": "Demo requester"
+  },
+  "updated_request": {
+    "vi": "Đã cập nhật yêu cầu {code}.",
+    "en": "Updated request {code}."
+  },
+  "sent_request": {
+    "vi": "Đã gửi yêu cầu {code}.",
+    "en": "Sent request {code}."
+  },
+  "user_updated": {
+    "vi": "Đã cập nhật người dùng.",
+    "en": "User updated."
+  },
+  "user_added": {
+    "vi": "Đã thêm người dùng.",
+    "en": "User added."
+  },
+  "we_couldnt_load_or_save_your_data_try_again": {
+    "vi": "Không tải hoặc lưu được dữ liệu. Vui lòng thử lại.",
+    "en": "We couldn’t load or save your data. Try again."
+  },
+  "page": {
+    "vi": "Trang",
+    "en": "Page"
+  },
+  "next_page": {
+    "vi": "Trang sau",
+    "en": "Next page"
+  },
+  "menu": {
+    "vi": "Menu",
+    "en": "Menu"
+  },
+  "email": {
+    "vi": "Email",
+    "en": "Email"
+  },
+  "sun": {
+    "vi": "CN",
+    "en": "Sun"
+  },
+  "high": {
+    "vi": "Cao",
+    "en": "High"
+  },
+  "settings": {
+    "vi": "Cài đặt",
+    "en": "Settings"
+  },
+  "none_of_your_assigned_requests_were_updated_on_this_day": {
+    "vi": "Không có yêu cầu được giao cập nhật trong ngày này.",
+    "en": "None of your assigned requests were updated on this day."
+  },
+  "you_havent_sent_a_request_in_this_period": {
+    "vi": "Bạn chưa gửi yêu cầu trong khoảng thời gian này.",
+    "en": "You haven’t sent a request in this period."
+  },
+  "you_have_no_open_requests": {
+    "vi": "Bạn không có yêu cầu nào đang mở.",
+    "en": "You have no open requests."
+  },
+  "api_RECORD_MISSING": {
+    "vi": "Một mục đã thay đổi hoặc không còn trong danh sách. Hãy tải lại trang.",
+    "en": "An item changed or is missing. Refresh and try again."
+  },
+  "api_NOT_FOUND": {
+    "vi": "Không tìm thấy mục này.",
+    "en": "We couldn’t find this item."
+  },
+  "api_LAST_ADMIN": {
+    "vi": "Cần giữ ít nhất một quản trị viên đang hoạt động.",
+    "en": "Keep at least one active administrator."
+  },
+  "api_VALIDATION_ERROR": {
+    "vi": "Hãy kiểm tra lại thông tin bạn vừa nhập.",
+    "en": "Check the information you entered."
+  },
+  "api_CONFLICT": {
+    "vi": "Dữ liệu bị trùng hoặc đã thay đổi. Hãy kiểm tra rồi thử lại.",
+    "en": "The data is duplicated or has changed. Check it and try again."
+  },
+  "api_INVALID_REQUESTER": {
+    "vi": "Chọn người gửi đang hoạt động.",
+    "en": "Choose an active requester."
+  },
+  "api_INVALID_CATEGORY": {
+    "vi": "Chọn danh mục đang hoạt động.",
+    "en": "Choose an active category."
+  },
+  "api_INVALID_ASSIGNEE": {
+    "vi": "Chọn kỹ thuật viên đang hoạt động.",
+    "en": "Choose an active technician."
+  },
+  "api_INVALID_UPLOAD": {
+    "vi": "Không thể nhận các tệp này. Bạn có thể chọn tối đa 5 tệp.",
+    "en": "We couldn’t accept these files. Choose up to 5."
+  },
+  "api_INVALID_FILE_TYPE": {
+    "vi": "Chọn ảnh PNG, JPEG, GIF, WebP hoặc PDF.",
+    "en": "Choose a PNG, JPEG, GIF, WebP, or PDF."
+  },
+  "api_ATTACHMENT_SIZE": {
+    "vi": "Tổng dung lượng tệp tối đa 50 MB.",
+    "en": "Attachments can be up to 50 MB in total."
+  },
+  "api_ATTACHMENT_COUNT": {
+    "vi": "Bạn có thể đính kèm tối đa 5 tệp.",
+    "en": "You can attach up to 5 files."
+  },
+  "api_AUTH_NOT_IMPLEMENTED": {
+    "vi": "Tính năng này hiện chỉ dùng được trong bản demo.",
+    "en": "This feature is currently available in the demo only."
+  },
+  "browser_title": {
+    "vi": "{page} · Trạm Hỗ Trợ",
+    "en": "{page} · Trạm Hỗ Trợ"
+  },
+  "language": {
+    "vi": "Ngôn ngữ",
+    "en": "Language"
+  },
+  "vietnamese": {
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Việt"
+  },
+  "english": {
+    "vi": "English",
+    "en": "English"
+  },
+  "profile_intro": {
+    "vi": "Xem và cập nhật thông tin dùng để nhận hỗ trợ.",
+    "en": "View and update the details you use to get support."
+  },
+  "settings_intro": {
+    "vi": "Chọn cách Trạm Hỗ Trợ hiển thị trên trình duyệt này.",
+    "en": "Choose how Trạm Hỗ Trợ looks and feels in this browser."
+  },
+  "notifications_intro": {
+    "vi": "Xem cập nhật mới nhất về yêu cầu bạn gửi hoặc được giao.",
+    "en": "See the latest updates to requests you sent or were assigned."
+  },
+  "backup_intro": {
+    "vi": "Tải một bản sao để lưu lại dữ liệu demo hiện tại.",
+    "en": "Download a copy of the current demo data."
+  },
+  "language_description": {
+    "vi": "Giao diện đổi ngôn ngữ ngay và ghi nhớ lựa chọn của bạn.",
+    "en": "The interface updates immediately and remembers your choice."
+  },
+  "appearance_description": {
+    "vi": "Chọn màu nền và mức chuyển động phù hợp với bạn.",
+    "en": "Choose the colors and motion that suit you."
+  },
+  "reduce_motion": {
+    "vi": "Giảm chuyển động",
+    "en": "Reduce motion"
+  },
+  "account_preference": {
+    "vi": "Tài khoản mặc định khi mở hồ sơ hoặc thông báo.",
+    "en": "The default account for your profile and notifications."
+  },
+  "default_account": {
+    "vi": "Tài khoản mặc định",
+    "en": "Default account"
+  },
+  "choose_account": {
+    "vi": "Chọn tài khoản",
+    "en": "Choose an account"
+  },
+  "no_account": {
+    "vi": "Không có tài khoản đang hoạt động.",
+    "en": "There are no active accounts."
+  },
+  "profile_saved": {
+    "vi": "Đã lưu hồ sơ.",
+    "en": "Profile saved."
+  },
+  "recent_updates": {
+    "vi": "Cập nhật gần đây",
+    "en": "Recent updates"
+  },
+  "unread_count": {
+    "vi": "Chưa đọc · {count}",
+    "en": "Unread · {count}"
+  },
+  "unread_only": {
+    "vi": "Chỉ xem chưa đọc",
+    "en": "Show unread only"
+  },
+  "mark_all_read": {
+    "vi": "Đánh dấu tất cả đã đọc",
+    "en": "Mark all as read"
+  },
+  "mark_read": {
+    "vi": "Đánh dấu đã đọc",
+    "en": "Mark as read"
+  },
+  "no_unread_updates": {
+    "vi": "Bạn đã xem hết cập nhật.",
+    "en": "You’re all caught up."
+  },
+  "no_updates": {
+    "vi": "Chưa có cập nhật cho tài khoản này.",
+    "en": "No updates for this account yet."
+  },
+  "backup_new": {
+    "vi": "Tạo bản sao",
+    "en": "Create a backup"
+  },
+  "backup_scope": {
+    "vi": "Tệp JSON gồm tài khoản, danh mục, yêu cầu và lịch sử trong phiên demo, kể cả mục đã xóa khỏi danh sách. Tệp chỉ ghi thông tin đính kèm, nội dung ảnh và PDF vẫn ở phiên demo.",
+    "en": "The JSON file includes demo accounts, categories, requests and history, including items removed from lists. It records attachment details. The image and PDF files stay in the demo session."
+  },
+  "backup_download": {
+    "vi": "Tải bản sao JSON",
+    "en": "Download JSON backup"
+  },
+  "backup_preparing": {
+    "vi": "Đang chuẩn bị…",
+    "en": "Preparing…"
+  },
+  "backup_downloaded": {
+    "vi": "Đã gửi bản sao đến trình duyệt để tải xuống.",
+    "en": "Your browser has received the backup for download."
+  },
+  "backup_last": {
+    "vi": "Lần tải gần nhất",
+    "en": "Last download"
+  },
+  "backup_none": {
+    "vi": "Bạn chưa tải bản sao từ trình duyệt này.",
+    "en": "You haven’t downloaded a backup in this browser yet."
+  },
+  "backup_local": {
+    "vi": "Thời điểm tải được lưu trên trình duyệt này.",
+    "en": "The download time is saved in this browser."
+  },
+  "selected_count": {
+    "vi": "Đã chọn {count} mục",
+    "en": "Selected: {count}"
+  },
+  "select_page": {
+    "vi": "Chọn tất cả trên trang này",
+    "en": "Select all on this page"
+  },
+  "select_item": {
+    "vi": "Chọn {name}",
+    "en": "Select {name}"
+  },
+  "delete_selected": {
+    "vi": "Xóa mục đã chọn",
+    "en": "Delete selected"
+  },
+  "delete_action": {
+    "vi": "Xóa",
+    "en": "Delete"
+  },
+  "confirm_delete": {
+    "vi": "Xóa các mục đã chọn?",
+    "en": "Delete the selected items?"
+  },
+  "confirm_delete_body": {
+    "vi": "{count} mục sẽ được gỡ khỏi danh sách. Lịch sử vẫn được giữ trong bản sao dữ liệu demo.",
+    "en": "The selected items ({count}) will be removed from the list. Their history stays in the demo backup."
+  },
+  "items_removed": {
+    "vi": "Đã xóa {count} mục khỏi danh sách.",
+    "en": "Removed {count} items from the list."
+  },
+  "feature_pending": {
+    "vi": "Tính năng này đang được phát triển.",
+    "en": "This feature is in progress."
+  },
+  "software_category": {
+    "vi": "Phần mềm",
+    "en": "Software"
+  },
+  "hardware_category": {
+    "vi": "Phần cứng",
+    "en": "Hardware"
+  },
+  "network_category": {
+    "vi": "Mạng",
+    "en": "Network"
+  },
+  "account_category": {
+    "vi": "Tài khoản",
+    "en": "Accounts"
+  },
+  "requests_ready": {
+    "vi": "Chuyên viên đã cập nhật kết quả cho {count} yêu cầu của bạn.",
+    "en": "Requests ready for you to review: {count}."
+  },
+  "search_term": {
+    "vi": "Tìm “{term}”",
+    "en": "Search “{term}”"
+  },
+  "assigned_scope": {
+    "vi": "Phụ trách: {name}",
+    "en": "Assigned to: {name}"
+  },
+  "requester_scope": {
+    "vi": "Người gửi: {name}",
+    "en": "Requester: {name}"
+  },
+  "role_user": {
+    "vi": "Người dùng",
+    "en": "User"
+  },
+  "demo_person_1": {
+    "vi": "Người gửi mẫu",
+    "en": "Demo requester"
+  },
+  "demo_person_2": {
+    "vi": "Kỹ thuật viên mẫu",
+    "en": "Demo technician"
+  },
+  "demo_person_3": {
+    "vi": "Quản trị mẫu",
+    "en": "Demo administrator"
+  },
+  "item_removed": {
+    "vi": "Đã xóa 1 mục khỏi danh sách.",
+    "en": "Removed 1 item from the list."
+  },
+  "view_action": {
+    "vi": "Xem",
+    "en": "View"
+  },
+  "in_use": {
+    "vi": "Đang sử dụng",
+    "en": "Active"
+  },
+  "not_in_use": {
+    "vi": "Ngưng sử dụng",
+    "en": "Inactive"
+  },
+  "activate_action": {
+    "vi": "Bật sử dụng",
+    "en": "Activate"
+  },
+  "deactivate_action": {
+    "vi": "Ngưng sử dụng",
+    "en": "Deactivate"
+  },
+  "category_activated": {
+    "vi": "Đã bật sử dụng danh mục.",
+    "en": "Category activated."
+  },
+  "category_deactivated": {
+    "vi": "Đã ngưng sử dụng danh mục.",
+    "en": "Category deactivated."
+  },
+  "user_activated": {
+    "vi": "Đã bật sử dụng tài khoản.",
+    "en": "Account activated."
+  },
+  "user_deactivated": {
+    "vi": "Đã ngưng sử dụng tài khoản.",
+    "en": "Account deactivated."
+  },
+  "confirm_delete_one": {
+    "vi": "Xóa yêu cầu này?",
+    "en": "Delete this request?"
+  },
+  "actions_for_row": {
+    "vi": "Thao tác cho {name}",
+    "en": "Actions for {name}"
+  },
+  "sign_in": {
+    "vi": "Đăng nhập",
+    "en": "Sign in"
+  },
+  "sign_out": {
+    "vi": "Đăng xuất",
+    "en": "Sign out"
+  },
+  "sign_in_help": {
+    "vi": "Dùng tài khoản Trạm Hỗ Trợ của bạn để tiếp tục.",
+    "en": "Use your Trạm Hỗ Trợ account to continue."
+  },
+  "sign_in_unavailable": {
+    "vi": "Chưa kết nối được máy chủ đăng nhập.",
+    "en": "Unable to connect to the sign-in server."
+  },
+  "checking_sign_in": {
+    "vi": "Đang kiểm tra kết nối…",
+    "en": "Checking connection…"
+  },
+  "signing_in": {
+    "vi": "Đang đăng nhập…",
+    "en": "Signing in…"
+  },
+  "password": {
+    "vi": "Mật khẩu",
+    "en": "Password"
+  },
+  "initial_password": {
+    "vi": "Mật khẩu ban đầu (ít nhất 12 ký tự)",
+    "en": "Initial password (at least 12 characters)"
+  },
+  "invalid_credentials": {
+    "vi": "Email hoặc mật khẩu chưa đúng.",
+    "en": "The email or password is incorrect."
+  },
+  "login_limit": {
+    "vi": "Bạn đã thử quá nhiều lần. Hãy đợi rồi thử lại.",
+    "en": "Too many attempts. Wait before trying again."
+  },
+  "api_FORBIDDEN": {
+    "vi": "Bạn không có quyền thực hiện thao tác này.",
+    "en": "You do not have permission to do this."
+  },
+  "api_NOTE_REQUIRED": {
+    "vi": "Vui lòng nhập nội dung phản hồi.",
+    "en": "Please add a note."
+  },
+  "transition_note": {
+    "vi": "Nội dung phản hồi",
+    "en": "Status update note"
+  },
+  "conversation": {
+    "vi": "Trao đổi",
+    "en": "Conversation"
+  },
+  "send_comment": {
+    "vi": "Gửi trao đổi",
+    "en": "Send message"
+  },
+  "no_comments": {
+    "vi": "Chưa có trao đổi nào.",
+    "en": "There are no messages yet."
+  },
+  "notification_comment": {
+    "vi": "Có trao đổi mới",
+    "en": "New message"
+  },
+  "current_password": {
+    "vi": "Mật khẩu hiện tại",
+    "en": "Current password"
+  },
+  "new_password": {
+    "vi": "Mật khẩu mới (ít nhất 12 ký tự)",
+    "en": "New password (at least 12 characters)"
+  },
+  "change_password": {
+    "vi": "Đổi mật khẩu",
+    "en": "Change password"
+  },
+  "api_INVALID_CREDENTIALS": {
+    "vi": "Mật khẩu hiện tại chưa đúng.",
+    "en": "Your current password is incorrect."
+  },
+  "technician_specialties": {
+    "vi": "Danh mục chuyên môn",
+    "en": "Technical specialties"
+  },
+  "specialties_saved": {
+    "vi": "Đã lưu danh mục chuyên môn.",
+    "en": "Technical specialties saved."
+  },
+  "system_theme": {
+    "vi": "Theo thiết bị",
+    "en": "Match device"
+  },
+  "toast_notifications_setting": {
+    "vi": "Hiện thông báo nổi khi có cập nhật mới",
+    "en": "Show a pop-up when a new update arrives"
+  },
+  "toast_notifications_description": {
+    "vi": "Tùy chọn này lưu trên trình duyệt. Bạn vẫn xem được thông báo trong bảng chuông và trang Thông báo.",
+    "en": "This preference is saved in this browser. Updates still appear in the bell panel and on the Notifications page."
+  },
+  "notification_read_error": {
+    "vi": "Chưa đánh dấu được thông báo. Hãy thử lại.",
+    "en": "We couldn't mark these notifications as read. Try again."
+  },
+  "notification_assigned": {
+    "vi": "Yêu cầu được phân công",
+    "en": "Request assigned"
+  },
+  "notification_ticket_update": {
+    "vi": "Yêu cầu có cập nhật",
+    "en": "Request updated"
+  },
+  "view_all_notifications": {
+    "vi": "Xem tất cả thông báo",
+    "en": "View all notifications"
+  },
+  "dismiss_notification": {
+    "vi": "Đóng thông báo",
+    "en": "Dismiss notification"
+  },
+  "backup_process_intro": {
+    "vi": "Tạo bản sao dữ liệu và tệp đính kèm, theo dõi tiến độ rồi tải về khi sẵn sàng.",
+    "en": "Back up your data and attachments, follow the progress, and download when ready."
+  },
+  "backup_manual": {
+    "vi": "Sao lưu thủ công",
+    "en": "Manual backup"
+  },
+  "backup_now": {
+    "vi": "Sao lưu ngay",
+    "en": "Back up now"
+  },
+  "backup_automatic": {
+    "vi": "Sao lưu tự động",
+    "en": "Automatic backup"
+  },
+  "backup_archive_scope": {
+    "vi": "Bản sao ZIP gồm dữ liệu nghiệp vụ, lịch sử và các tệp đính kèm. Mật khẩu và phiên đăng nhập được loại khỏi bản sao.",
+    "en": "The ZIP includes workspace data, history, and attachments. Passwords and sign-in sessions are excluded."
+  },
+  "backup_schedule_help": {
+    "vi": "Lịch chạy khi bạn đăng nhập và đang mở Trạm Hỗ Trợ. Khi đến hạn trong lúc vắng mặt, bản sao sẽ được tạo ở lần mở tiếp theo.",
+    "en": "The schedule runs while you are signed in with Trạm Hỗ Trợ open. A missed backup runs the next time you open the site."
+  },
+  "backup_enable_auto": {
+    "vi": "Bật sao lưu tự động",
+    "en": "Enable automatic backup"
+  },
+  "backup_interval": {
+    "vi": "Lặp lại mỗi",
+    "en": "Repeat every"
+  },
+  "backup_interval_30": {
+    "vi": "30 phút",
+    "en": "30 minutes"
+  },
+  "backup_interval_60": {
+    "vi": "1 giờ",
+    "en": "1 hour"
+  },
+  "backup_interval_180": {
+    "vi": "3 giờ",
+    "en": "3 hours"
+  },
+  "backup_interval_360": {
+    "vi": "6 giờ",
+    "en": "6 hours"
+  },
+  "backup_interval_1440": {
+    "vi": "24 giờ",
+    "en": "24 hours"
+  },
+  "backup_save_schedule": {
+    "vi": "Lưu lịch sao lưu",
+    "en": "Save backup schedule"
+  },
+  "backup_schedule_saved": {
+    "vi": "Đã lưu lịch sao lưu.",
+    "en": "Backup schedule saved."
+  },
+  "backup_next": {
+    "vi": "Lần chạy kế tiếp",
+    "en": "Next run"
+  },
+  "backup_last_success": {
+    "vi": "Lần sao lưu thành công gần nhất",
+    "en": "Last successful backup"
+  },
+  "backup_history": {
+    "vi": "Lịch sử sao lưu",
+    "en": "Backup history"
+  },
+  "backup_created_at": {
+    "vi": "Bắt đầu",
+    "en": "Started"
+  },
+  "backup_method": {
+    "vi": "Cách sao lưu",
+    "en": "Backup method"
+  },
+  "backup_size": {
+    "vi": "Dung lượng",
+    "en": "Size"
+  },
+  "backup_no_archives": {
+    "vi": "Chưa có bản sao nào.",
+    "en": "There are no backups yet."
+  },
+  "backup_download_zip": {
+    "vi": "Tải ZIP",
+    "en": "Download ZIP"
+  },
+  "backup_action_error": {
+    "vi": "Chưa thực hiện được thao tác sao lưu. Vui lòng thử lại.",
+    "en": "The backup action failed. Please try again."
+  },
+  "backup_status_queued": {
+    "vi": "Đang chờ",
+    "en": "Queued"
+  },
+  "backup_status_collecting": {
+    "vi": "Đang lấy dữ liệu",
+    "en": "Collecting data"
+  },
+  "backup_status_packing": {
+    "vi": "Đang đóng gói tệp",
+    "en": "Packing files"
+  },
+  "backup_status_completed": {
+    "vi": "Hoàn tất",
+    "en": "Completed"
+  },
+  "backup_status_failed": {
+    "vi": "Thất bại",
+    "en": "Failed"
+  },
+  "backup_error_missing_file": {
+    "vi": "Thiếu tệp đính kèm. Kiểm tra thư mục tệp trước khi sao lưu lại.",
+    "en": "An attachment is missing. Check the upload directory before retrying."
+  },
+  "backup_error_interrupted": {
+    "vi": "Máy chủ dừng khi bản sao đang được tạo.",
+    "en": "The server stopped while creating the backup."
+  },
+  "backup_error_write": {
+    "vi": "Không lưu được bản sao. Hãy thử lại.",
+    "en": "The backup could not be saved. Try again."
+  },
+  "team_tasks": {
+    "vi": "Nhiệm vụ nhóm",
+    "en": "Team tasks"
+  },
+  "tasks_intro": {
+    "vi": "Tạo, phân công và theo dõi công việc của nhóm hỗ trợ.",
+    "en": "Create, assign, and track work across your support team."
+  },
+  "tasks_new": {
+    "vi": "Tạo nhiệm vụ",
+    "en": "New task"
+  },
+  "tasks_details": {
+    "vi": "Chi tiết nhiệm vụ",
+    "en": "Task details"
+  },
+  "tasks_views": {
+    "vi": "Kiểu xem nhiệm vụ",
+    "en": "Task views"
+  },
+  "tasks_board": {
+    "vi": "Bảng công việc",
+    "en": "Board"
+  },
+  "tasks_calendar": {
+    "vi": "Lịch",
+    "en": "Calendar"
+  },
+  "tasks_table": {
+    "vi": "Danh sách",
+    "en": "List"
+  },
+  "tasks_status_TODO": {
+    "vi": "Cần làm",
+    "en": "To do"
+  },
+  "tasks_status_DOING": {
+    "vi": "Đang làm",
+    "en": "In progress"
+  },
+  "tasks_status_DONE": {
+    "vi": "Hoàn thành",
+    "en": "Done"
+  },
+  "tasks_done_label": {
+    "vi": "Đánh dấu hoàn thành {title}",
+    "en": "Mark {title} complete"
+  },
+  "tasks_assignee": {
+    "vi": "Người phụ trách",
+    "en": "Assignee"
+  },
+  "tasks_due": {
+    "vi": "Hạn hoàn thành",
+    "en": "Due date"
+  },
+  "tasks_description": {
+    "vi": "Mô tả nhiệm vụ",
+    "en": "Task description"
+  },
+  "tasks_empty_column": {
+    "vi": "Chưa có nhiệm vụ.",
+    "en": "No tasks yet."
+  },
+  "tasks_previous_month": {
+    "vi": "Tháng trước",
+    "en": "Previous month"
+  },
+  "tasks_next_month": {
+    "vi": "Tháng sau",
+    "en": "Next month"
+  },
+  "tasks_add_on_date": {
+    "vi": "Tạo nhiệm vụ ngày {date}",
+    "en": "Add a task on {date}"
+  },
+  "profile_full_intro": {
+    "vi": "Quản lý ảnh đại diện, thông tin cá nhân và bảo mật tài khoản.",
+    "en": "Manage your profile photo, personal details, and account security."
+  },
+  "profile_tab_details": {
+    "vi": "Thông tin chi tiết",
+    "en": "Details"
+  },
+  "profile_tab_roles": {
+    "vi": "Vai trò",
+    "en": "Roles"
+  },
+  "profile_tab_security": {
+    "vi": "Bảo mật",
+    "en": "Security"
+  },
+  "profile_upload_avatar": {
+    "vi": "Đổi ảnh",
+    "en": "Change photo"
+  },
+  "profile_view_avatar": {
+    "vi": "Xem ảnh đại diện",
+    "en": "View profile photo"
+  },
+  "profile_download_avatar": {
+    "vi": "Tải ảnh về",
+    "en": "Download photo"
+  },
+  "profile_avatar_saved": {
+    "vi": "Đã cập nhật ảnh đại diện.",
+    "en": "Profile photo updated."
+  },
+  "profile_photo_hint": {
+    "vi": "PNG, JPEG hoặc WebP · Tối đa 2 MB",
+    "en": "PNG, JPEG, or WebP · Up to 2 MB"
+  },
+  "profile_email_policy": {
+    "vi": "Chỉ quản trị viên khác mới có thể đổi email của tài khoản này.",
+    "en": "Only another administrator can change this account’s email."
+  },
+  "profile_phone": {
+    "vi": "Số điện thoại",
+    "en": "Phone number"
+  },
+  "profile_birth": {
+    "vi": "Ngày sinh",
+    "en": "Date of birth"
+  },
+  "profile_department": {
+    "vi": "Phòng ban",
+    "en": "Department"
+  },
+  "profile_job": {
+    "vi": "Chức danh",
+    "en": "Job title"
+  },
+  "profile_location": {
+    "vi": "Địa chỉ hoặc nơi làm việc",
+    "en": "Address or work location"
+  },
+  "profile_bio": {
+    "vi": "Giới thiệu",
+    "en": "About"
+  },
+  "profile_security_demo": {
+    "vi": "Đổi mật khẩu có sẵn khi đăng nhập bằng tài khoản MySQL.",
+    "en": "Password changes are available when signed in with a MySQL account."
+  },
+  "profile_role_USER": {
+    "vi": "Gửi và theo dõi yêu cầu của mình.",
+    "en": "Submit and track your requests."
+  },
+  "profile_role_TECHNICIAN": {
+    "vi": "Xử lý yêu cầu được giao và tham gia nhiệm vụ nhóm.",
+    "en": "Handle assigned requests and collaborate on team tasks."
+  },
+  "profile_role_ADMIN": {
+    "vi": "Quản lý tài khoản, nhiệm vụ và dữ liệu hệ thống.",
+    "en": "Manage accounts, tasks, and workspace data."
+  },
+  "api_AVATAR_INVALID": {
+    "vi": "Chọn ảnh PNG, JPEG hoặc WebP dung lượng tối đa 2 MB.",
+    "en": "Select a PNG, JPEG, or WebP image up to 2 MB."
+  },
+  "backup_restore": {
+    "vi": "Khôi phục",
+    "en": "Restore"
+  },
+  "backup_restore_confirm": {
+    "vi": "Xác nhận khôi phục",
+    "en": "Confirm restore"
+  },
+  "backup_restore_details": {
+    "vi": "Dữ liệu nghiệp vụ hiện tại sẽ được thay bằng dữ liệu trong bản sao này. Hệ thống tạo một bản sao trước khi thực hiện.",
+    "en": "Current workspace data will be replaced with this backup. A safety backup will be created first."
+  },
+  "backup_restoring": {
+    "vi": "Đang khôi phục dữ liệu…",
+    "en": "Restoring data…"
+  },
+  "backup_restored": {
+    "vi": "Đã khôi phục dữ liệu.",
+    "en": "Data restored."
+  },
+  "backup_pre_restore": {
+    "vi": "Trước khi khôi phục",
+    "en": "Before restore"
+  },
+  "api_RESTORE_BUSY": {
+    "vi": "Đợi thao tác sao lưu hoặc khôi phục đang chạy hoàn tất.",
+    "en": "Wait for the current backup or restore to finish."
+  },
+  "api_RESTORE_INVALID": {
+    "vi": "Bản sao thiếu dữ liệu, bị hỏng hoặc khác chế độ.",
+    "en": "This backup is incomplete, damaged, or belongs to another mode."
+  },
+  "api_RESTORE_ACCOUNTS": {
+    "vi": "Bản sao tham chiếu tài khoản chưa có trong hệ thống.",
+    "en": "The backup refers to accounts missing from this workspace."
+  },
+  "api_RESTORE_SAFETY": {
+    "vi": "Chưa tạo được bản sao trước khi khôi phục.",
+    "en": "The safety backup could not be created."
+  },
+  "close": {
+    "vi": "Đóng",
+    "en": "Close"
+  }
+}

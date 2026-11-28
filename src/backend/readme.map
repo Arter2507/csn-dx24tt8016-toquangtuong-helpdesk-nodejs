@@ -6,14 +6,17 @@
 
 | Việc cần làm | Bắt đầu ở đâu |
 | --- | --- |
-| Đổi cổng hoặc nguồn dữ liệu | .env.example → src/configs/env.js → src/server.js |
+| Đổi cổng, origin hoặc thông số MySQL | docker/.env.example ở gốc repo → src/configs/env.js → src/server.js. |
+| Đổi dữ liệu rà soát | sql/helpdesk-sample-data.sql và scripts/seed-review-data.js, khởi tạo qua scripts/docker-init-db.js. |
 | Thêm endpoint | src/app.js đăng ký router. Xem module categories để tham khảo cách tách route, controller, service và repository. |
 | Đổi quy tắc nhập danh mục | src/modules/categories/category.validator.js kiểm tra đầu vào, category.service.js xử lý nghiệp vụ. |
 | Đổi tìm kiếm hoặc phân trang danh mục | category.validator.js khai báo tham số, demo.repository.js và mysql.repository.js thực hiện truy vấn, category.service.js tạo metadata. |
-| Đổi vai trò hoặc vô hiệu hóa người dùng | src/modules/users/users.js. Tìm kiếm và lọc danh sách nằm trong src/shared/demo-resource.routes.js, với cấu hình tại src/app.js. |
-| Đổi phân công, mức ưu tiên hoặc chuyển trạng thái ticket | src/modules/tickets/tickets.js. Kiểm thử luồng và xung đột phiên bản ở test/workspace.test.js. |
+| Đổi vai trò hoặc vô hiệu hóa người dùng | src/modules/organizations/members.repository.js và permissions.js. Xem src/app.js để kiểm tra quyền API. |
+| Đăng ký, kích hoạt, trạng thái chờ cấp quyền | src/modules/auth/auth.routes.js, auth.repository.js và src/modules/organizations/activation.js |
+| Tổ chức, thành viên và phân quyền | src/modules/organizations/organization.routes.js và prisma/migrations/20261126090000_organizations_iam/migration.sql |
+| Đổi phân công, số phiếu, mức ưu tiên hoặc trạng thái | src/modules/tickets/mysql.repository.js, numbering.js, ticket-access.js và ticket-status.js. Kiểm thử ở test/mysql-workflow.test.js. |
 | Đổi định dạng lỗi | src/shared/errors.js → src/middlewares/error.js. Lỗi đầu vào được tạo ở src/middlewares/validate.js. |
-| Chuẩn bị schema MySQL | prisma/schema.prisma và prisma/migrations/. Xem thêm sql/helpdesk-sample-data.sql. Cấu hình kết nối ở src/database/pool.js. |
+| Chuẩn bị schema MySQL | prisma/schema.prisma và prisma/migrations/. Xem [hướng dẫn chạy](../README.md). Cấu hình kết nối ở src/database/pool.js. |
 
 ## Thư mục và file
 
@@ -37,6 +40,10 @@
 | src/middlewares/validate.js | Chạy schema Zod và đưa dữ liệu hợp lệ vào req.validated. |
 | src/middlewares/error.js | Chuyển lỗi thành JSON và gắn requestId. |
 | src/modules/ | Mã chia theo nghiệp vụ. |
+| src/modules/auth/ | Đăng nhập, làm mới, thu hồi phiên, hồ sơ và mật khẩu. |
+| src/modules/accounts/ | Danh bạ theo phạm vi, chuyên môn và thông báo. |
+| src/modules/tickets/ticket-access.js | Quyền cập nhật và chuyển trạng thái trên MySQL. |
+| test/mysql-workflow.test.js | Kiểm thử tích hợp có schema và thư mục tệp riêng. |
 | src/modules/categories/ | API và hai cách lưu trữ danh mục. |
 | src/modules/categories/category.routes.js | Gắn endpoint danh mục, validation và kiểm soát chế độ chạy. |
 | src/modules/categories/category.controller.js | Nhận dữ liệu đã kiểm tra, gọi service và trả HTTP response. |
@@ -44,9 +51,9 @@
 | src/modules/categories/category.validator.js | Schema ID, truy vấn danh sách, tạo và cập nhật. |
 | src/modules/categories/demo.repository.js | Lưu danh mục mẫu trong bộ nhớ. |
 | src/modules/categories/mysql.repository.js | Truy vấn danh mục bằng SQL tham số hóa. |
-| src/modules/users/ | Nghiệp vụ người dùng, dữ liệu demo và repository MySQL. |
+| src/modules/users/ | Dữ liệu demo, repository MySQL và nghiệp vụ tài khoản. |
 | src/modules/users/users.js | Dữ liệu mẫu, schema, tạo và cập nhật người dùng, kiểm tra email và quản trị viên cuối cùng. |
-| src/modules/tickets/ | Nghiệp vụ yêu cầu, dữ liệu demo, tệp đính kèm và repository MySQL. |
+| src/modules/tickets/ | Nghiệp vụ ticket, tệp, nhật ký, trao đổi và repository MySQL. |
 | src/modules/tickets/tickets.js | Dữ liệu demo, mã và thời gian ticket, lọc loại/ưu tiên, phân công, trạng thái và phiên bản. |
 | src/shared/ | Mã dùng chung giữa các module. |
 | src/shared/demo-resource.routes.js | Route danh sách, chi tiết, tạo và sửa dùng chung cho người dùng và ticket, kèm tìm kiếm, lọc, sắp xếp và phân trang. |
@@ -55,4 +62,13 @@
 | test/categories.test.js | Tạo, lọc, sửa danh mục và kiểm tra lỗi. |
 | test/workspace.test.js | Tạo người dùng, tạo và phân công ticket, từ chối cập nhật phiên bản cũ. |
 
-Chế độ demo lưu trong bộ nhớ. Khi chọn DATA_SOURCE=mysql, API đọc và ghi qua các repository MySQL. Xác thực người dùng và phân quyền phía máy chủ là các phần cần hoàn thiện. Xem [hướng dẫn chạy với MySQL](../README.md#chạy-với-mysql).
+Chế độ demo lưu trong bộ nhớ. MySQL sử dụng JWT, phiên trong `auth_sessions` và kiểm tra quyền trên từng yêu cầu. Xem [hướng dẫn chạy](../README.md).
+
+## Các module bổ sung
+
+| Tính năng | Mã nguồn |
+| --- | --- |
+| Hồ sơ và ảnh đại diện | `src/modules/accounts/profile.routes.js` |
+| Phân công và trạng thái nhiệm vụ nhóm | `src/modules/tasks/task.routes.js` |
+| Sao lưu, lịch và khôi phục | `src/modules/backups/` |
+| Quy tắc mức ưu tiên yêu cầu | `src/modules/tickets/priority-rules.json`, `src/modules/tickets/priority.js` |

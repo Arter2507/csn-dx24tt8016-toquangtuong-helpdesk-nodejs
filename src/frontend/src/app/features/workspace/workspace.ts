@@ -1,11 +1,14 @@
-import { RowMenu } from '../../row-menu';
-import { BulkActions, RowSelection } from '../../bulk-actions';
-import { Loading } from '../../loading';
-import { Translate, I18n, errorKey } from '../../i18n';
+import { RowMenu } from '../../shared/ui/row-menu';
+import { BulkActions } from './bulk-actions';
+import { RowSelection } from '../../shared/ui/batch-state-actions';
+import { Loading } from '../../shared/ui/loading';
+import { Translate, I18n, errorKey } from '../../core/i18n/i18n';
 import { DatePipe } from '@angular/common';
+import { catalogPaths } from '../categories/catalog';
 import {
   ChangeDetectorRef,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -14,14 +17,36 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Preferences } from '../../core/preferences/preferences';
+import { Session } from '../../core/auth/session';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { auditTime, firstValueFrom, forkJoin, merge, timer } from 'rxjs';
+import { Notifications } from '../notifications/notifications';
+import { TicketActions, canEditTicket } from './ticket-actions';
+import { QuickTicket } from './quick-ticket';
+import { KnowledgeLinks } from '../knowledge/knowledge-links';
+import { Article } from '../knowledge/knowledge.service';
 import { Category } from '../categories/interfaces/category';
 import { CategoryService } from '../categories/services/category.service';
-import { ticketPriorities, ticketStatuses, userRoles } from './workspace-labels';
-import { WorkspaceService } from './workspace.service';
-import { Attachment, Field, Resource, Row, TicketEvent, Value } from './workspace.types';
+import {
+  formatTicketCode,
+  ticketPriorities,
+  ticketReference,
+  ticketStatuses,
+  userRoles,
+} from '../../shared/data/workspace-labels';
+import { WorkspaceService } from '../../shared/data/workspace.service';
+import {
+  Attachment,
+  Field,
+  Resource,
+  Row,
+  TicketComment,
+  TicketDetails,
+  TicketEvent,
+  Value,
+} from '../../shared/data/workspace.types';
 
 const MAX_FILES = 5;
 const MAX_BYTES = 50_000_000;
@@ -29,7 +54,18 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
 
 @Component({
   selector: 'app-workspace',
-  imports: [Translate, Loading, RowMenu, BulkActions, FormsModule, RouterLink, DatePipe],
+  imports: [
+    Translate,
+    Loading,
+    RowMenu,
+    BulkActions,
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    TicketActions,
+    QuickTicket,
+    KnowledgeLinks,
+  ],
   templateUrl: './workspace.html',
 })
 export class Workspace implements OnInit {
@@ -46,7 +82,9 @@ export class Workspace implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private request = 0;
+  private numberRequest = 0;
   private optionsLoaded = false;
+  private searchTimer?: ReturnType<typeof setTimeout>;
 
   readonly fileTypes = FILE_TYPES.join(',');
   attachments: Attachment[] = [];
@@ -64,15 +102,31 @@ export class Workspace implements OnInit {
   todayPages = 0;
 
   readonly statuses = ticketStatuses;
+  readonly ticketReference = ticketReference;
+  readonly formatTicketCode = formatTicketCode;
   readonly priorities = ticketPriorities;
   rows: Row[] = [];
   fields: Field[] = [];
   form: Record<string, Value> = {};
-  editing: Row | null = null;
+  editing: (Row & TicketDetails) | null = null;
   categoryOptions: Category[] = [];
+  categoryPaths = new Map<number, string>();
 
   accountNames = new Map<number, string>();
+  private accountRows = new Map<number, Row>();
+
+  get requesterProfile() {
+    if (
+      !this.editing ||
+      !this.session.hasRole('TECHNICIAN') ||
+      this.editing['assigneeId'] !== this.session.account()?.id
+    )
+      return undefined;
+    return this.accountRows.get(Number(this.editing['requesterId']));
+  }
   search = '';
+  searchOpen = false;
+  readonly pageSizes = [5, 10, 20, 50, 100];
   filter = '';
   priorityFilter = '';
   categoryFilter = 0;
@@ -93,10 +147,73 @@ export class Workspace implements OnInit {
     return this.rows.map((row) => row.id);
   }
   readonly bulk = viewChild(BulkActions);
+  readonly quickTicket = viewChild(QuickTicket);
+  readonly batchBusy = computed(() => this.bulk()?.busy() ?? false);
+  readonly session = inject(Session);
+  private readonly notifications = inject(Notifications);
+  private readonly preferences = inject(Preferences);
+  senderId: number | null = null;
+  ticketNumber = '#0000';
+  ticketNumberError = '';
+  comments: TicketComment[] = [];
+  comment = '';
+  internalNote = false;
+  commentError = '';
+  commentSaving = false;
+  chatNow = Date.now();
+  private commentsRequestInFlight = false;
+  chatExpiredByServer = false;
+  specialties: { categories: Category[]; selected: Set<number> } | null = null;
+  specialtyFeedback = '';
+
+  get secured() {
+    return this.session.mode() === 'mysql';
+  }
+
+  get transitionNoteRequired() {
+    if (this.secured) return false;
+    const previous = this.editing?.['status'];
+    const next = this.form['status'];
+    return (
+      previous !== next &&
+      (next === 'PENDING_CUSTOMER' ||
+        (this.secured &&
+          (next === 'RESOLVED' || (previous === 'RESOLVED' && next === 'IN_PROGRESS'))))
+    );
+  }
+
+  get canWriteInternalNote() {
+    return (
+      this.session.hasRole('ADMIN') ||
+      (this.session.hasRole('TECHNICIAN') &&
+        this.session.account()?.id === this.editing?.['assigneeId'])
+    );
+  }
+
+  lockedField(field: Field) {
+    if (
+      !this.isTicket &&
+      field.key === 'email' &&
+      this.editing?.id === (this.session.account()?.id ?? 3)
+    )
+      return true;
+    return this.secured && this.isTicket && !!this.editing && field.key === 'priority';
+  }
+
+  itemMode(row: Row) {
+    if (!this.isTicket) return 'edit';
+    if (row['status'] === 'CLOSED') return 'view';
+    return !this.secured && this.requesterId ? 'view' : 'edit';
+  }
+
   statusSaving = false;
   statusError = '';
   get canDelete() {
-    return this.isTicket && !this.requesterId && !(Number(this.assigneeId) > 0);
+    return (
+      this.isTicket &&
+      this.session.allows('ADMIN') &&
+      (this.secured || (!this.requesterId && !(Number(this.assigneeId) > 0)))
+    );
   }
   get isTicket() {
     return this.resource() === 'tickets';
@@ -107,11 +224,68 @@ export class Workspace implements OnInit {
   get displayField() {
     return this.isTicket ? 'title' : 'fullName';
   }
-  get fixedRequester() {
-    return !!this.requesterId && Number(this.requesterId) === this.form['requesterId'];
-  }
   get readOnly() {
-    return this.mode() === 'view' || this.closed;
+    return (
+      this.mode() === 'view' ||
+      (this.isTicket && this.editing !== null && !this.canEdit(this.editing))
+    );
+  }
+  canEdit(row: Row & TicketDetails) {
+    return canEditTicket(row, this.session);
+  }
+  get ownTicket() {
+    return this.secured && this.editing?.['requesterId'] === this.session.account()?.id;
+  }
+
+  get canWriteChat() {
+    return this.ownTicket || this.canWriteInternalNote;
+  }
+  get chatLocked() {
+    const expiry = String(this.editing?.['chatExpiresAt'] ?? '');
+    return (
+      !!this.editing?.mergedInto ||
+      this.chatExpiredByServer ||
+      (expiry !== '' && Date.parse(expiry) <= this.chatNow)
+    );
+  }
+
+  changeTicket(row: Row & TicketDetails) {
+    const technician = this.session.account();
+    if (
+      technician?.role === 'TECHNICIAN' &&
+      row['assigneeId'] !== technician.id &&
+      row['requesterId'] !== technician.id
+    ) {
+      if (this.editing?.id === row.id) {
+        void this.router.navigate(['/tickets'], { info: { notice: 'ticket_transferred' } });
+      } else {
+        this.rows = this.rows.filter((item) => item.id !== row.id);
+        this.notice = 'ticket_transferred';
+        void this.load(this.page, true);
+      }
+      return;
+    }
+    if (this.editing?.id === row.id) {
+      this.editing = row;
+      this.history = row.history ?? [];
+      this.chatExpiredByServer = false;
+      this.chatNow = Date.now();
+      void this.loadComments(row.id);
+    }
+    this.rows = this.rows.map((item) => (item.id === row.id ? row : item));
+    this.view.markForCheck();
+  }
+
+  appendArticle(article: Article) {
+    const title = article.title.replace(/[\r\n]/g, ' ');
+    this.comment = (this.comment.trimEnd() + '\n' + title + ' /knowledge/' + article.id).trim();
+  }
+
+  messageLines(body: string) {
+    return body.split('\n').map((line) => {
+      const match = /^(.*?)\s*\/knowledge\/(\d+)\s*$/.exec(line);
+      return match ? { text: match[1] || line, id: match[2] } : { text: line, id: null };
+    });
   }
   get scope() {
     return { requesterId: this.requesterId || null, assigneeId: this.assigneeId || null };
@@ -124,6 +298,15 @@ export class Workspace implements OnInit {
   }
 
   ngOnInit() {
+    this.destroy.onDestroy(() => clearTimeout(this.searchTimer));
+    timer(4000, 4000)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(() => {
+        if (!this.secured || !this.editing || !this.isTicket || document.hidden) return;
+        this.chatNow = Date.now();
+        void this.loadComments(this.editing.id);
+        this.view.markForCheck();
+      });
     const result = this.router.lastSuccessfulNavigation()?.extras.info as
       { notice?: string; ticketId?: number; code?: string } | undefined;
     this.notice = result?.notice ?? '';
@@ -139,6 +322,11 @@ export class Workspace implements OnInit {
         this.filter = this.filters.some((item) => item.value === filter) ? filter : '';
         this.applyFilters();
       });
+      if (this.isTicket && this.secured) {
+        merge(this.notifications.ticketChanges, timer(30000, 30000))
+          .pipe(auditTime(150), takeUntilDestroyed(this.destroy))
+          .subscribe(() => void this.load(this.page, true));
+      }
       return;
     }
     if (this.isTicket) {
@@ -156,12 +344,22 @@ export class Workspace implements OnInit {
     this.busy = true;
     this.error = '';
     this.editing = null;
+    this.senderId = null;
+    this.ticketNumber = '#0000';
+    this.ticketNumberError = '';
     this.attachments = [];
     this.files = [];
     this.removed = [];
     this.fileError = '';
     this.dragging = false;
     this.history = [];
+    this.comments = [];
+    this.specialties = null;
+    this.specialtyFeedback = '';
+    this.comment = '';
+    this.internalNote = false;
+    this.commentError = '';
+    this.chatExpiredByServer = false;
     try {
       const row = id ? (await firstValueFrom(this.service.find(this.resource(), id))).data : null;
       const fields: Field[] = this.isTicket
@@ -181,6 +379,16 @@ export class Workspace implements OnInit {
               maxLength: 254,
             },
             { key: 'role', label: 'role', kind: 'select', options: userRoles },
+            ...(!row && this.secured
+              ? [
+                  {
+                    key: 'password',
+                    label: 'initial_password',
+                    kind: 'password' as const,
+                    maxLength: 72,
+                  },
+                ]
+              : []),
             ...(row
               ? [
                   {
@@ -200,6 +408,10 @@ export class Workspace implements OnInit {
       this.attachments = row?.attachments ?? [];
       this.history = row?.history ?? [];
       this.fields = fields;
+      if (row && this.secured) {
+        if (this.isTicket) void this.loadComments(row.id, request);
+        else if (row['role'] === 'TECHNICIAN') void this.loadSpecialties(row.id, request);
+      }
       this.form = Object.fromEntries(
         fields.map((field) => [
           field.key,
@@ -212,15 +424,7 @@ export class Workspace implements OnInit {
                 : (field.options?.[0]?.value ?? ''),
         ]),
       );
-      const requesters = fields.find((field) => field.key === 'requesterId')?.options;
-      if (requesters && this.requesterId) {
-        this.form['requesterId'] = requesters.some(
-          (option) => option.value === Number(this.requesterId),
-        )
-          ? Number(this.requesterId)
-          : null;
-        if (this.form['requesterId'] === null) this.error = 'api_INVALID_REQUESTER';
-      }
+      if (this.isTicket && !row && !this.senderId) this.error = 'api_INVALID_REQUESTER';
     } catch (error) {
       if (request === this.request) this.showError(error);
     } finally {
@@ -263,6 +467,135 @@ export class Workspace implements OnInit {
   pickFiles(input: HTMLInputElement) {
     this.addFiles(Array.from(input.files ?? []));
     input.value = '';
+  }
+
+  private async loadSpecialties(id: number, request: number) {
+    try {
+      const { categories, assigned } = await firstValueFrom(
+        forkJoin({
+          categories: this.categories.listAll(),
+          assigned: this.service.specialties(id),
+        }),
+      );
+      if (request === this.request)
+        this.specialties = { categories, selected: new Set(assigned.data) };
+    } catch (error) {
+      if (request === this.request) this.specialtyFeedback = errorKey(error);
+    } finally {
+      if (request === this.request && !this.destroy.destroyed) this.view.markForCheck();
+    }
+  }
+
+  toggleSpecialty(id: number, selected: boolean) {
+    if (selected) this.specialties?.selected.add(id);
+    else this.specialties?.selected.delete(id);
+    this.specialtyFeedback = '';
+  }
+
+  async saveSpecialties() {
+    if (!this.editing || !this.specialties || this.saving) return;
+    this.saving = true;
+    this.specialtyFeedback = '';
+    try {
+      await firstValueFrom(
+        this.service.saveSpecialties(this.editing.id, [...this.specialties.selected]),
+      );
+      this.specialtyFeedback = 'specialties_saved';
+    } catch (error) {
+      this.specialtyFeedback = errorKey(error);
+    } finally {
+      this.saving = false;
+      if (!this.destroy.destroyed) this.view.markForCheck();
+    }
+  }
+
+  private async loadComments(id: number, request = this.request) {
+    if (this.commentsRequestInFlight || this.commentSaving) return;
+    this.commentsRequestInFlight = true;
+    const previousComments = this.comments;
+    try {
+      const response = await firstValueFrom(this.service.comments(id));
+      if (request === this.request && this.editing?.id === id && !this.commentSaving) {
+        if (this.comments === previousComments) this.comments = response.data;
+        if (response.meta.version >= Number(this.editing['version'])) {
+          const { chatExpiresAt, status, resolvedAt, firstResponseAt } = response.meta;
+          const version = this.mode() === 'view' ? response.meta.version : this.editing['version'];
+          if (
+            this.editing['chatExpiresAt'] !== chatExpiresAt ||
+            this.editing['status'] !== status ||
+            this.editing['resolvedAt'] !== resolvedAt ||
+            this.editing['firstResponseAt'] !== firstResponseAt ||
+            this.editing['version'] !== version
+          ) {
+            this.editing = Object.assign({}, this.editing, {
+              chatExpiresAt,
+              status,
+              resolvedAt,
+              firstResponseAt,
+              version,
+            });
+          }
+          if (!response.meta.chatExpiresAt) this.chatExpiredByServer = false;
+        }
+      }
+    } catch (error) {
+      if (request === this.request) this.commentError = errorKey(error);
+    } finally {
+      this.commentsRequestInFlight = false;
+      if (request === this.request && !this.destroy.destroyed) this.view.markForCheck();
+    }
+  }
+
+  async sendComment() {
+    const id = this.editing?.id;
+    if (
+      !id ||
+      this.commentSaving ||
+      this.chatLocked ||
+      !this.canWriteChat ||
+      !this.comment.trim() ||
+      this.comment.length > 5000
+    )
+      return;
+    const request = this.request;
+    this.commentSaving = true;
+    this.commentError = '';
+    try {
+      const { data } = await firstValueFrom(
+        this.service.addComment(
+          id,
+          this.comment.trim(),
+          this.canWriteInternalNote && this.internalNote,
+        ),
+      );
+      if (request === this.request && this.editing?.id === id) {
+        this.comments = [...this.comments, data];
+        this.comment = '';
+        const change = data.ticketUpdate;
+        const editing = this.editing;
+        if (data.firstResponseAt)
+          this.editing = Object.assign({}, editing, { firstResponseAt: data.firstResponseAt });
+        if (change && editing['version'] === change.version - 1) {
+          this.editing = Object.assign({}, this.editing ?? editing, {
+            status: change.status,
+            version: change.version,
+          });
+          this.form['status'] = change.status;
+          this.history = [...this.history, { status: change.status, at: change.at }];
+          this.fields = this.fields.map((field) =>
+            field.key === 'status'
+              ? { ...field, options: this.statusOptions(this.editing!) }
+              : field,
+          );
+        }
+      }
+    } catch (error) {
+      this.commentError = errorKey(error);
+      if (this.commentError === 'api_CHAT_EXPIRED') this.chatExpiredByServer = true;
+    } finally {
+      this.commentSaving = false;
+      if (!this.destroy.destroyed) this.view.markForCheck();
+    }
   }
 
   dragFiles(event: DragEvent) {
@@ -309,17 +642,50 @@ export class Workspace implements OnInit {
       }),
     );
     this.optionsLoaded = true;
-    this.categoryOptions = categories;
+    const catalog = catalogPaths(categories, (category) => this.i18n.category(category));
+    this.categoryOptions = catalog.map((entry) => entry.row);
+    this.categoryPaths = new Map(catalog.map((entry) => [entry.row.id, entry.path]));
 
     this.accountNames = new Map(users.map((row) => [row.id, this.i18n.personKey(row)]));
+    this.accountRows = new Map(users.map((row) => [row.id, row]));
     return users;
+  }
+
+  async selectField(field: Field, value: Value) {
+    this.form[field.key] = value;
+    if (!this.isTicket || this.mode() !== 'create' || field.key !== 'categoryId') return;
+    const editorRequest = this.request;
+    const numberRequest = ++this.numberRequest;
+    const current = () =>
+      editorRequest === this.request &&
+      numberRequest === this.numberRequest &&
+      !this.destroy.destroyed;
+    this.ticketNumberError = '';
+    this.ticketNumber = typeof value === 'number' ? '…' : '#0000';
+    if (typeof value !== 'number') return;
+    try {
+      const { data } = await firstValueFrom(this.service.previewTicketNumber(value));
+      if (current()) this.ticketNumber = formatTicketCode(data.code);
+    } catch (error) {
+      if (current()) {
+        this.ticketNumber = '—';
+        this.ticketNumberError = errorKey(error, 'ticket_number_unavailable');
+      }
+    } finally {
+      if (current()) this.view.markForCheck();
+    }
   }
 
   private async ticketFields(row: Row | null): Promise<Field[]> {
     const accounts = await this.loadOptions();
     const accountOptions = (rows: Row[]) =>
       rows.map((row) => ({ value: row.id, label: this.i18n.personKey(row) }));
-    const active = accounts.filter((user) => user['isActive']);
+    if (!row) {
+      const signedIn = this.session.account();
+      const demoId = Number(this.requesterId) || this.preferences.account();
+      const demo = accounts.find((user) => user.id === demoId && user['isActive']);
+      this.senderId = signedIn?.id ?? demo?.id ?? null;
+    }
     const categories = this.categoryOptions.filter(
       (category) => category.isActive || category.id === row?.['categoryId'],
     );
@@ -327,7 +693,7 @@ export class Workspace implements OnInit {
       (user) =>
         (user['isActive'] && user['role'] === 'TECHNICIAN') || user.id === row?.['assigneeId'],
     );
-    return [
+    const fields: Field[] = [
       {
         key: 'title',
         label: 'request_title',
@@ -341,10 +707,9 @@ export class Workspace implements OnInit {
         kind: 'select',
         options: [
           { value: null, label: 'choose_a_category' },
-          ...categories.map((row) => ({ value: row.id, label: row.name })),
+          ...categories.map((row) => ({ value: row.id, label: this.categoryName(row.id) })),
         ],
       },
-      { key: 'priority', label: 'priority_level', kind: 'select', options: ticketPriorities },
       {
         key: 'description',
         label: 'describe_the_issue',
@@ -356,28 +721,56 @@ export class Workspace implements OnInit {
       ...(row
         ? [
             {
+              key: 'priority',
+              label: 'priority_level',
+              kind: 'select' as const,
+              options: ticketPriorities,
+            },
+            {
               key: 'assigneeId',
               label: 'technician_2',
               kind: 'select' as const,
               optional: true,
               options: [{ value: null, label: 'unassigned' }, ...accountOptions(assignees)],
             },
-            { key: 'status', label: 'status', kind: 'select' as const, options: ticketStatuses },
-          ]
-        : [
             {
-              key: 'requesterId',
-              label: 'demo_requester',
+              key: 'status',
+              label: 'status',
               kind: 'select' as const,
-              options: accountOptions(
-                active.filter((user) => !this.requesterId || user.id === Number(this.requesterId)),
-              ),
+              options: this.statusOptions(row),
             },
-          ]),
+          ]
+        : []),
     ];
+    if (row && this.secured) {
+      return fields.filter((field) => !['status', 'assigneeId', 'categoryId'].includes(field.key));
+    }
+    return fields;
+  }
+
+  private statusOptions(row: Row) {
+    const current = row['status'];
+    const account = this.session.account();
+    const owner = !this.secured || account?.id === row['requesterId'];
+    const handling =
+      !this.secured ||
+      this.session.hasRole('ADMIN') ||
+      (this.session.hasRole('TECHNICIAN') && account?.id === row['assigneeId']);
+    return ticketStatuses.filter(
+      ({ value }) =>
+        value === current ||
+        (handling && current === 'NEW' && value === 'IN_PROGRESS') ||
+        (handling &&
+          current === 'IN_PROGRESS' &&
+          (value === 'RESOLVED' || value === 'PENDING_CUSTOMER')) ||
+        (handling && current === 'PENDING_CUSTOMER' && value === 'IN_PROGRESS') ||
+        (owner && current === 'RESOLVED' && (value === 'CLOSED' || value === 'IN_PROGRESS')),
+    );
   }
 
   applyFilters() {
+    clearTimeout(this.searchTimer);
+    if (this.batchBusy()) return;
     this.applied = {
       search: this.search.trim().slice(0, 100),
       filter: this.filter,
@@ -388,7 +781,20 @@ export class Workspace implements OnInit {
     void this.load(1);
   }
 
+  searchChanged(value: string) {
+    this.search = value;
+    this.searchOpen = true;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.applyFilters(), 220);
+  }
+
+  leaveSearch(event: FocusEvent) {
+    if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null))
+      this.searchOpen = false;
+  }
+
   clearFilters() {
+    clearTimeout(this.searchTimer);
     this.search = this.filter = this.priorityFilter = '';
     this.categoryFilter = 0;
     this.order = this.isTicket ? 'recent' : 'asc';
@@ -402,10 +808,10 @@ export class Workspace implements OnInit {
     }
   }
 
-  async load(page: number) {
-    this.selection.clear();
+  async load(page: number, background = false) {
+    if (!background) this.selection.clear();
     const request = ++this.request;
-    this.busy = true;
+    if (!background) this.busy = true;
     this.error = '';
     const { search, filter, priority, categoryId, order } = this.applied;
     try {
@@ -418,6 +824,7 @@ export class Workspace implements OnInit {
           priority,
           categoryId: categoryId || '',
           page,
+          pageSize: this.pageSize,
           requesterId: this.requesterId,
           assigneeId: this.assigneeId,
           sortBy: order === 'recent' ? 'id' : this.displayField,
@@ -460,8 +867,12 @@ export class Workspace implements OnInit {
   }
 
   categoryName(id: number) {
-    const category = this.categoryOptions.find((row) => row.id === id);
-    return category ? this.i18n.category(category) : '—';
+    return this.categoryPaths.get(id) ?? '—';
+  }
+
+  slaStatus(deadline: string, completed: string | null) {
+    if (completed) return Date.parse(completed) <= Date.parse(deadline) ? 'sla_met' : 'sla_missed';
+    return Date.now() <= Date.parse(deadline) ? 'sla_open' : 'sla_overdue';
   }
 
   fieldLabel(field: Field, value: Value, fallback: string) {
@@ -481,7 +892,13 @@ export class Workspace implements OnInit {
   }
 
   async save(editor: NgForm) {
-    if (this.busy || this.saving || this.readOnly) return;
+    if (
+      this.busy ||
+      this.saving ||
+      this.readOnly ||
+      (this.isTicket && !this.editing && !this.senderId)
+    )
+      return;
     if (editor.invalid) {
       editor.form.markAllAsTouched();
       this.host.nativeElement.querySelector<HTMLElement>('.editor .ng-invalid:not(form)')?.focus();
@@ -490,9 +907,16 @@ export class Workspace implements OnInit {
     this.saving = true;
     this.error = '';
     const payload = Object.fromEntries(
-      this.fields.map((field) => [field.key, this.form[field.key]]),
+      this.fields
+        .filter((field) => !this.lockedField(field))
+        .map((field) => [field.key, this.form[field.key]]),
     );
-    if (this.isTicket && this.editing) payload['version'] = this.editing['version'];
+    if (this.isTicket && !this.editing && !this.secured && this.senderId)
+      payload['requesterId'] = this.senderId;
+    if (this.isTicket && this.editing) {
+      payload['version'] = this.editing['version'];
+      if (this.transitionNoteRequired) payload['note'] = this.form['note'];
+    }
     try {
       const { data } = await firstValueFrom(
         this.service.save(
@@ -510,12 +934,20 @@ export class Workspace implements OnInit {
         : this.editing
           ? 'user_updated'
           : 'user_added';
+      if (this.isTicket && this.secured) {
+        if (!this.editing) this.notifications.ticketSubmitted(data.id, ticketReference(data));
+        await this.router.navigate(['/tickets', data.id, 'view'], {
+          queryParams: this.scope,
+          info: this.editing ? { notice, code: ticketReference(data) } : undefined,
+        });
+        return;
+      }
       await this.router.navigate(['/', this.resource()], {
         queryParams: this.scope,
         info: {
           notice,
           ticketId: this.isTicket ? data.id : null,
-          code: data['code'] ?? '#' + data.id,
+          code: ticketReference(data),
         },
       });
     } catch (error) {
