@@ -1,6 +1,6 @@
 # Định danh, tổ chức và phân quyền
 
-Cập nhật **26/11/2026** · Nhánh `local`
+Cập nhật **26/11/2026**
 
 Mỗi bản cài đặt phục vụ một tổ chức. Khóa ngoại liên kết hồ sơ với tài khoản và tổ chức. Ràng buộc MySQL giữ mã nhân viên duy nhất trong tổ chức. Vai trò lấy từ `organization_members` khi đọc phiên. Giao diện phân cấp theo vai trò và hiển thị thành viên ở từng cấp.
 
@@ -68,13 +68,13 @@ Khi một Agent mở **Phiếu của tôi**, màn hình lấy phạm vi người
 
 ## Phân công và tiêu chí hoàn thành
 
-| Mốc | Người 1 | Người 2 | Nghiệm thu |
+| Mốc | Công việc do sinh viên thực hiện | Nghiệm thu |
 | --- | --- | --- | --- |
-| IAM-1 · Định danh và tổ chức | Hoàn thành trang tổ chức, nhân sự, đăng ký và kích hoạt | Hoàn thành membership, migration và quyền bốn vai trò | Luồng thêm nhân sự, phân quyền và phạm vi theo phiếu |
-| IAM-2 · Định tuyến và điều phối | Danh mục phòng, hàng đợi theo phòng, phân công và phản hồi lỗi | API phòng, gán thành viên, quy tắc định tuyến, policy truy vấn và nhật ký | Phiếu đúng nhóm theo loại, nhân viên ngoài nhóm bị chặn ở bảng và URL chi tiết |
-| IAM-3 · Báo cáo và tài nguyên | Báo cáo trưởng nhóm, lịch và kiểm thử trình duyệt desktop/mobile | Áp dụng policy cho tệp, thông báo, báo cáo, truy vấn phân trang và kiểm thử tích hợp | Báo cáo khớp dữ liệu, trưởng nhóm thấy đúng phòng, tệp ngoài phạm vi không tải được |
-| IAM-4 · Đưa lên máy chủ | UAT và hướng dẫn tài khoản theo vai trò | Migration staging, TLS, sao lưu ngoài máy, thử khôi phục và rollback | Kiểm tra trên URL công khai, có kết quả UAT và biên bản khôi phục trước khi mở tài khoản thật |
+| IAM-1 · Định danh và tổ chức | Hoàn thiện giao diện tổ chức, nhân sự, đăng ký, kích hoạt, membership, migration và quyền bốn vai trò. | Luồng thêm nhân sự, phân quyền và phạm vi theo phiếu. |
+| IAM-2 · Định tuyến và điều phối | Xây dựng danh mục phòng, hàng đợi, phân công, API đơn vị, quy tắc định tuyến, truy vấn và nhật ký. | Phiếu đúng nhóm theo loại; nhân viên ngoài phạm vi bị chặn ở bảng và URL chi tiết. |
+| IAM-3 · Báo cáo và tài nguyên | Hoàn thiện báo cáo, lịch, kiểm thử desktop/mobile và áp dụng quyền cho tệp, thông báo, truy vấn. | Báo cáo khớp dữ liệu; người dùng chỉ xem đúng phạm vi, tệp ngoài phạm vi không tải được. |
+| IAM-4 · Đưa lên máy chủ | Chuẩn bị kiểm thử nghiệm thu, migration staging, TLS, sao lưu ngoài máy, khôi phục và rollback. | Kiểm tra URL công khai và lưu kết quả nghiệm thu, biên bản khôi phục trước khi mở tài khoản thật. |
 
 Ca kiểm thử bắt buộc gồm Requester A và B, Agent thuộc hai phòng, trưởng nhóm và Admin. Test thêm tài khoản đa vai trò, đổi phòng trong lúc phiên còn hiệu lực, ngưng phòng và khóa người dùng. Thử trực tiếp qua API cả thao tác hợp lệ và trái quyền.
 
-[Tiến độ hiện hành](../../progress-report/bao-cao-tien-do-local-2026-11-26.md) · [Hướng dẫn production](../../docker/production.md)
+[Tiến độ ngày 28/11/2026](../../progress-report/bao-cao-tien-do-2026-11-28.md) · [Hướng dẫn production](../../docker/production.md)

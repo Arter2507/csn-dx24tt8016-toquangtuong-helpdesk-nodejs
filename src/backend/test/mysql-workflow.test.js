@@ -13,7 +13,7 @@ import { simpleParser } from 'mailparser';
 
 test('MySQL enforces organization roles, sessions and ticket workflows', {
   skip: process.env.HELPDESK_TEST_MYSQL !== '1',
-  timeout: 120_000,
+  timeout: 240_000,
 }, async (context) => {
   const database = 'tram_meo_test_' + randomBytes(8).toString('hex');
   const uploadDir = await mkdtemp(join(tmpdir(), 'tram-meo-test-'));
@@ -149,11 +149,15 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(user.request(rolePath, 'POST', roleInput), 403);
     await expectStatus(admin.request(rolePath, 'POST', { ...roleInput, permissions: ['roles:manage'] }), 422);
     const custom = await data(admin.request(rolePath, 'POST', roleInput), 201);
-    await data(admin.request(rulesPath, 'PUT', { prefix: 'QA-', digits: 5, nextNumber: 70, departmentPrefix: true }));
+    await data(admin.request(rulesPath, 'PUT', { prefix: 'QA-', prefixType: 'FIXED', digits: 5, nextNumber: 70, numberType: 'SEQUENTIAL', departmentSuffix: true }));
+    const previewPath = rulesPath + '/preview';
+    await expectStatus(user.request(previewPath), 403);
+    const preview = await data(admin.request(previewPath + '?unitId=2'));
     const roleMember = await data(admin.request('/users', 'POST', {
       fullName: 'Thành viên kiểm thử quyền', email: 'scoped.qa@example.test', role: 'USER', accessRoleId: custom.id, unitId: 2,
     }), 201);
-    assert.match(roleMember.employeeCode, /^[A-Z0-9_-]+-00070$/);
+    assert.match(roleMember.employeeCode, /^QA-00070-[A-Z0-9_-]+$/);
+    assert.equal(roleMember.employeeCode, preview.code);
     const delegated = client();
     await expectStatus(delegated.request('/auth/activate', 'POST', {
       token: tokenOf(roleMember.invitation), password: 'scoped-test-password',
@@ -179,6 +183,20 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       fullName: name, email: name + '@example.test', role: 'USER',
     }), 201)));
     assert.deepEqual(newMembers.map(member => member.employeeCode).sort(), ['QA-00071', 'QA-00072']);
+    const initialsRule = { prefix: 'QA-', prefixType: 'INITIALS', digits: 4, nextNumber: 5, numberType: 'SEQUENTIAL', departmentSuffix: true };
+    await data(admin.request(rulesPath, 'PUT', initialsRule));
+    const byName = previewPath + '?fullName=' + encodeURIComponent('Nguyễn Văn Á') + '&unitId=2';
+    assert.match((await data(admin.request(byName))).code, /^NVA-0005-[A-Z0-9_-]+$/);
+    await data(admin.request(rulesPath, 'PUT', { ...initialsRule, numberType: 'RANDOM' }));
+    const randomPreview = (await data(admin.request(byName))).code;
+    assert.match(randomPreview, /^NVA-\d{4}-[A-Z0-9_-]+$/);
+    const randomMember = await data(admin.request('/users', 'POST', {
+      fullName: 'Nguyễn Văn Á', email: 'random-number@example.test', role: 'USER', unitId: 2,
+    }), 201);
+    assert.equal(randomMember.employeeCode, randomPreview);
+    assert.notEqual((await data(admin.request(byName))).code, randomPreview);
+    assert.equal((await data(admin.request(rulesPath))).nextNumber, 5);
+
 
     const dispatcher = client();
     const agentInvitation = await data(admin.request('/users', 'POST', {

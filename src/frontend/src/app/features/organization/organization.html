@@ -154,12 +154,72 @@
             </div>
           }
         </dialog>
-        <ng-template #memberActions let-member let-compact="compact">
-          @if (canManageMember(member)) {
+        <dialog
+          appRightDrawer
+          #orgMemberDrawer
+          #memberDetails="rightDrawer"
+          [attr.aria-label]="'members' | t"
+        >
+          <span
+            class="drawer-resize"
+            (pointerdown)="memberDetails.resize($event)"
+            aria-hidden="true"
+          ></span>
+          @if (viewedMember(); as person) {
+            <header class="drawer-header">
+              <div>
+                <div class="drawer-identity">
+                  @if (person.employeeCode) {
+                    <span class="status-badge">{{ person.employeeCode }}</span>
+                  }
+                  <span class="iam-status" [attr.data-status]="person.status">{{
+                    statusLabel(person.status) | t
+                  }}</span>
+                </div>
+                <h2>{{ person.name }}</h2>
+              </div>
+              <button
+                class="icon-button"
+                type="button"
+                (click)="memberDetails.close()"
+                [attr.aria-label]="'close' | t"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </header>
+            <div class="drawer-body">
+              <dl class="drawer-highlights">
+                <div>
+                  <dt>{{ 'department' | t }}</dt>
+                  <dd>{{ person.department || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'member_position' | t }}</dt>
+                  <dd>{{ person.position || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'role' | t }}</dt>
+                  <dd>{{ roleLabel(person.role) | t }}</dd>
+                </div>
+              </dl>
+            </div>
+            @if (canManageMember(person)) {
+              <footer class="drawer-footer">
+                <a class="primary" [routerLink]="['/admin-management/users', person.id, 'edit']">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit_member' | t }}
+                </a>
+              </footer>
+            }
+          }
+        </dialog>
+        <ng-template #memberActions let-member>
+          @if (session.can('member:view', 'member:edit')) {
             <app-row-menu
               [menuId]="'org-member-actions-' + member.id"
               [rowName]="member.name"
-              [compact]="compact"
+              [split]="true"
+              [hasMenu]="canManageMember(member)"
+              (preview)="previewMember(member)"
             >
               <a class="row-menu-item" [routerLink]="['/users', member.id, 'edit']">
                 <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit_member' | t }}

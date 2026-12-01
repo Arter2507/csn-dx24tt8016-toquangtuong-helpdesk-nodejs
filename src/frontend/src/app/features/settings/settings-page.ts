@@ -9,10 +9,19 @@ import { WorkspaceService } from '../../shared/data/workspace.service';
 import { Row } from '../../shared/data/workspace.types';
 import { TicketNumberSettings } from './ticket-number-settings';
 import { SettingsNav } from './settings-nav';
+import { EmployeeNumbering } from './employee-numbering';
 import { ThemeSettings } from './theme-settings';
 
 @Component({
-  imports: [FormsModule, RouterLink, Translate, TicketNumberSettings, SettingsNav, ThemeSettings],
+  imports: [
+    FormsModule,
+    RouterLink,
+    Translate,
+    TicketNumberSettings,
+    SettingsNav,
+    ThemeSettings,
+    EmployeeNumbering,
+  ],
   templateUrl: './settings-page.html',
 })
 export class SettingsPage implements OnInit {
@@ -36,7 +45,9 @@ export class SettingsPage implements OnInit {
       const section = params.get('section');
       this.settingsTab.set(
         section === 'theme' ||
-          (section === 'numbering' && !this.personal() && this.session.allows('OWNER'))
+          (section === 'numbering' &&
+            !this.personal() &&
+            (this.session.allows('OWNER') || this.session.can('settings:numbering')))
           ? section
           : 'general',
       );

@@ -160,7 +160,7 @@ export const members = {
         );
         id = result.insertId;
       }
-      const employeeCode = await allocateEmployeeCode(conn, organization.id, unitId);
+      const employeeCode = await allocateEmployeeCode(conn, organization.id, data.fullName, unitId);
       await conn.execute(
         `INSERT INTO organization_members (organization_id, user_id, employee_code, department, unit_id, position, role, access_role_id, customer_tier, joined_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,

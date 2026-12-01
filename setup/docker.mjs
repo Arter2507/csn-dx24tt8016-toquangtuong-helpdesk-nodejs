@@ -76,7 +76,7 @@ function stop() {
   }
 
   configureMysql();
-  run([...compose, 'down', '--remove-orphans']);
+  run([...compose, 'down', '--remove-orphans', '--rmi', 'local']);
   if (!desktopContext() || !activeEngine.includes('Docker Desktop')) return;
 
   const other = resultText(docker(['ps', '-q']));
@@ -97,9 +97,10 @@ try {
     if (action === 'dev') {
       // Keep Compose's interactive shortcuts from toggling watch or detaching.
       process.env.COMPOSE_MENU = 'false';
-      run([...compose, 'up', '--build', '--remove-orphans', '--watch']);
+      run([...compose, 'up', '--build', '--force-recreate', '--remove-orphans', '--watch']);
     } else if (action === 'build') {
       run([...compose, 'build']);
+      run([...compose, 'run', '--rm', '--no-deps', 'frontend', 'pnpm', 'build']);
     } else {
       run([...compose, 'build']);
       for (const service of ['backend', 'frontend']) {

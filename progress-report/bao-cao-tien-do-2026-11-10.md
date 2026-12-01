@@ -1,8 +1,10 @@
 # Báo cáo tiến độ ngày 11/10/2026
 
+**Sinh viên thực hiện duy nhất:** Tô Quang Tường · MSSV 170124299 · DX24TT8016
+
 ## Nội dung đã thực hiện
 
-- Tổ chức không gian cộng tác và khởi tạo cấu trúc mã nguồn: frontend Angular, backend Node.js/Express với tệp khai báo dependencies.
+- Khởi tạo cấu trúc mã nguồn cho đồ án cá nhân: frontend Angular, backend Node.js/Express với tệp khai báo dependencies.
 - Chuẩn bị sơ đồ use case cho người dùng, kỹ thuật viên và quản trị viên; sơ đồ hoạt động cho luồng tạo và xử lý yêu cầu.
 - Soạn bản thiết kế dự kiến cho API và cơ sở dữ liệu MySQL, bao gồm vai trò, ticket, lịch sử, thông báo và các ràng buộc nghiệp vụ.
 - Cập nhật bảng tính đề tài đồ án.

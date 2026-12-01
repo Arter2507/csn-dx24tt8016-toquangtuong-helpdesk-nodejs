@@ -8,7 +8,8 @@
 | --- | --- |
 | Tên đề tài | Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật |
 | Môn học | Thực tập đồ án cơ sở ngành |
-| Sinh viên thực hiện | Tô Quang Tường |
+| Sinh viên thực hiện duy nhất | Tô Quang Tường |
+| Số người thực hiện | 01 |
 | Mã số sinh viên | 170124299 |
 | Lớp | DX24TT8016 |
 | Chuyên ngành | Công nghệ thông tin |
@@ -16,7 +17,7 @@
 | Email sinh viên | 170124299@rdi.tvu.vn |
 | Email liên hệ | toquangtuong250703.it@gmail.com |
 | Số điện thoại | 0917895327 |
-| Repository | [Repo đồ án](https://github.com/Arter2507/csn-dx24tt8016-toquangtuong-helpdesk-nodejs) và [repo cộng tác](https://github.com/Arter2507/csn-dx24tt8016-toquangtuong-helpdesk-nodejs-local/tree/local) |
+| Repository nộp đồ án | [csn-dx24tt8016-toquangtuong-helpdesk-nodejs](https://github.com/Arter2507/csn-dx24tt8016-toquangtuong-helpdesk-nodejs) |
 | Trạng thái | Luồng nghiệp vụ MySQL chạy local, đã chuẩn bị cấu hình máy chủ |
 
 ## 2. Giới thiệu

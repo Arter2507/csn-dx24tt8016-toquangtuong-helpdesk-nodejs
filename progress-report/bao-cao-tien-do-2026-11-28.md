@@ -5,7 +5,7 @@
 | Đề tài | Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật |
 | Sản phẩm | Trạm Hỗ Trợ v0.3.0 |
 | Học phần | Thực tập đồ án cơ sở ngành |
-| Sinh viên thực hiện | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
+| Sinh viên thực hiện duy nhất | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
 | Giảng viên hướng dẫn | TS. Nguyễn Nhứt Lam |
 | Đợt báo cáo | 24–28/11/2026 |
 
@@ -34,7 +34,7 @@ Hoàn thiện quy trình tiếp nhận, điều phối, xử lý và nghiệm th
 | Backend | Kiểm tra ESLint, cú pháp JavaScript và định nghĩa Prisma thành công. Sáu bài kiểm thử API mặc định đều đạt. |
 | Docker Compose | Cấu hình phát triển và cấu hình máy chủ đều qua kiểm tra với các biến mẫu. |
 | MySQL 8.4 trong Docker | Ba ca tích hợp đạt. Đã kiểm tra thông báo sau khi tạo phiếu, giới hạn sửa 10 phút, quyền sửa nội dung, chuyển người phụ trách, nghiệm thu và phạm vi truy cập. Đã xác minh đổi tên đăng nhập, từ chối tên trùng và đăng nhập bằng tên mới. |
-| Microsoft Edge | Ba phiên độc lập xác nhận đăng nhập theo vai trò, thông báo sau khi tạo phiếu, cập nhật danh sách khi phiên khác tạo phiếu, mở phiếu từ hàng thông báo và phân công trên bảng điều phối. Chế độ sáng hiển thị khi Edge mô phỏng tùy chọn nền tối. |
+| Microsoft Edge | Ba phiên người dùng độc lập được mở để kiểm tra đăng nhập theo vai trò, thông báo sau khi tạo phiếu, cập nhật danh sách giữa các phiên, mở phiếu từ hàng thông báo và phân công trên bảng điều phối. Chế độ sáng hiển thị khi Edge mô phỏng tùy chọn nền tối. |
 
 Các ca kiểm tra dùng dữ liệu mẫu trên môi trường cục bộ. Môi trường máy chủ và trình duyệt Cốc Cốc chưa nằm trong phạm vi kiểm tra của đợt này.
 

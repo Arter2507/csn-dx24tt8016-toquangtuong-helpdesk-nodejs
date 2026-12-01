@@ -99,7 +99,7 @@ CREATE TABLE organization_units (
 CREATE TABLE organization_members (
   user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
   organization_id TINYINT UNSIGNED NOT NULL,
-  employee_code VARCHAR(40) NULL,
+  employee_code VARCHAR(64) NULL,
   department VARCHAR(100) NOT NULL DEFAULT '',
   unit_id BIGINT UNSIGNED NULL,
   position VARCHAR(100) NOT NULL DEFAULT '',

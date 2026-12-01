@@ -70,11 +70,13 @@
   <header class="drawer-header">
     <div>
       @if (previewUnit(); as unit) {
-        <span class="status-badge">{{ unit.code }}</span>
+        <div class="drawer-identity">
+          <span class="status-badge">{{ unit.code }}</span>
+          <span class="iam-status" [attr.data-status]="unit.isActive ? 'ACTIVE' : 'DISABLED'">{{
+            (unit.isActive ? 'org_department_status_active' : 'org_department_status_inactive') | t
+          }}</span>
+        </div>
         <h2>{{ unit.name }}</h2>
-        <span class="iam-status" [attr.data-status]="unit.isActive ? 'ACTIVE' : 'DISABLED'">{{
-          (unit.isActive ? 'org_department_status_active' : 'org_department_status_inactive') | t
-        }}</span>
       } @else {
         <h2>{{ 'unit_add' | t }}</h2>
       }
@@ -397,63 +399,35 @@
     <ng-container
       *ngTemplateOutlet="memberActions(); context: { $implicit: member, compact: chart() }"
     />
-  } @else if (editUnits() && session.can('department:edit', 'department:archive')) {
-    @if (node.unit; as unit) {
-      @if (departmentsOnly()) {
-        <div class="iam-actions unit-row-actions">
-          <button
-            class="secondary"
-            type="button"
-            [attr.aria-label]="'unit_edit_named' | t: { name: unit.name }"
-            [disabled]="busy()"
-            (click)="edit(unit)"
-            [hidden]="!session.can('department:edit')"
-          >
-            <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
-          </button>
-          <button
-            class="text-button"
-            type="button"
-            [attr.aria-label]="'unit_delete_named' | t: { name: unit.name }"
-            [disabled]="busy()"
-            (click)="askRemove(unit)"
-            [hidden]="!session.can('department:archive')"
-          >
-            <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
-          </button>
-        </div>
-      } @else {
-        <app-row-menu
-          [menuId]="'unit-actions-' + unit.id"
-          [rowName]="unit.name"
-          [compact]="chart()"
-        >
-          <button
-            class="row-menu-item"
-            type="button"
-            [disabled]="busy()"
-            (click)="edit(unit)"
-            [hidden]="!session.can('department:edit')"
-          >
-            <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'unit_edit' | t }}
-          </button>
-          <button
-            class="row-menu-item is-danger"
-            type="button"
-            [disabled]="busy()"
-            (click)="askRemove(unit)"
-            [hidden]="!session.can('department:archive')"
-          >
-            <i class="bi bi-trash" aria-hidden="true"></i>{{ 'unit_delete_title' | t }}
-          </button>
-        </app-row-menu>
-      }
-    } @else if (node.key === 'organization' && session.hasRole('OWNER')) {
-      <app-row-menu menuId="organization-actions" [rowName]="node.name" [compact]="chart()">
-        <button class="row-menu-item" type="button" (click)="editOrganization.emit()">
-          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
+  } @else if (node.unit; as unit) {
+    <app-row-menu
+      [menuId]="'unit-actions-' + unit.id"
+      [rowName]="unit.name"
+      [split]="true"
+      [hasMenu]="editUnits() && session.can('department:edit', 'department:archive')"
+      (preview)="openUnit(unit.id)"
+    >
+      @if (editUnits() && session.can('department:edit')) {
+        <button type="button" class="row-menu-item" [disabled]="busy()" (click)="edit(unit)">
+          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'unit_edit' | t }}
         </button>
-      </app-row-menu>
-    }
+      }
+      @if (editUnits() && session.can('department:archive')) {
+        <button
+          type="button"
+          class="row-menu-item is-danger"
+          [disabled]="busy()"
+          (click)="askRemove(unit)"
+        >
+          <i class="bi bi-trash" aria-hidden="true"></i>{{ 'unit_delete_title' | t }}
+        </button>
+      }
+    </app-row-menu>
+  } @else if (editUnits() && node.key === 'organization' && session.hasRole('OWNER')) {
+    <app-row-menu menuId="organization-actions" [rowName]="node.name" [compact]="chart()">
+      <button class="row-menu-item" type="button" (click)="editOrganization.emit()">
+        <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
+      </button>
+    </app-row-menu>
   }
 </ng-template>

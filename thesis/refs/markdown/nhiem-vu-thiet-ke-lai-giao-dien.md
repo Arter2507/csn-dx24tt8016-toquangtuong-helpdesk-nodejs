@@ -1,6 +1,6 @@
 # Nhiệm vụ thiết kế lại giao diện quản trị Trạm Hỗ Trợ
 
-Ngày cập nhật **26/11/2026** · Trạng thái **Đã triển khai và kiểm thử trên local** · Bản đối chiếu `f205d9d`.
+Ngày cập nhật **26/11/2026** · Trạng thái **Đã triển khai và kiểm thử trên môi trường phát triển** · Bản đối chiếu `f205d9d`.
 
 Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc đánh số phiếu. Ba ảnh kế tiếp gợi ý cách thay đổi thanh thao tác của bảng khi chọn dòng. Ảnh cuối tham chiếu bảng cây cho cơ cấu tổ chức. Áp dụng các luồng thao tác này với màu sắc, kiểu chữ, biểu tượng, bố cục và nội dung của Trạm Hỗ Trợ.
 
@@ -16,17 +16,17 @@ Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc
 | IAM-02 | MySQL xác nhận phòng ban cũ trùng tên được gắn chung đơn vị và hồ sơ trống giữ trạng thái chưa gán. API chặn mã trùng, vòng lặp và việc gán mới vào đơn vị đã ngưng sử dụng. |
 | UI-06 | Edge chạy bốn vai trò và lưu ảnh Cài đặt sáng/tối, form đánh số, cơ cấu và trạng thái chọn phiếu. Build, kiểm tra định dạng và kiểm thử MySQL đã qua. Bundle đầu khoảng 519 kB so với ngưỡng cảnh báo 500 kB. |
 
-## Phân công
+## Kế hoạch thực hiện cá nhân
 
-| Mã | Nhiệm vụ | Phụ trách đề xuất | Ưu tiên và phụ thuộc |
-| --- | --- | --- | --- |
-| UI-01 | Cân lại bố cục Cài đặt chung | Người 1 | Cao |
-| UI-02 | Sửa bảng Quy tắc đánh số phiếu bị che nút lưu | Người 1, Người 2 kiểm tra API | Cao |
-| UI-03 | Thiết kế trạng thái chọn dòng và thanh thao tác bảng phiếu | Người 1, Người 2 kiểm thử quyền | Cao |
-| UI-04 | Áp dụng mẫu bảng cho Nhân sự và Danh mục loại phiếu | Người 1 làm UI, Người 2 bổ sung API | Sau UI-03 |
-| UI-05 | Thiết kế bảng cây cho Cơ cấu tổ chức | Người 1 | Sau UI-01 |
-| IAM-02 | Mô hình đơn vị trực thuộc và dữ liệu cây phòng ban | Người 2 | Sau khi chốt phạm vi đơn vị, song song UI-05 |
-| UI-06 | Kiểm thử hồi quy và nghiệm thu hai chủ đề màu | Hai người | Sau UI-01 đến UI-05 |
+| Mã | Nhiệm vụ do sinh viên thực hiện | Ưu tiên và phụ thuộc |
+| --- | --- | --- |
+| UI-01 | Cân lại bố cục Cài đặt chung | Cao |
+| UI-02 | Sửa bảng Quy tắc đánh số phiếu bị che nút lưu và kiểm tra API | Cao |
+| UI-03 | Thiết kế trạng thái chọn dòng, thanh thao tác và kiểm tra quyền | Cao |
+| UI-04 | Áp dụng mẫu bảng cho Nhân sự và Danh mục loại phiếu, bổ sung API cần thiết | Sau UI-03 |
+| UI-05 | Thiết kế bảng cây cho Cơ cấu tổ chức | Sau UI-01 |
+| IAM-02 | Mô hình đơn vị trực thuộc và dữ liệu cây phòng ban | Sau UI-05 |
+| UI-06 | Kiểm thử hồi quy, nghiệm thu hai chủ đề màu và các vai trò | Sau UI-01 đến UI-05 |
 
 ## UI-01 · Cài đặt chung
 
@@ -75,4 +75,4 @@ Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc
 - So sánh trước và sau trên Edge ở 1440, 1280, 768 và 390 px, thêm ca zoom 125%. Chạy chế độ sáng/tối và VI/EN. Ghi hình các trạng thái chưa chọn, chọn một, chọn nhiều và mở/thu gọn cây bằng dữ liệu rà soát của Trạm Hỗ Trợ.
 - Thử Owner, Admin, Technician và User. Đối chiếu kết quả thao tác qua API và dữ liệu MySQL thử. Mỗi hạng mục hoàn thành khi tiêu chí đạt và có ảnh hoặc kết quả kiểm thử tương ứng.
 
-[Báo cáo bản đối chiếu](../../progress-report/bao-cao-tien-do-local-2026-11-26.md) · [Phân công dự án](tram-ho-tro-tien-do-va-phan-cong.md) · [Thiết kế IAM/RBAC](ke-hoach-iam-rbac.md)
+[Báo cáo ngày 28/11/2026](../../progress-report/bao-cao-tien-do-2026-11-28.md) · [Kế hoạch tiến độ](tram-ho-tro-tien-do-va-phan-cong.md) · [Thiết kế IAM/RBAC](ke-hoach-iam-rbac.md)

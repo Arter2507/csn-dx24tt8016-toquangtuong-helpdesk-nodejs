@@ -16,8 +16,15 @@
 <div class="settings-layout">
   <app-settings-nav [active]="settingsTab()" />
   <div class="settings-content">
-    @if (settingsTab() === 'numbering' && session.allows('OWNER')) {
-      <app-ticket-number-settings />
+    @if (settingsTab() === 'numbering') {
+      <div class="numbering-settings">
+        @if (session.allows('OWNER')) {
+          <app-ticket-number-settings />
+        }
+        @if (session.mode() === 'mysql' && session.can('settings:numbering')) {
+          <app-employee-numbering />
+        }
+      </div>
     } @else if (settingsTab() === 'theme') {
       <app-theme-settings />
     } @else {

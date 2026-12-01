@@ -66,8 +66,14 @@ services:
           path: ../src/backend/src
           target: /app/src
         - action: sync+restart
-          path: ../src/backend/prisma/migrations
-          target: /app/prisma/migrations
+          path: ../src/backend/prisma
+          target: /app/prisma
+        - action: sync+restart
+          path: ../src/backend/scripts
+          target: /app/scripts
+        - action: sync+restart
+          path: ../src/backend/sql
+          target: /app/sql
         - action: rebuild
           path: ../src/backend/package.json
         - action: rebuild
@@ -96,6 +102,9 @@ services:
         - action: sync
           path: ../src/frontend/public
           target: /app/public
+        - action: sync+restart
+          path: ../src/frontend/scripts
+          target: /app/scripts
         - action: sync+restart
           path: ../src/frontend/angular.json
           target: /app/angular.json

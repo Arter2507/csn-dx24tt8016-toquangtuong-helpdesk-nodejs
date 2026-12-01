@@ -5,7 +5,7 @@
 | Đề tài | Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật |
 | Tên ứng dụng | Trạm Mèo, phiên bản giao diện 0.2.0 |
 | Học phần | Thực tập đồ án cơ sở ngành |
-| Sinh viên thực hiện | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
+| Sinh viên thực hiện duy nhất | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
 | Giảng viên hướng dẫn | TS. Nguyễn Nhứt Lam |
 | Mốc báo cáo | 23/11/2026 |
 

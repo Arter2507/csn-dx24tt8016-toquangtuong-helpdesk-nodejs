@@ -181,9 +181,8 @@ const managementPages: Routes = [
   },
   {
     path: 'categories/employee-numbering',
-    loadComponent: () =>
-      import('./features/directory/employee-numbering').then((module) => module.EmployeeNumbering),
-    data: { permission: ['settings:numbering'], crumb: 'employee_numbering' },
+    pathMatch: 'full',
+    redirectTo: '/admin-management/settings?section=numbering',
   },
   {
     path: 'categories/departments',

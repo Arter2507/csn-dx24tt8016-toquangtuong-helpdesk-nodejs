@@ -11,22 +11,41 @@
   <header class="drawer-header">
     <div>
       @if (ticket(); as row) {
-        <small class="ticket-code">{{ reference(row) }}</small>
+        <div class="drawer-identity">
+          <span class="ticket-code">{{ reference(row) }}</span>
+          @if (ticketStatus(row); as status) {
+            <span class="badge badge-dot" [attr.data-tone]="status.tone">{{
+              status.label | t
+            }}</span>
+          }
+        </div>
         <h2 id="quick-ticket-title">{{ row['title'] }}</h2>
-        <span class="badge">{{ ticketStatus(row)?.label | t }}</span>
         <app-assignment-countdown [at]="row['autoAssignAt']?.toString() ?? null" />
       } @else {
         <h2 id="quick-ticket-title">{{ 'ticket_quick_view' | t }}</h2>
       }
     </div>
-    <button
-      type="button"
-      class="icon-button"
-      (click)="drawer.close()"
-      [attr.aria-label]="'close' | t"
-    >
-      <i class="bi bi-x-lg" aria-hidden="true"></i>
-    </button>
+    <div class="drawer-tools">
+      @if (ticket(); as row) {
+        <button
+          type="button"
+          class="icon-button"
+          (click)="copyLink(row.id)"
+          [attr.aria-label]="'drawer_copy_link' | t"
+          [title]="'drawer_copy_link' | t"
+        >
+          <i class="bi" [class]="copied() ? 'bi-check-lg' : 'bi-link-45deg'" aria-hidden="true"></i>
+        </button>
+      }
+      <button
+        type="button"
+        class="icon-button"
+        (click)="drawer.close()"
+        [attr.aria-label]="'close' | t"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
   </header>
   @if (error()) {
     <p class="notice error" role="alert">{{ error() | t }}</p>
@@ -36,26 +55,74 @@
   }
   @if (ticket(); as row) {
     <div class="drawer-body">
+      @if (copied() || copyError()) {
+        <p [class.visually-hidden]="!copyError()" role="status">
+          {{ (copyError() ? 'drawer_copy_error' : 'drawer_copied') | t }}
+        </p>
+      }
+      @let assigned = row['assigneeName'] ?? names().get(+(row['assigneeId'] ?? 0));
+      @let requester = row['requesterName'] ?? names().get(+(row['requesterId'] ?? 0));
       <dl class="drawer-highlights">
         <div>
           <dt>{{ 'priority' | t }}</dt>
-          <dd>{{ priority(row['priority']) | t }}</dd>
+          <dd>
+            @if (priorityStyle(row['priority']); as priority) {
+              <span class="badge badge-dot" [attr.data-tone]="priority.tone">{{
+                priority.label | t
+              }}</span>
+            } @else {
+              —
+            }
+          </dd>
         </div>
         <div>
           <dt>{{ 'technician_2' | t }}</dt>
           <dd>
-            {{ row['assigneeName'] ?? names().get(+(row['assigneeId'] ?? 0)) ?? 'unassigned' | t }}
+            @if (assigned) {
+              <span class="drawer-avatar" aria-hidden="true">{{ initials(assigned) }}</span>
+            }
+            {{ assigned ?? ('unassigned' | t) }}
           </dd>
         </div>
         <div>
           <dt>{{ 'requester' | t }}</dt>
-          <dd>{{ row['requesterName'] ?? names().get(+(row['requesterId'] ?? 0)) ?? '—' | t }}</dd>
+          <dd>
+            @if (requester) {
+              <span class="drawer-avatar" aria-hidden="true">{{ initials(requester) }}</span>
+            }
+            {{ requester || '—' }}
+          </dd>
         </div>
         <div>
           <dt>{{ 'department' | t }}</dt>
-          <dd>{{ row['requesterDepartment'] || '—' }}</dd>
+          <dd>
+            <i class="bi bi-building" aria-hidden="true"></i>{{ row['requesterDepartment'] || '—' }}
+          </dd>
         </div>
       </dl>
+      <section class="drawer-section" aria-labelledby="ticket-description-title">
+        <h3 id="ticket-description-title">{{ 'drawer_issue_description' | t }}</h3>
+        <p class="drawer-text">{{ row['description'] || '—' }}</p>
+        @if (row.attachments?.length) {
+          <ul class="drawer-attachments" [attr.aria-label]="'attachments' | t">
+            @for (file of row.attachments; track file.id) {
+              @if (!file.commentId) {
+                @let url = '/api/v1/tickets/' + row.id + '/attachments/' + file.id;
+                <li>
+                  <a [href]="url" [title]="file.name">
+                    @if (file.type.startsWith('image/')) {
+                      <img loading="lazy" [src]="url" alt="" />
+                    } @else {
+                      <i class="bi bi-paperclip" aria-hidden="true"></i>
+                    }
+                    <span>{{ file.name }}</span>
+                  </a>
+                </li>
+              }
+            }
+          </ul>
+        }
+      </section>
       @if (row.sla) {
         <app-ticket-sla [ticket]="row" [personal]="personal()" (changed)="update($event)" />
       }
@@ -74,31 +141,39 @@
           (changed)="update($event)"
         />
       }
-      <p class="knowledge-body">{{ row['description'] }}</p>
       @if (secured()) {
-        <h3>{{ 'ticket_recent_history' | t }}</h3>
-        @if (historyError()) {
-          <p class="muted">{{ historyError() | t }}</p>
-        }
-        <ul class="quick-ticket-history">
-          @for (event of history(); track event.id) {
-            <li>
-              {{ event.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }} ·
-              {{ event.actorName ?? ('ticket_assignment_automatic' | t) }} ·
-              {{ auditLabel(event, row) }}
-              @if (event.note) {
-                <p>{{ event.note }}</p>
+        <section class="drawer-section" aria-labelledby="ticket-activity-title">
+          <h3 id="ticket-activity-title">{{ 'drawer_activity' | t }}</h3>
+          @if (historyError()) {
+            <p class="muted">{{ historyError() | t }}</p>
+          } @else if (history().length) {
+            <ol class="drawer-timeline" tabindex="0" [attr.aria-label]="'drawer_activity' | t">
+              @for (event of history(); track event.id) {
+                <li>
+                  <div class="drawer-event">
+                    <div>
+                      <strong>{{ event.actorName ?? ('drawer_system_actor' | t) }}</strong>
+                      <span>{{ auditLabel(event, row) }}</span>
+                    </div>
+                    <time [attr.datetime]="event.createdAt">{{
+                      event.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700'
+                    }}</time>
+                  </div>
+                  @if (event.note) {
+                    <p class="drawer-event-note">{{ event.note }}</p>
+                  }
+                </li>
               }
-            </li>
-          } @empty {
-            <li class="muted">{{ 'no_matching_results' | t }}</li>
+            </ol>
+          } @else if (!busy()) {
+            <p class="muted">{{ 'no_matching_results' | t }}</p>
           }
-        </ul>
+        </section>
       }
     </div>
     <footer class="drawer-footer">
-      <button type="button" class="secondary" (click)="navigate(drawer, row.id)">
-        {{ 'ticket_open_full' | t }}
+      <button type="button" class="primary drawer-primary" (click)="navigate(drawer, row.id)">
+        <i class="bi bi-chat-dots" aria-hidden="true"></i>{{ 'ticket_open_full' | t }}
       </button>
     </footer>
   }

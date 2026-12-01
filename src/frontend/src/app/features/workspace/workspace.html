@@ -81,7 +81,12 @@
     }
   </section>
 }
-@if (isTicket && mode() === 'list' && !personal()) {
+@if (
+  isTicket &&
+  (mode() === 'list' || mode() === 'create') &&
+  !personal() &&
+  session.can('ticket:view')
+) {
   <app-quick-ticket
     [names]="accountNames"
     [scope]="scope"
@@ -464,6 +469,8 @@
                   <td class="aux-cell">
                     <app-row-menu
                       [menuId]="resource() + '-actions-' + row.id"
+                      [split]="isTicket && session.can('ticket:view')"
+                      (preview)="quickTicket()?.open(row.id)"
                       [rowName]="
                         isTicket ? (row[displayField]?.toString() ?? '') : (i18n.personKey(row) | t)
                       "
@@ -472,7 +479,7 @@
                         <a class="row-menu-item" [routerLink]="[listPath, row.id, 'view']"
                           ><i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}</a
                         >
-                      } @else if (isTicket) {
+                      } @else if (isTicket && session.can('ticket:view')) {
                         <button
                           class="row-menu-item"
                           type="button"
@@ -1163,18 +1170,24 @@
           [attr.aria-label]="'requests_created_today' | t"
           tabindex="0"
         >
-          <table appDataTable="ticket-today" class="today-table">
+          <table
+            appDataTable="ticket-today"
+            [customPreview]="!session.can('ticket:view')"
+            (rowPreview)="quickTicket()?.open($event)"
+            class="today-table"
+          >
             <thead>
               <tr>
                 <th scope="col">{{ 'ticket_number_label' | t }}</th>
                 <th scope="col">{{ 'title' | t }}</th>
                 <th scope="col">{{ 'status' | t }}</th>
                 <th scope="col">{{ 'time_created' | t }}</th>
+                <th scope="col">{{ 'actions' | t }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of todayRows; track row.id) {
-                <tr>
+                <tr [attr.data-row-id]="row.id">
                   <td>
                     <a
                       class="badge"
@@ -1190,6 +1203,25 @@
                     }}</span>
                   </td>
                   <td>{{ row['createdAt']?.toString() | date: 'HH:mm' : '+0700' }}</td>
+                  <td>
+                    @if (session.can('ticket:view')) {
+                      <app-row-menu
+                        [menuId]="'today-actions-' + row.id"
+                        [rowName]="row['title']?.toString() || ''"
+                        [split]="true"
+                        (preview)="quickTicket()?.open(row.id)"
+                      >
+                        <a
+                          class="row-menu-item"
+                          [routerLink]="[listPath, row.id, 'view']"
+                          [queryParams]="scope"
+                        >
+                          <i class="bi bi-chat-dots" aria-hidden="true"></i
+                          >{{ 'ticket_open_full' | t }}
+                        </a>
+                      </app-row-menu>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>

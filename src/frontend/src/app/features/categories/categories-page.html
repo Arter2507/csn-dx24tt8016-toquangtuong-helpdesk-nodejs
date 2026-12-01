@@ -208,6 +208,8 @@
                     <app-row-menu
                       [menuId]="'category-actions-' + row.id"
                       [rowName]="i18n.category(row)"
+                      [split]="true"
+                      (preview)="openCategory(row.id)"
                     >
                       <button
                         class="row-menu-item"
@@ -377,11 +379,13 @@
   @if (preview(); as row) {
     <header class="drawer-header">
       <div>
-        <span class="status-badge">{{ row.code }}</span>
+        <div class="drawer-identity">
+          <span class="status-badge">{{ row.code }}</span>
+          <span class="iam-status" [attr.data-status]="row.isActive ? 'ACTIVE' : 'DISABLED'">{{
+            (row.isActive ? 'in_use' : 'inactive') | t
+          }}</span>
+        </div>
         <h2>{{ i18n.category(row) }}</h2>
-        <span class="iam-status" [attr.data-status]="row.isActive ? 'ACTIVE' : 'DISABLED'">{{
-          (row.isActive ? 'in_use' : 'inactive') | t
-        }}</span>
       </div>
       <div class="iam-actions">
         @if (!editing()) {

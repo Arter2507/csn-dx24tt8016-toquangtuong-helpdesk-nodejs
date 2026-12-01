@@ -4,14 +4,26 @@
     <p>{{ 'directory_description' | t }}</p>
   </div>
 </header>
-<div class="portal-grid">
+<div class="directory-grid">
   @for (entry of entries(); track entry.path) {
-    <section class="panel portal-card">
-      <h2><i class="bi" [class]="entry.icon" aria-hidden="true"></i>{{ entry.label | t }}</h2>
-      <p class="muted">{{ entry.description | t }}</p>
-      <a class="secondary" [routerLink]="entry.path"
-        >{{ entry.label | t }} <i class="bi bi-arrow-right" aria-hidden="true"></i
-      ></a>
-    </section>
+    <a class="directory-card" [routerLink]="entry.path" [queryParams]="entry.params">
+      <span class="directory-card-top">
+        <span class="directory-icon"
+          ><i class="bi" [class]="entry.icon" aria-hidden="true"></i
+        ></span>
+        @if (entry.metric && counts()[entry.permission] !== undefined) {
+          <span class="badge">{{ entry.metric | t: { count: counts()[entry.permission] } }}</span>
+        } @else if (entry.permission === 'settings:numbering' ? numbering() : null; as rule) {
+          <span class="badge">{{
+            rule.prefixType === 'INITIALS' ? ('employee_prefix_initials' | t) : rule.prefix
+          }}</span>
+        }
+      </span>
+      <span class="directory-card-title">
+        <h2>{{ entry.label | t }}</h2>
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </span>
+      <p>{{ entry.description | t }}</p>
+    </a>
   }
 </div>

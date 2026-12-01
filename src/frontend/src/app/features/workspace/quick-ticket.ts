@@ -56,6 +56,8 @@ export class QuickTicket {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly historyError = signal('');
+  readonly copied = signal(false);
+  readonly copyError = signal(false);
   readonly reference = ticketReference;
   readonly ticketStatus = ticketStatus;
   private request = 0;
@@ -93,7 +95,35 @@ export class QuickTicket {
         to: this.i18n.text(this.priority(event.newValue?.priority)),
       });
     }
+    if (event.type === 'STATUS_CHANGED' && event.newValue?.status) {
+      const status = this.i18n.text(this.status(event.newValue.status));
+      if (status) return this.i18n.text('drawer_changed_status', { status });
+    }
     return this.i18n.text('ticket_event_' + event.type.toLowerCase());
+  }
+
+  initials(name: unknown) {
+    if (typeof name !== 'string' || !name.trim()) return '';
+    const words = name.trim().split(/\s+/);
+    return (
+      words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words.at(-1)![0]
+    ).toUpperCase();
+  }
+
+  priorityStyle(value: unknown) {
+    return ticketPriorities.find((entry) => entry.value === value);
+  }
+
+  async copyLink(id: number) {
+    const portal = this.personal() ? '/help-center/tickets' : '/admin-management/tickets';
+    const path = this.router.serializeUrl(this.router.createUrlTree([portal, id, 'view']));
+    try {
+      await navigator.clipboard.writeText(new URL(path, document.baseURI).href);
+      this.copyError.set(false);
+      this.copied.set(true);
+    } catch {
+      this.copyError.set(true);
+    }
   }
 
   navigate(drawer: RightDrawer, id: number) {
@@ -176,5 +206,7 @@ export class QuickTicket {
     this.history.set([]);
     this.error.set('');
     this.historyError.set('');
+    this.copied.set(false);
+    this.copyError.set(false);
   }
 }

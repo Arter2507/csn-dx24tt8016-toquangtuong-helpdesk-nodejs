@@ -21,7 +21,7 @@ interface Column {
 const ignored =
   'button, a, input, select, textarea, label, summary, [contenteditable], [data-no-preview]';
 
-@Directive({ selector: 'table[appDataTable]' })
+@Directive({ selector: 'table[appDataTable]', exportAs: 'appDataTable' })
 export class DataTable {
   readonly appDataTable = input.required<string>();
   readonly customPreview = input(false);
@@ -578,7 +578,7 @@ export class DataTable {
     this.menu.style.top = Math.max(0, Math.min(innerHeight - pos.height, y)) + 'px';
   }
 
-  private openRow(row: HTMLTableRowElement) {
+  openRow(row: HTMLTableRowElement) {
     if (this.customPreview() || row.cells.length !== this.headers().length) return;
     if (row.dataset['rowId']) {
       this.rowPreview.emit(Number(row.dataset['rowId']));
@@ -604,7 +604,9 @@ export class DataTable {
     }
     const footer = document.createElement('footer');
     footer.className = 'drawer-footer';
-    const link = row.querySelector<HTMLElement>('a, .row-menu-trigger');
+    const link = row.querySelector<HTMLElement>(
+      '.row-menu-trigger:not([disabled]), a:not([popover] a)',
+    );
     if (link)
       footer.append(
         this.button('actions', () => {

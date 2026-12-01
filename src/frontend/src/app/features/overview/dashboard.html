@@ -96,18 +96,23 @@
           [attr.aria-label]="'recent_requests' | t"
           tabindex="0"
         >
-          <table appDataTable="dashboard-recent" class="recent-table">
+          <table
+            appDataTable="dashboard-recent"
+            (rowPreview)="recentDrawer.open($event)"
+            class="recent-table"
+          >
             <thead>
               <tr>
                 <th scope="col">{{ 'code' | t }}</th>
                 <th scope="col">{{ 'title' | t }}</th>
                 <th scope="col">{{ 'priority' | t }}</th>
                 <th scope="col">{{ 'status' | t }}</th>
+                <th scope="col">{{ 'actions' | t }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of recent(); track row.id) {
-                <tr>
+                <tr [attr.data-row-id]="row.id">
                   <td>
                     <a class="ticket-code" [routerLink]="['/tickets', row.id, 'view']">{{
                       ticketReference(row)
@@ -129,6 +134,22 @@
                       status(row['status'])?.label | t
                     }}</span>
                   </td>
+                  <td>
+                    <app-row-menu
+                      [menuId]="'dashboard-actions-' + row.id"
+                      [rowName]="row['title']?.toString() || ''"
+                      [split]="true"
+                      (preview)="recentDrawer.open(row.id)"
+                    >
+                      <a
+                        class="row-menu-item"
+                        [routerLink]="['/admin-management/tickets', row.id, 'view']"
+                      >
+                        <i class="bi bi-chat-dots" aria-hidden="true"></i
+                        >{{ 'ticket_open_full' | t }}
+                      </a>
+                    </app-row-menu>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -145,3 +166,5 @@
 } @else {
   <app-loading />
 }
+
+<app-quick-ticket #recentDrawer [names]="ticketNames" [scope]="{}" />

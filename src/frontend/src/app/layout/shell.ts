@@ -173,7 +173,11 @@ export class Shell {
       let current = route?.data['crumb'] ?? sectionLabel ?? route?.data['title'] ?? rootLabel;
       if (mode === 'create')
         current =
-          section === 'tickets' ? 'new_request' : section === 'users' ? 'add_user' : 'add_category';
+          section === 'tickets'
+            ? 'new_request'
+            : section === 'users'
+              ? 'add_member'
+              : 'add_category';
       if (mode === 'edit') current = 'edit_2';
       if (mode === 'view') current = 'details';
       this.pageLabel.set(current);
@@ -184,6 +188,9 @@ export class Shell {
               { label: rootLabel, path: base },
               ...(section === 'tickets' && mode && mode !== 'list'
                 ? [{ label: ticketLabel, path: base + '/tickets' }]
+                : []),
+              ...(section === 'users' && mode && mode !== 'list'
+                ? [{ label: 'members', path: base + '/users' }]
                 : []),
               { label: current },
             ],

@@ -18,13 +18,13 @@ import { Session } from '../../core/auth/session';
       >
         <i class="bi bi-palette" aria-hidden="true"></i>{{ 'theme_settings' | t }}
       </a>
-      @if (!personal && session.allows('OWNER')) {
+      @if (!personal && (session.allows('OWNER') || session.can('settings:numbering'))) {
         <a
           [routerLink]="settingsPath"
           [queryParams]="{ section: 'numbering' }"
           [attr.aria-current]="active() === 'numbering' ? 'page' : null"
         >
-          <i class="bi bi-hash" aria-hidden="true"></i>{{ 'ticket_number_rules' | t }}
+          <i class="bi bi-hash" aria-hidden="true"></i>{{ 'numbering_settings' | t }}
         </a>
       }
       @if (!personal && session.hasRole('ADMIN')) {

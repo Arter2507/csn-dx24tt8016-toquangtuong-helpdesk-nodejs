@@ -114,6 +114,9 @@ export class MembersPage implements OnInit {
   readonly feedback = signal('');
   readonly invitation = signal<(Invitation & { url: string }) | null>(null);
   readonly avatarRevision = signal(0);
+  readonly employeeCode = signal('');
+  readonly advancedAccess = signal(false);
+  private readonly codeQueries = new Subject<{ name: string; unitId: number | null }>();
   readonly specialties = signal<Category[] | null>(null);
   readonly selected = new Set<number>();
   form = { ...emptyForm };
@@ -156,6 +159,41 @@ export class MembersPage implements OnInit {
       });
     }
     if (this.mode() === 'edit') this.loadMember();
+    if (this.mode() === 'create') {
+      this.codeQueries
+        .pipe(
+          switchMap(({ name, unitId }) =>
+            timer(180).pipe(
+              switchMap(() =>
+                this.http.get<ApiResponse<{ code: string }>>(
+                  '/api/v1/organizations/employee-numbering/preview',
+                  {
+                    params: { fullName: name, ...(unitId == null ? {} : { unitId }) },
+                  },
+                ),
+              ),
+              catchError(() => {
+                this.employeeCode.set('');
+                return EMPTY;
+              }),
+            ),
+          ),
+          takeUntilDestroyed(this.destroy),
+        )
+        .subscribe(({ data }) => this.employeeCode.set(data.code));
+      this.refreshCode();
+    }
+  }
+
+  refreshCode() {
+    if (this.mode() === 'create' && !this.member()) {
+      this.codeQueries.next({ name: this.form.fullName, unitId: this.form.unitId });
+    }
+  }
+
+  toggleAccess(enabled: boolean) {
+    this.advancedAccess.set(enabled);
+    if (!enabled) this.form.accessRoleId = null;
   }
 
   canEdit(member: Member) {
@@ -224,6 +262,7 @@ export class MembersPage implements OnInit {
       accessRoleId,
       isActive: status !== 'DISABLED',
     };
+    this.advancedAccess.set(accessRoleId !== null);
     this.baseline = JSON.stringify(this.form);
     this.file = null;
     this.removingAvatar = false;

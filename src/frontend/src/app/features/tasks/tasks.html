@@ -192,7 +192,7 @@
         tabindex="0"
         [attr.aria-label]="'tasks_table' | t"
       >
-        <table appDataTable="tasks-list">
+        <table appDataTable="tasks-list" (rowPreview)="openById($event)">
           <thead>
             <tr>
               <th scope="col">{{ 'tasks_status_DONE' | t }}</th>
@@ -201,11 +201,12 @@
               <th scope="col">{{ 'tasks_due' | t }}</th>
               <th scope="col">{{ 'status' | t }}</th>
               <th scope="col">{{ 'linked_tickets' | t }}</th>
+              <th scope="col">{{ 'actions' | t }}</th>
             </tr>
           </thead>
           <tbody>
             @for (task of tasks(); track task.id) {
-              <tr>
+              <tr [attr.data-row-id]="task.id">
                 <td>
                   <input
                     type="checkbox"
@@ -237,10 +238,28 @@
                     }
                   </div>
                 </td>
+                <td>
+                  <app-row-menu
+                    [menuId]="'task-actions-' + task.id"
+                    [rowName]="task.title"
+                    [split]="true"
+                    [hasMenu]="task.canEdit"
+                    (preview)="open(task)"
+                  >
+                    <button
+                      class="row-menu-item"
+                      type="button"
+                      (click)="updateStatus(task, task.status === 'DONE' ? 'TODO' : 'DONE')"
+                    >
+                      <i class="bi bi-check2" aria-hidden="true"></i>
+                      {{ (task.status === 'DONE' ? 'tasks_status_TODO' : 'tasks_status_DONE') | t }}
+                    </button>
+                  </app-row-menu>
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6">{{ 'tasks_empty_column' | t }}</td>
+                <td colspan="7">{{ 'tasks_empty_column' | t }}</td>
               </tr>
             }
           </tbody>
@@ -251,113 +270,141 @@
 }
 <dialog
   #editor
-  class="task-editor-dialog"
+  appRightDrawer
+  #drawer="rightDrawer"
+  [dirty]="dirty"
   aria-labelledby="task-editor-title"
   (close)="clearTaskLink()"
 >
-  <form class="profile-fields" #form="ngForm" (ngSubmit)="save()">
-    <h2 id="task-editor-title" class="wide">
-      {{ (editing() ? 'tasks_details' : 'tasks_new') | t }}
-    </h2>
-    @if (editError()) {
-      <p class="notice error wide" role="alert">{{ editError() | t }}</p>
-    }
-    <fieldset
-      class="task-editor-fields wide"
-      [disabled]="pending() || editing()?.canEdit === false"
-    >
-      <label class="field wide"
-        >{{ 'title' | t }}<input name="title" [(ngModel)]="draft.title" required maxlength="160"
-      /></label>
-      <label class="field wide"
-        >{{ 'tasks_description' | t
-        }}<textarea name="description" [(ngModel)]="draft.description" maxlength="3000"></textarea>
-      </label>
-      <label class="field"
-        >{{ 'tasks_assignee' | t }}
-        <select name="assignee" [(ngModel)]="draft.assigneeId">
-          <option [ngValue]="null">{{ 'unassigned' | t }}</option>
-          @if (draft.assigneeId && memberName(draft.assigneeId).startsWith('#')) {
-            <option [ngValue]="draft.assigneeId">{{ memberName(draft.assigneeId) }}</option>
-          }
-          @for (member of members(); track member.id) {
-            <option [ngValue]="member.id">{{ member.fullName }}</option>
-          }
-        </select>
-      </label>
-      <label class="field"
-        >{{ 'tasks_due' | t }}<input type="date" name="due" [(ngModel)]="draft.dueDate"
-      /></label>
-      <label class="field"
-        >{{ 'status' | t }}
-        <select name="status" [(ngModel)]="draft.status">
-          @for (status of states; track status) {
-            <option [ngValue]="status">{{ 'tasks_status_' + status | t }}</option>
-          }
-        </select>
-      </label>
-      @if (pickerOpen()) {
-        <label class="field wide">
-          {{ 'linked_tickets' | t }}
-          <input
-            type="search"
-            maxlength="100"
-            [value]="ticketSearch()"
-            (input)="ticketSearch.set($any($event.target).value)"
-            [placeholder]="'find_a_request' | t"
-          />
-        </label>
-        @if (ticketSuggestions.hasValue()) {
-          <div class="task-ticket-picker wide" [attr.aria-label]="'ticket_suggestions' | t">
-            @for (ticket of ticketSuggestions.value().data; track ticket.id) {
-              <button
-                type="button"
-                class="secondary"
-                [disabled]="links().length >= 20"
-                (click)="addTicket(ticket)"
-              >
-                {{ formatCode(ticket.code) }} · {{ ticket.title }}
-              </button>
-            } @empty {
-              <p class="muted">{{ 'no_matching_results' | t }}</p>
-            }
+  <span class="drawer-resize" (pointerdown)="drawer.resize($event)" aria-hidden="true"></span>
+  <form class="drawer-workflow" #form="ngForm" (ngSubmit)="save()">
+    <header class="drawer-header">
+      <div>
+        @if (editing(); as task) {
+          <div class="drawer-identity">
+            <span class="badge">#{{ task.id }}</span>
+            <span class="badge">{{ 'tasks_status_' + task.status | t }}</span>
           </div>
         }
-      }
-    </fieldset>
-    @if (links().length) {
-      <div class="task-ticket-tags wide">
-        @for (ticket of links(); track ticket.id) {
-          <div class="badge">
-            <a
-              [routerLink]="['/admin-management/tickets', ticket.id, 'view']"
-              (click)="close()"
-              [title]="ticket.title"
-              >{{ formatCode(ticket.code) }}</a
-            >
-            <span>{{ statusLabel(ticket.status) | t }}</span>
-            @if (editing()?.canEdit !== false) {
-              <button
-                type="button"
-                class="text-button"
-                [disabled]="pending()"
-                [attr.aria-label]="('remove' | t) + ' ' + formatCode(ticket.code)"
-                (click)="removeTicket(ticket.id)"
-              >
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
-              </button>
-            }
-          </div>
-        }
+        <h2 id="task-editor-title">{{ editing()?.title || ('tasks_new' | t) }}</h2>
       </div>
-    }
-    <div class="form-actions wide">
-      <button class="secondary" type="button" (click)="close()">{{ 'close' | t }}</button>
+      <button
+        type="button"
+        class="icon-button"
+        [disabled]="pending()"
+        (click)="drawer.close()"
+        [attr.aria-label]="'close' | t"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="drawer-body profile-fields">
+      @if (editError()) {
+        <p class="notice error wide" role="alert">{{ editError() | t }}</p>
+      }
+      <fieldset
+        class="task-editor-fields wide"
+        [disabled]="pending() || editing()?.canEdit === false"
+      >
+        <label class="field wide"
+          >{{ 'title' | t }}<input name="title" [(ngModel)]="draft.title" required maxlength="160"
+        /></label>
+        <label class="field wide"
+          >{{ 'tasks_description' | t
+          }}<textarea
+            name="description"
+            [(ngModel)]="draft.description"
+            maxlength="3000"
+          ></textarea>
+        </label>
+        <label class="field"
+          >{{ 'tasks_assignee' | t }}
+          <select name="assignee" [(ngModel)]="draft.assigneeId">
+            <option [ngValue]="null">{{ 'unassigned' | t }}</option>
+            @if (draft.assigneeId && memberName(draft.assigneeId).startsWith('#')) {
+              <option [ngValue]="draft.assigneeId">{{ memberName(draft.assigneeId) }}</option>
+            }
+            @for (member of members(); track member.id) {
+              <option [ngValue]="member.id">{{ member.fullName }}</option>
+            }
+          </select>
+        </label>
+        <label class="field"
+          >{{ 'tasks_due' | t }}<input type="date" name="due" [(ngModel)]="draft.dueDate"
+        /></label>
+        <label class="field"
+          >{{ 'status' | t }}
+          <select name="status" [(ngModel)]="draft.status">
+            @for (status of states; track status) {
+              <option [ngValue]="status">{{ 'tasks_status_' + status | t }}</option>
+            }
+          </select>
+        </label>
+        @if (pickerOpen()) {
+          <label class="field wide">
+            {{ 'linked_tickets' | t }}
+            <input
+              type="search"
+              maxlength="100"
+              [value]="ticketSearch()"
+              (input)="ticketSearch.set($any($event.target).value)"
+              [placeholder]="'find_a_request' | t"
+            />
+          </label>
+          @if (ticketSuggestions.hasValue()) {
+            <div class="task-ticket-picker wide" [attr.aria-label]="'ticket_suggestions' | t">
+              @for (ticket of ticketSuggestions.value().data; track ticket.id) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="links().length >= 20"
+                  (click)="addTicket(ticket)"
+                >
+                  {{ formatCode(ticket.code) }} · {{ ticket.title }}
+                </button>
+              } @empty {
+                <p class="muted">{{ 'no_matching_results' | t }}</p>
+              }
+            </div>
+          }
+        }
+      </fieldset>
+      @if (links().length) {
+        <div class="task-ticket-tags wide">
+          @for (ticket of links(); track ticket.id) {
+            <div class="badge">
+              <a
+                [routerLink]="['/admin-management/tickets', ticket.id, 'view']"
+                (click)="close()"
+                [title]="ticket.title"
+                >{{ formatCode(ticket.code) }}</a
+              >
+              <span>{{ statusLabel(ticket.status) | t }}</span>
+              @if (editing()?.canEdit !== false) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="pending()"
+                  [attr.aria-label]="('remove' | t) + ' ' + formatCode(ticket.code)"
+                  (click)="removeTicket(ticket.id)"
+                >
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <footer class="drawer-footer">
+      <button class="secondary" type="button" [disabled]="pending()" (click)="drawer.close()">
+        {{ 'close' | t }}
+      </button>
       @if (editing()?.canEdit !== false) {
         <button class="primary" type="submit" [disabled]="pending() || form.invalid">
           {{ 'save_changes' | t }}
         </button>
       }
-    </div>
+    </footer>
   </form>
 </dialog>

@@ -116,7 +116,7 @@ model AccessRole {
 model OrganizationMember {
   userId         BigInt     @id @map("user_id") @db.UnsignedBigInt
   organizationId Int       @map("organization_id") @db.UnsignedTinyInt
-  employeeCode   String?    @map("employee_code") @db.VarChar(40)
+  employeeCode   String?    @map("employee_code") @db.VarChar(64)
   department     String     @default("") @db.VarChar(100)
   unitId         BigInt?    @map("unit_id") @db.UnsignedBigInt
   position       String     @default("") @db.VarChar(100)

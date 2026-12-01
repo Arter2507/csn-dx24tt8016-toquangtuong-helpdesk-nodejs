@@ -8,7 +8,10 @@ USER node
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY --chown=node:node . .
-RUN chmod -R u+rwX src public && pnpm build
+RUN chmod -R u+rwX src public
+
+FROM app-build AS compiled
+RUN pnpm build
 
 FROM app-build AS development
 LABEL org.opencontainers.image.title="Trạm Hỗ Trợ"
@@ -19,4 +22,4 @@ CMD ["node", "scripts/serve-docker.mjs"]
 
 FROM caddy:2-alpine AS production
 LABEL org.opencontainers.image.title="Trạm Hỗ Trợ"
-COPY --from=app-build /app/dist/frontend/browser/ /srv/
+COPY --from=compiled /app/dist/frontend/browser/ /srv/

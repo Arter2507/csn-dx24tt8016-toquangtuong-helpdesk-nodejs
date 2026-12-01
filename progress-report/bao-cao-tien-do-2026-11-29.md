@@ -4,7 +4,7 @@
 | --- | --- |
 | Đề tài | Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật |
 | Sản phẩm | Trạm Hỗ Trợ v1.3.0 |
-| Sinh viên | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
+| Sinh viên thực hiện duy nhất | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
 | Giảng viên hướng dẫn | TS. Nguyễn Nhứt Lam |
 | Mốc báo cáo | 29/11/2026 |
 

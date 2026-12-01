@@ -1,4 +1,4 @@
-<section class="panel iam-panel">
+<section class="panel iam-panel" [class.member-editor-panel]="mode() !== 'list'">
   <div class="iam-section-heading">
     <div>
       <h1>
@@ -69,7 +69,7 @@
           />
         </div>
         <div class="field">
-          <label for="role-filter">{{ 'role' | t }}</label>
+          <label for="role-filter">{{ 'member_system_role' | t }}</label>
           <select
             id="role-filter"
             name="role"
@@ -192,8 +192,14 @@
                 }}</span>
               </td>
               <td>
-                @if (canEdit(row)) {
-                  <app-row-menu [menuId]="'member-actions-' + row.id" [rowName]="row.fullName">
+                @if (session.can('member:view', 'member:edit')) {
+                  <app-row-menu
+                    [menuId]="'member-actions-' + row.id"
+                    [rowName]="row.fullName"
+                    [split]="true"
+                    [hasMenu]="canEdit(row)"
+                    (preview)="openMember(row.id)"
+                  >
                     <button class="row-menu-item" type="button" (click)="openMember(row.id, true)">
                       <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit_member' | t }}
                     </button>
@@ -303,39 +309,42 @@
   <form class="iam-form entity-drawer-form" (ngSubmit)="save()" #fields="ngForm">
     <fieldset class="iam-fieldset">
       <legend>{{ 'member_personal_details' | t }}</legend>
-      <div class="iam-fields">
-        <div class="field">
-          <label for="member-name">{{ 'member_name' | t }}</label>
-          <input
-            id="member-name"
-            name="fullName"
-            required
-            maxlength="150"
-            [(ngModel)]="form.fullName"
-          />
-        </div>
-        <div class="field">
-          <label for="member-email">{{ 'email' | t }}</label>
-          <input
-            id="member-email"
-            type="email"
-            name="email"
-            required
-            email
-            maxlength="254"
-            [readonly]="!!member() && !session.hasRole('ADMIN')"
-            [(ngModel)]="form.email"
-          />
-        </div>
-        <div class="field">
-          <label for="member-phone">{{ 'member_phone' | t }}</label>
-          <input
-            id="member-phone"
-            type="tel"
-            name="phone"
-            maxlength="30"
-            [(ngModel)]="form.phone"
-          />
+      <div class="member-personal">
+        <div class="member-personal-fields">
+          <div class="field">
+            <label for="member-name">{{ 'member_name' | t }}</label>
+            <input
+              id="member-name"
+              name="fullName"
+              required
+              maxlength="150"
+              [ngModel]="form.fullName"
+              (ngModelChange)="form.fullName = $event; refreshCode()"
+            />
+          </div>
+          <div class="field">
+            <label for="member-email">{{ 'member_work_email' | t }}</label>
+            <input
+              id="member-email"
+              type="email"
+              name="email"
+              required
+              email
+              maxlength="254"
+              [readonly]="!!member() && !session.hasRole('ADMIN')"
+              [(ngModel)]="form.email"
+            />
+          </div>
+          <div class="field">
+            <label for="member-phone">{{ 'member_phone' | t }}</label>
+            <input
+              id="member-phone"
+              type="tel"
+              name="phone"
+              maxlength="30"
+              [(ngModel)]="form.phone"
+            />
+          </div>
         </div>
         <app-avatar-uploader
           [source]="member()?.hasAvatar ? avatarUrl(member()!) : ''"
@@ -349,16 +358,27 @@
       <div class="iam-fields">
         <div class="field">
           <label for="member-code">{{ 'employee_code' | t }}</label>
-          <input
-            id="member-code"
-            readonly
-            [value]="member()?.employeeCode || ('employee_auto_code' | t)"
-          />
+          <div class="member-readonly">
+            <i class="bi bi-lock" aria-hidden="true"></i>
+            <input
+              id="member-code"
+              readonly
+              [value]="member()?.employeeCode || employeeCode() || ('employee_auto_code' | t)"
+            />
+          </div>
+          @if (!member()) {
+            <small class="muted">{{ 'employee_preview_hint' | t }}</small>
+          }
         </div>
         <div class="field">
           <label for="member-department">{{ 'member_department' | t }}</label>
-          <select id="member-department" name="unitId" [(ngModel)]="form.unitId">
-            <option [ngValue]="null">{{ 'unit_unassigned' | t }}</option>
+          <select
+            id="member-department"
+            name="unitId"
+            [ngModel]="form.unitId"
+            (ngModelChange)="form.unitId = $event; refreshCode()"
+          >
+            <option [ngValue]="null">{{ 'member_choose_department' | t }}</option>
             @for (unit of units(); track unit.id) {
               @if (unit.isActive || member()?.unitId === unit.id) {
                 <option [ngValue]="unit.id">{{ unit.code }} · {{ unit.name }}</option>
@@ -376,16 +396,16 @@
       <legend>{{ 'member_account_details' | t }}</legend>
       <div class="iam-fields">
         <label class="field">
-          {{ 'sla_customer_group' | t }}
+          {{ 'member_sla_policy' | t }}
           <select name="customerTier" [(ngModel)]="form.customerTier">
             <option value="STANDARD">{{ 'sla_standard' | t }}</option>
-            <option value="PRIORITY">{{ 'sla_priority_group' | t }}</option>
+            <option value="PRIORITY">{{ 'member_sla_high' | t }}</option>
           </select>
           <small class="muted">{{ 'support_tier_help' | t }}</small>
         </label>
         @if (session.can('roles:manage')) {
           <div class="field">
-            <label for="member-role">{{ 'role' | t }}</label>
+            <label for="member-role">{{ 'member_system_role' | t }}</label>
             <select
               id="member-role"
               name="role"
@@ -398,15 +418,28 @@
             </select>
             <small class="muted">{{ roleLabel(form.role) + '_scope' | t }}</small>
           </div>
-          <label class="field"
-            >{{ 'access_role_assignment' | t }}
-            <select name="accessRoleId" [(ngModel)]="form.accessRoleId">
-              <option [ngValue]="null">{{ 'access_role_system_option' | t }}</option>
-              @for (role of accessRoles(); track role.id) {
-                <option [ngValue]="role.id">{{ role.name }}</option>
-              }
-            </select>
-          </label>
+          <div class="field">
+            <label class="iam-check"
+              ><input
+                type="checkbox"
+                name="advancedAccess"
+                [ngModel]="advancedAccess()"
+                (ngModelChange)="toggleAccess($event)"
+              />
+              {{ 'member_advanced_access' | t }}
+            </label>
+            @if (advancedAccess()) {
+              <label class="field"
+                >{{ 'access_role_assignment' | t }}
+                <select name="accessRoleId" [(ngModel)]="form.accessRoleId">
+                  <option [ngValue]="null">{{ 'access_role_system_option' | t }}</option>
+                  @for (role of accessRoles(); track role.id) {
+                    <option [ngValue]="role.id">{{ role.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
         }
         @if (member(); as profile) {
           <div class="field">
@@ -420,9 +453,16 @@
         }
       </div>
     </fieldset>
-    <div class="iam-actions" [class.drawer-footer]="drawerEditing()">
+    <div class="iam-actions member-form-actions" [class.drawer-footer]="drawerEditing()">
+      @if (mode() === 'list') {
+        <button class="secondary" type="button" [disabled]="busy()" (click)="controls.close()">
+          {{ 'cancel' | t }}
+        </button>
+      } @else {
+        <a class="secondary" routerLink="/admin-management/users">{{ 'cancel' | t }}</a>
+      }
       <button class="primary" type="submit" [disabled]="fields.invalid || busy()">
-        {{ 'save_changes' | t }}
+        {{ (member() ? 'save_changes' : 'member_create_action') | t }}
       </button>
       @if (member()?.status === 'PENDING_ACTIVATION') {
         <button class="secondary" type="button" [disabled]="busy()" (click)="invite(member()!)">
@@ -444,13 +484,15 @@
     @if (member(); as row) {
       <header class="drawer-header">
         <div>
-          @if (row.employeeCode) {
-            <span class="status-badge">{{ row.employeeCode }}</span>
-          }
+          <div class="drawer-identity">
+            @if (row.employeeCode) {
+              <span class="status-badge">{{ row.employeeCode }}</span>
+            }
+            <span class="iam-status" [attr.data-status]="row.status">{{
+              statusLabel(row.status) | t
+            }}</span>
+          </div>
           <h2>{{ row.fullName }}</h2>
-          <span class="iam-status" [attr.data-status]="row.status">{{
-            statusLabel(row.status) | t
-          }}</span>
         </div>
         <div class="iam-actions">
           @if (!drawerEditing() && canEdit(row)) {
@@ -500,7 +542,7 @@
               <dd>{{ row.accessRoleName || (roleLabel(row.role) | t) }}</dd>
             </div>
             <div>
-              <dt>{{ 'sla_customer_group' | t }}</dt>
+              <dt>{{ 'member_sla_policy' | t }}</dt>
               <dd>
                 {{ (row.customerTier === 'PRIORITY' ? 'sla_priority_group' : 'sla_standard') | t }}
               </dd>

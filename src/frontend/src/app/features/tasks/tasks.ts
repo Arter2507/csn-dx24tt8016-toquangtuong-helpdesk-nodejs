@@ -1,3 +1,5 @@
+import { RightDrawer } from '../../shared/ui/right-drawer';
+import { RowMenu } from '../../shared/ui/row-menu';
 import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
@@ -56,7 +58,16 @@ const empty = (): TaskData => ({
   dueDate: null,
 });
 @Component({
-  imports: [DataTable, DatePipe, FormsModule, Translate, DispatchBoard, RouterLink],
+  imports: [
+    DataTable,
+    DatePipe,
+    FormsModule,
+    Translate,
+    DispatchBoard,
+    RouterLink,
+    RightDrawer,
+    RowMenu,
+  ],
   templateUrl: './tasks.html',
 })
 export class TasksPage {
@@ -173,6 +184,18 @@ export class TasksPage {
     );
   }
 
+  private originalDraft = '';
+  readonly dirty = () => this.originalDraft !== this.draftSnapshot();
+
+  private draftSnapshot() {
+    return JSON.stringify([this.draft, this.links().map((ticket) => ticket.id)]);
+  }
+
+  openById(id: number) {
+    const task = this.tasks().find((item) => item.id === id);
+    if (task) this.open(task);
+  }
+
   open(task: Task | null = null, dueDate: string | null = null) {
     this.editing.set(task);
     this.draft = task
@@ -188,6 +211,7 @@ export class TasksPage {
     this.links.set(task?.tickets ?? []);
     this.ticketSearch.set('');
     this.pickerOpen.set(task?.canEdit !== false);
+    this.originalDraft = this.draftSnapshot();
     this.editor()?.nativeElement.showModal();
   }
 

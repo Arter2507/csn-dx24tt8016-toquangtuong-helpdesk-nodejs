@@ -103,5 +103,10 @@ export interface TicketAudit {
   actorName: string | null;
   createdAt: string;
   oldValue?: { priority?: string; assigneeId?: number | null; assignee?: AssignmentPerson };
-  newValue?: { priority?: string; assigneeId?: number | null; assignee?: AssignmentPerson };
+  newValue?: {
+    status?: string;
+    priority?: string;
+    assigneeId?: number | null;
+    assignee?: AssignmentPerson;
+  };
 }

@@ -1,3 +1,4 @@
+import { RightDrawer } from '../../shared/ui/right-drawer';
 import { HttpClient } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
@@ -36,7 +37,16 @@ const views = [
 ] as const;
 
 @Component({
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, RowMenu, Translate, SettingsNav, UnitTree],
+  imports: [
+    FormsModule,
+    NgTemplateOutlet,
+    RouterLink,
+    RowMenu,
+    Translate,
+    SettingsNav,
+    UnitTree,
+    RightDrawer,
+  ],
   templateUrl: './organization.html',
 })
 export class OrganizationPage {
@@ -64,6 +74,15 @@ export class OrganizationPage {
   readonly error = signal('');
   readonly saved = signal(false);
   readonly pendingMember = signal<TreeMember | null>(null);
+  readonly viewedMember = signal<(TreeMember & { department?: string; position?: string }) | null>(
+    null,
+  );
+  private readonly memberDrawer = viewChild<ElementRef<HTMLDialogElement>>('orgMemberDrawer');
+
+  previewMember(member: TreeMember) {
+    this.viewedMember.set(this.treeMembers().find((row) => row.id === member.id) ?? member);
+    this.memberDrawer()?.nativeElement.showModal();
+  }
   private readonly organizationName = viewChild<ElementRef<HTMLInputElement>>('organizationName');
   form = { name: '', code: '', description: '' };
 
@@ -103,6 +122,7 @@ export class OrganizationPage {
                   unitId: row['unitId'] == null ? null : Number(row['unitId']),
                   role,
                   department: String(row['department'] ?? ''),
+                  position: String(row['position'] ?? ''),
                   status: row['status'] as MemberStatus,
                 })),
             })),

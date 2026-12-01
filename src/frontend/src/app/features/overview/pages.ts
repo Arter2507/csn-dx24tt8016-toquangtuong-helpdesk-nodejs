@@ -1,3 +1,5 @@
+import { RowMenu } from '../../shared/ui/row-menu';
+import { QuickTicket } from '../workspace/quick-ticket';
 import { Session } from '../../core/auth/session';
 import { DataTable } from '../../shared/ui/data-table';
 import { Loading } from '../../shared/ui/loading';
@@ -192,10 +194,21 @@ class SlaMetrics {
 }
 
 @Component({
-  imports: [DataTable, Translate, Loading, RouterLink, StatCards, StatusChart, SlaMetrics],
+  imports: [
+    DataTable,
+    Translate,
+    Loading,
+    RouterLink,
+    StatCards,
+    StatusChart,
+    SlaMetrics,
+    RowMenu,
+    QuickTicket,
+  ],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
+  readonly ticketNames = new Map<number, string>();
   private readonly notifications = inject(Notifications);
   readonly ticketReference = ticketReference;
   private readonly workspace = inject(WorkspaceService);

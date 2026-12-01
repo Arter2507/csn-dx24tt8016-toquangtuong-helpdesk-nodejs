@@ -1,3 +1,4 @@
+import { RightDrawer } from '../../shared/ui/right-drawer';
 import {
   Component,
   computed,
@@ -21,7 +22,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
 
 @Component({
   selector: 'app-bulk-actions',
-  imports: [FormsModule, Translate, RouterLink, SelectionSummary, RowMenu],
+  imports: [FormsModule, Translate, RouterLink, SelectionSummary, RowMenu, RightDrawer],
   template: `
     @if (selected().length) {
       <div class="bulk-toolbar">
@@ -94,42 +95,61 @@ import { RowMenu } from '../../shared/ui/row-menu';
     }
     <dialog
       #batchDialog
-      class="confirm-dialog"
+      appRightDrawer
+      #batchDrawer="rightDrawer"
       aria-labelledby="batch-title"
       (cancel)="busy() && $event.preventDefault()"
     >
-      <h2 id="batch-title">
-        {{ (batchMode() === 'assign' ? 'batch_assign' : 'batch_merge') | t }}
-      </h2>
-      <p class="muted">
-        {{ (batchMode() === 'assign' ? 'batch_assign_help' : 'batch_merge_help') | t }}
-      </p>
-      @if (batchError()) {
-        <p class="notice error" role="alert">{{ batchError() | t }}</p>
-      }
-      @if (batchLoading()) {
-        <p role="status">{{ 'loading' | t }}</p>
-      } @else {
-        <label class="field">
-          {{ (batchMode() === 'assign' ? 'assigned_to_2' : 'batch_primary_ticket') | t }}
-          <select [(ngModel)]="batchValue" [disabled]="busy()">
-            <option [ngValue]="null">{{ 'batch_choose' | t }}</option>
-            @if (batchMode() === 'assign') {
-              @for (tech of technicians(); track tech.id) {
-                <option [ngValue]="tech.id">{{ tech.fullName }}</option>
-              }
-            } @else {
-              @for (row of batchRows(); track row.id) {
-                @if (row['status'] !== 'CLOSED') {
-                  <option [ngValue]="row.id">{{ reference(row) }} · {{ row['title'] }}</option>
+      <span
+        class="drawer-resize"
+        (pointerdown)="batchDrawer.resize($event)"
+        aria-hidden="true"
+      ></span>
+      <header class="drawer-header">
+        <h2 id="batch-title">
+          {{ (batchMode() === 'assign' ? 'batch_assign' : 'batch_merge') | t }}
+        </h2>
+        <button
+          type="button"
+          class="icon-button"
+          [disabled]="busy()"
+          (click)="batchDrawer.close()"
+          [attr.aria-label]="'close' | t"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="drawer-body">
+        <p class="muted">
+          {{ (batchMode() === 'assign' ? 'batch_assign_help' : 'batch_merge_help') | t }}
+        </p>
+        @if (batchError()) {
+          <p class="notice error" role="alert">{{ batchError() | t }}</p>
+        }
+        @if (batchLoading()) {
+          <p role="status">{{ 'loading' | t }}</p>
+        } @else {
+          <label class="field">
+            {{ (batchMode() === 'assign' ? 'assigned_to_2' : 'batch_primary_ticket') | t }}
+            <select [(ngModel)]="batchValue" [disabled]="busy()">
+              <option [ngValue]="null">{{ 'batch_choose' | t }}</option>
+              @if (batchMode() === 'assign') {
+                @for (tech of technicians(); track tech.id) {
+                  <option [ngValue]="tech.id">{{ tech.fullName }}</option>
+                }
+              } @else {
+                @for (row of batchRows(); track row.id) {
+                  @if (row['status'] !== 'CLOSED') {
+                    <option [ngValue]="row.id">{{ reference(row) }} · {{ row['title'] }}</option>
+                  }
                 }
               }
-            }
-          </select>
-        </label>
-      }
-      <div class="heading-actions">
-        <button type="button" class="secondary" [disabled]="busy()" (click)="batchDialog.close()">
+            </select>
+          </label>
+        }
+      </div>
+      <footer class="drawer-footer">
+        <button type="button" class="secondary" [disabled]="busy()" (click)="batchDrawer.close()">
           {{ 'cancel' | t }}
         </button>
         <button
@@ -140,7 +160,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
         >
           {{ (batchMode() === 'assign' ? 'save_changes' : 'batch_merge') | t }}
         </button>
-      </div>
+      </footer>
     </dialog>
     <dialog #confirm class="confirm-dialog" aria-labelledby="confirm-delete-title">
       <h2 id="confirm-delete-title">

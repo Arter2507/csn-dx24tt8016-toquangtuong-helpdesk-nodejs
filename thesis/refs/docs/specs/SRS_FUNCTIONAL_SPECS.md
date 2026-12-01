@@ -1,7 +1,7 @@
 # Đặc tả Yêu cầu & Nghiệp vụ Chức năng (SRS) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu thực tế:** `local/src/backend/src/modules/*`, `local/src/backend/prisma/schema.prisma`, `local/src/frontend/src/app/features/*`.
-> Các hạng mục có trong kế hoạch thiết kế (`local/documents/markdown/`) nhưng chưa triển khai trong mã nguồn được đánh dấu rõ **`[Draft / Planned]`**.
+> **Nguồn đối chiếu thực tế:** `src/backend/src/modules/*`, `src/backend/prisma/schema.prisma`, `src/frontend/src/app/features/*`.
+> Các hạng mục có trong kế hoạch thiết kế (`thesis/refs/markdown/`) nhưng chưa triển khai trong mã nguồn được đánh dấu rõ **`[Draft / Planned]`**.
 
 ---
 
@@ -27,7 +27,7 @@ Hệ thống vận hành theo mô hình **một tổ chức (`organizations`) tr
   * Chống gán `parentId` trỏ tới đơn vị đã xóa hoặc không hoạt động (`UNIT_UNAVAILABLE` - 422).
   * Chống tạo chu trình cây cha–con (`UNIT_CYCLE` - 422).
 * **Xóa mềm:** Chỉ `OWNER` được xóa mềm (`deleted_at = UTC_TIMESTAMP(3), is_active = 0`) khi đơn vị không còn nhân sự (`organization_members.unit_id`) và không còn đơn vị con đang hoạt động (`UNIT_IN_USE` - 409).
-* **`[Draft / Planned]` Phân quyền & hàng đợi theo phòng ban:** Hiện `unit_id` đã lưu và hiển thị trên hồ sơ nhân sự; việc định tuyến ticket và giới hạn quyền xem ticket theo đơn vị/phòng ban thuộc giai đoạn tiếp theo (theo `README.local.md` & `ke-hoach-iam-rbac.md`).
+* **`[Draft / Planned]` Phân quyền & hàng đợi theo phòng ban:** Hiện `unit_id` đã lưu và hiển thị trên hồ sơ nhân sự; việc định tuyến ticket và giới hạn quyền xem ticket theo đơn vị/phòng ban thuộc giai đoạn tiếp theo (theo [README đồ án](../../../../README.md) và [kế hoạch IAM/RBAC](../../markdown/ke-hoach-iam-rbac.md)).
 
 ---
 

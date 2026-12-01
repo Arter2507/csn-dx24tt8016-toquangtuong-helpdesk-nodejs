@@ -9,7 +9,7 @@ import { avatarImage, receiveAvatar, saveAvatar } from '../accounts/profile.rout
 import { manageableMember, manageOrganization, members } from './members.repository.js';
 import { forbidden, isOwner, memberRoles, requirePermission, requireOwner } from './permissions.js';
 import { batchStateSchema } from '../../shared/batch-state.js';
-import { readEmployeeRule, employeeNumberRule, storeEmployeeRule } from './employee-numbering.js';
+import { readEmployeeRule, employeeNumberRule, storeEmployeeRule, previewEmployeeCode } from './employee-numbering.js';
 import { accessRoleRoutes } from './access-roles.routes.js';
 import { unitRoutes } from './units.routes.js';
 
@@ -19,7 +19,7 @@ const employee = z.object({
   fullName: text(150).min(1),
   email,
   phone: text(30),
-  employeeCode: text(40).transform(code => code.toUpperCase()),
+  employeeCode: text(64).transform(code => code.toUpperCase()),
   department: text(100),
   accessRoleId: z.number().int().positive().safe().nullable().optional(),
   unitId: z.number().int().positive().safe().nullable().optional(),
@@ -46,6 +46,14 @@ async function organizationInfo(id, connection = pool) {
 export const organizationRoutes = Router();
 organizationRoutes.use('/roles', accessRoleRoutes);
 organizationRoutes.use('/units', unitRoutes);
+organizationRoutes.get('/employee-numbering/preview', requirePermission('member:create'), validate(z.object({
+  fullName: text(150).default(''),
+  unitId: z.coerce.number().int().positive().safe().optional(),
+}), 'query'), async (req, res) => {
+  const { fullName, unitId = null } = req.validated.query;
+  const code = await previewEmployeeCode(pool, req.account.organizationId, fullName, unitId);
+  res.json({ success: true, data: { code }, meta: null });
+});
 organizationRoutes.get('/employee-numbering', requirePermission('settings:numbering'), async (req, res) => {
   const data = await readEmployeeRule(pool, req.account.organizationId);
   res.json({ success: true, data, meta: null });

@@ -4,7 +4,7 @@
 | --- | --- |
 | Đề tài | Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật |
 | Sản phẩm | Trạm Hỗ Trợ v1.3.0 |
-| Sinh viên | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
+| Sinh viên thực hiện duy nhất | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
 | Giảng viên hướng dẫn | TS. Nguyễn Nhứt Lam |
 | Mốc báo cáo | 01/12/2026 |
 
@@ -12,6 +12,7 @@
 
 - Cơ cấu tổ chức và phân quyền được mở rộng với vai trò truy cập, mã nhân viên có quy tắc đánh số và dấu thời gian cập nhật đơn vị.
 - Tùy chọn mã nhân viên cho phép lưu giá trị rỗng trong cơ sở dữ liệu, phù hợp với hồ sơ cần được bổ sung mã sau này. Migration `20261201100000_employee_code_format` cập nhật cột `employee_code` sang dạng nullable.
+- Hoàn thiện drawer và hiệu chỉnh giao diện các bảng, biểu mẫu nhân sự, tổ chức, nhiệm vụ và tạo phiếu; bổ sung thao tác theo lô, bố cục cột và nội dung hướng dẫn tương ứng.
 - Các mốc gần nhất hoàn thiện Help Center, chat trực tiếp, phân công tự động, Kho hướng dẫn, bổ sung thông tin phiếu, đánh giá sau đóng và dashboard điều phối.
 - README dự án và hướng dẫn Docker được cập nhật theo tên Trạm Hỗ Trợ v1.3.0, đường dẫn Help Center/cổng quản lý và cách sắp xếp tài liệu đồ án trong `thesis/`.
 

@@ -8,10 +8,10 @@ Chạy các lệnh từ thư mục gốc nhánh `local`.
 
 | Lệnh | Kết quả |
 | --- | --- |
-| `pnpm dev` | Khởi động Angular, Express và MySQL. Tạo cấu hình cục bộ ở lần chạy đầu. |
+| `pnpm dev` | Tạo lại container, chạy migration MySQL trước khi phục vụ API và theo dõi mã nguồn. Tạo cấu hình cục bộ ở lần chạy đầu. |
 | `pnpm build` | Build chung hai image, gồm Angular build và kiểm tra cú pháp backend. |
 | `pnpm check` | Kiểm tra kiểu và định dạng frontend, lint backend trong container. |
-| `pnpm stop` | Dừng và gỡ container của Trạm Hỗ Trợ, giữ các volume. Đóng Docker Desktop cục bộ khi không có container khác đang chạy. |
+| `pnpm stop` | Dừng dịch vụ và gỡ container cùng image build cục bộ của dự án. Các volume dữ liệu được giữ. Đóng Docker Desktop cục bộ khi không có container khác đang chạy. |
 
 Máy cần Docker Engine với **Docker Compose 2.23 trở lên** và Node/pnpm để gọi lệnh. Trên Docker Desktop, các lệnh khởi động và build có thể mở Desktop tự động khi đang chọn context Desktop. Với Docker Engine, khởi động engine theo cách của hệ điều hành.
 
@@ -28,7 +28,7 @@ Network: http://127.0.0.1:4200/
 
 ### Cập nhật khi lưu file
 
-Giữ terminal `pnpm dev` và tab ở địa chỉ web local mở. Compose đồng bộ file vào container. Angular kiểm tra thay đổi mỗi giây, cập nhật CSS và template ngay khi có thể, hoặc tự tải lại trang sau khi biên dịch. [Angular CLI](https://angular.dev/cli/serve) · [Docker Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
+Giữ terminal `pnpm dev` và tab ở địa chỉ web local mở. Khi sửa tệp trong `src/backend/prisma`, `src/backend/scripts` hoặc `src/backend/sql`, Compose đồng bộ và khởi động lại API để chạy các migration mới và tác vụ nạp dữ liệu theo cấu hình. Viết migration mới cho mọi thay đổi schema hoặc dữ liệu đã triển khai. Compose đồng bộ file vào container. Angular kiểm tra thay đổi mỗi giây, cập nhật CSS và template ngay khi có thể, hoặc tự tải lại trang sau khi biên dịch. [Angular CLI](https://angular.dev/cli/serve) · [Docker Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
 
 | Thay đổi | Xử lý trong phiên dev đang mở |
 | --- | --- |

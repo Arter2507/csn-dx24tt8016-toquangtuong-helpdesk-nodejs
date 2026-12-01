@@ -1,6 +1,6 @@
 # Tổng quan & Bản đồ Dự án — Trạm Hỗ Trợ (Helpdesk System)
 
-> **Phiên bản:** `1.3.0` · **Phạm vi tài liệu:** Mã nguồn và cấu hình hiện hành trong thư mục `local/` (nhánh `local`, repository `csn-dx24tt8016-toquangtuong-helpdesk-nodejs-local`).
+> **Phiên bản:** `1.3.0` · **Phạm vi tài liệu:** Mã nguồn và cấu hình hiện hành trong repository đồ án `csn-dx24tt8016-toquangtuong-helpdesk-nodejs`.
 
 ---
 

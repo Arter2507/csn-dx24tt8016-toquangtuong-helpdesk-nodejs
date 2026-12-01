@@ -972,8 +972,8 @@
     "en": "Handle assigned tickets, view basic requester details and follow your own tickets."
   },
   "member_role_user_scope": {
-    "vi": "Gửi yêu cầu, theo dõi tiến độ và trao đổi trên phiếu mình đã tạo.",
-    "en": "Submit requests, track their progress and reply on your own tickets."
+    "vi": "Quyền hạn gồm tạo, theo dõi và phản hồi trên các phiếu cá nhân.",
+    "en": "Create, track, and reply to personal requests."
   },
   "member_status_active": {
     "vi": "Đang hoạt động",
@@ -1032,8 +1032,8 @@
     "en": "No matching members."
   },
   "add_member": {
-    "vi": "Thêm nhân sự",
-    "en": "Add member"
+    "vi": "Tạo hồ sơ nhân viên",
+    "en": "Create employee profile"
   },
   "edit_member": {
     "vi": "Sửa hồ sơ nhân sự",
@@ -1080,8 +1080,8 @@
     "en": "Select and copy the link in the field above."
   },
   "verify_employee_identity": {
-    "vi": "Xác nhận email đúng là tài khoản của nhân sự trước khi thêm. Tài khoản đã đăng ký sẽ được cấp quyền ngay.",
-    "en": "Confirm that the email belongs to the employee before adding them. An existing account will receive access immediately."
+    "vi": "Hệ thống tự liên kết hồ sơ và cấp quyền truy cập nếu email đã đăng ký và tài khoản đủ điều kiện.",
+    "en": "An existing eligible account is linked and granted access automatically."
   },
   "register": {
     "vi": "Đăng ký tài khoản",
@@ -3832,8 +3832,8 @@
     "en": "Priority service"
   },
   "support_tier_help": {
-    "vi": "Gán theo chức vụ hoặc vai trò công việc cần hỗ trợ sớm. Yêu cầu mới của nhóm ưu tiên phục vụ được xếp mức Cao trở lên.",
-    "en": "Use this tier for jobs that require faster support. New requests from the priority service group are set to High or above."
+    "vi": "Dùng mức ưu tiên Cao cho vị trí quản lý hoặc vị trí cần hỗ trợ sớm.",
+    "en": "Use high priority for management or positions that require faster support."
   },
   "directory_departments_description": {
     "vi": "Quản lý cơ cấu, nhân sự theo đơn vị và phạm vi xử lý.",
@@ -3844,8 +3844,8 @@
     "en": "Employee numbering"
   },
   "employee_numbering_help": {
-    "vi": "Cấu hình mã nhân viên được cấp tự động khi lưu hồ sơ mới. Mã đã cấp được giữ nguyên.",
-    "en": "Set the format for codes assigned to new employee profiles. Existing codes are kept."
+    "vi": "Chọn định dạng mã tự động khi tạo hồ sơ mới. Mã đã cấp được giữ nguyên.",
+    "en": "Choose the automatic code format for new employee profiles. Existing codes are kept."
   },
   "employee_numbering_saved": {
     "vi": "Đã lưu quy tắc mã nhân viên.",
@@ -3932,12 +3932,12 @@
     "en": "Users see their own requests. Technicians see assigned tickets. Dispatchers can see the organization queue when granted access. Choose the allowed operations below."
   },
   "access_role_assignment": {
-    "vi": "Vai trò tùy chỉnh",
-    "en": "Custom role"
+    "vi": "Phân quyền chi tiết",
+    "en": "Custom permissions"
   },
   "access_role_system_option": {
-    "vi": "Dùng vai trò có sẵn",
-    "en": "Use a built-in role"
+    "vi": "Áp dụng theo vai trò hệ thống",
+    "en": "Use system role permissions"
   },
   "access_role_members": {
     "vi": "{count} nhân sự",
@@ -4090,5 +4090,125 @@
   "save_specialties": {
     "vi": "Lưu chuyên môn",
     "en": "Save specialties"
+  },
+  "numbering_settings": {
+    "vi": "Quy tắc đánh số",
+    "en": "Numbering rules"
+  },
+  "employee_prefix_type": {
+    "vi": "Cách đặt tiền tố",
+    "en": "Prefix source"
+  },
+  "employee_prefix_fixed": {
+    "vi": "Tiền tố cố định",
+    "en": "Fixed prefix"
+  },
+  "employee_prefix_initials": {
+    "vi": "Chữ cái đầu họ tên",
+    "en": "Name initials"
+  },
+  "employee_number_type": {
+    "vi": "Cách cấp số",
+    "en": "Number assignment"
+  },
+  "employee_number_sequential": {
+    "vi": "Số thứ tự",
+    "en": "Sequential"
+  },
+  "employee_number_random": {
+    "vi": "Số ngẫu nhiên",
+    "en": "Random"
+  },
+  "employee_department_suffix": {
+    "vi": "Thêm mã phòng ban làm hậu tố",
+    "en": "Append the department code"
+  },
+  "employee_department_suffix_help": {
+    "vi": "Ví dụ Nguyễn Văn A thuộc phòng IT có mã NVA-0005-IT.",
+    "en": "For example, Nguyen Van A in the IT department may receive NVA-0005-IT."
+  },
+  "employee_preview_hint": {
+    "vi": "Mã dự kiến có thể đổi nếu hồ sơ khác được lưu trước.",
+    "en": "The preview can change if another profile is saved first."
+  },
+  "member_work_email": {
+    "vi": "Email công việc",
+    "en": "Work email"
+  },
+  "member_choose_department": {
+    "vi": "— Chọn phòng ban —",
+    "en": "— Select a department —"
+  },
+  "member_sla_policy": {
+    "vi": "Chính sách SLA",
+    "en": "SLA policy"
+  },
+  "member_sla_high": {
+    "vi": "Ưu tiên cao",
+    "en": "High priority"
+  },
+  "member_system_role": {
+    "vi": "Vai trò hệ thống",
+    "en": "System role"
+  },
+  "member_advanced_access": {
+    "vi": "Thiết lập phân quyền chi tiết",
+    "en": "Set custom permissions"
+  },
+  "member_create_action": {
+    "vi": "Tạo hồ sơ",
+    "en": "Create profile"
+  },
+  "directory_member_count": {
+    "vi": "{count} hồ sơ",
+    "en": "{count} profiles"
+  },
+  "directory_category_count": {
+    "vi": "{count} loại phiếu",
+    "en": "{count} ticket types"
+  },
+  "directory_department_count": {
+    "vi": "{count} phòng ban",
+    "en": "{count} departments"
+  },
+  "directory_role_count": {
+    "vi": "{count} vai trò",
+    "en": "{count} roles"
+  },
+  "row_open_details": {
+    "vi": "Mở chi tiết {name}",
+    "en": "Open details for {name}"
+  },
+  "drawer_copy_link": {
+    "vi": "Sao chép liên kết",
+    "en": "Copy link"
+  },
+  "drawer_copied": {
+    "vi": "Đã sao chép liên kết.",
+    "en": "Link copied."
+  },
+  "drawer_copy_error": {
+    "vi": "Không thể sao chép liên kết.",
+    "en": "Could not copy the link."
+  },
+  "drawer_issue_description": {
+    "vi": "Mô tả vấn đề",
+    "en": "Issue description"
+  },
+  "drawer_activity": {
+    "vi": "Lịch sử hoạt động",
+    "en": "Activity history"
+  },
+  "drawer_system_actor": {
+    "vi": "Hệ thống",
+    "en": "System"
+  },
+  "drawer_changed_status": {
+    "vi": "Đổi trạng thái sang {status}",
+    "en": "Changed status to {status}"
+  },
+  "employee_numbering_example": {
+    "vi": "Ví dụ định dạng",
+    "en": "Format example"
   }
 }
