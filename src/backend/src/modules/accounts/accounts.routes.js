@@ -1,19 +1,22 @@
 import { AppError } from '../../shared/errors.js';
 import { pool } from '../../database/pool.js';
-import { isTechnician } from '../organizations/permissions.js';
+import { isDispatcher } from '../organizations/permissions.js';
+import { ticketParticipantScope } from '../tickets/unit-scope.js';
 import { manageableMember, manageOrganization, members } from '../organizations/members.repository.js';
 
 export async function accountsDirectory(req, res) {
   const { id, organizationId } = req.account;
+  const scope = isDispatcher(req.account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(req.account, 't');
   const [rows] = await pool.execute(
     `SELECT u.id, u.full_name AS fullName, u.is_active AS isActive, m.role, COALESCE(unit.name, m.department) AS department, m.position
      FROM users u JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organization_units unit ON unit.organization_id = m.organization_id AND unit.id = m.unit_id
      WHERE m.organization_id = ? AND (u.id = ? OR EXISTS (
        SELECT 1 FROM tickets t WHERE t.archived_at IS NULL AND (u.id = t.requester_id OR u.id = t.assignee_id)
-         AND (t.requester_id = ? OR (? = 1 AND t.assignee_id = ?))
+         AND t.requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
+         AND ${scope.sql}
      )) ORDER BY u.id`,
-    [organizationId, id, id, isTechnician(req.account), id],
+    [organizationId, id, organizationId, ...scope.args],
   );
   res.json({ success: true, data: rows.map(row => ({ ...row, id: Number(row.id), isActive: Boolean(row.isActive) })), meta: null });
 }

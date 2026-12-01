@@ -2,13 +2,17 @@ import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
 import { estimatePriority } from './priority.js';
 import { prepareAttachments } from './attachments.js';
-import { assertContentEditable, authorizeUpdate, isAdmin, isTechnician } from './ticket-access.js';
-import { discardNotifications, notify, publishNotifications, publishTickets } from '../notifications/inbox.js';
+import { authorizeUpdate, canMonitorTickets, isTechnician } from './ticket-access.js';
+import { discardNotifications, notify, publishNotifications, publishTickets, technicianOnline } from '../notifications/inbox.js';
 import { queueStatusMail } from '../notifications/outgoing-mail.js';
 import { allocateMysqlCode } from './numbering.js';
 import { canUpdateStatus } from './ticket-status.js';
 import { chatExpiresAt } from './chat-session.js';
-import { ticketDeadlines } from '../sla/policy.js';
+import { ticketSla, slaColumns, pauseResolution, resumeResolution } from '../sla/clock.js';
+import { coverageTimestamp, ticketDeadlines } from '../sla/policy.js';
+import { validateResolution } from './resolution.js';
+import { assignmentDueAt, awaitingAssignment } from './assignment-policy.js';
+import { ticketParticipantScope, unitAllows, unitCanProcess } from './unit-scope.js';
 
 function toIso(value) {
   if (!value) return null;
@@ -21,15 +25,36 @@ function mapAttachment(row) {
     name: row.originalName,
     type: row.mimeType,
     size: Number(row.sizeBytes),
+    ...(row.commentId ? { commentId: Number(row.commentId) } : {}),
   };
 }
 
+const readJson = value => typeof value === 'string' ? JSON.parse(value) : value;
+
 function mapStatusEvent(row) {
-  const value = typeof row.newValue === 'string' ? JSON.parse(row.newValue) : row.newValue;
-  return { status: value?.status ?? 'NEW', at: toIso(row.createdAt), note: row.note };
+  const value = readJson(row.newValue);
+  return {
+    id: Number(row.id), status: value?.status ?? 'NEW', at: toIso(row.createdAt), note: row.note,
+    ...(typeof value?.firstContact === 'boolean' ? { firstContact: value.firstContact } : {}),
+    ...(Number.isInteger(value?.rating) ? { rating: value.rating } : {}),
+    ...(value?.resolutionCode ? { resolutionCode: value.resolutionCode, causeCode: value.causeCode, cause: value.cause } : {}),
+  };
 }
 
-function mapTicket(row, attachments, history) {
+function mapAssignmentEvent(row) {
+  const to = readJson(row.newValue);
+  const from = readJson(row.oldValue);
+  const person = (entry, name, position) => entry?.assignee ?? (entry?.assigneeId
+    ? { name, position, id: Number(entry.assigneeId) }
+    : null);
+  return {
+    id: Number(row.id), at: toIso(row.createdAt), automatic: to?.source === 'AUTO',
+    from: person(from, row.fromName, row.fromPosition), to: person(to, row.toName, row.toPosition),
+  };
+}
+
+function mapTicket(row, attachments, history, assignments) {
+  const resolutions = history.filter(event => event.status === 'RESOLVED');
   return {
     id: Number(row.id),
     code: row.code,
@@ -37,7 +62,11 @@ function mapTicket(row, attachments, history) {
     description: row.description,
     categoryId: Number(row.categoryId),
     requesterId: Number(row.requesterId),
+    requesterName: row.requesterName,
+    requesterDepartment: row.requesterDepartment ?? null,
     assigneeId: row.assigneeId == null ? null : Number(row.assigneeId),
+    assigneeName: row.assigneeName ?? null,
+    assigneePosition: row.assigneePosition ?? null,
     priority: row.priority,
     status: row.status,
     version: Number(row.version),
@@ -46,11 +75,17 @@ function mapTicket(row, attachments, history) {
     responseDueAt: toIso(row.responseDueAt),
     resolutionDueAt: toIso(row.resolutionDueAt),
     firstResponseAt: toIso(row.firstResponseAt),
+    sla: ticketSla(row),
+    feedbackSubmitted: row.feedbackAnswer != null,
+    firstContactResolved: row.resolvedAt ? (resolutions.length > 1 ? false : resolutions[0]?.firstContact ?? null) : null,
+    feedbackHelpful: row.feedbackAnswer == null ? null : row.feedbackAnswer === 'true',
+    autoAssignAt: row.status === 'NEW' && row.assigneeId == null ? toIso(row.autoAssignAt) : null,
     resolvedAt: toIso(row.resolvedAt),
     chatExpiresAt: toIso(chatExpiresAt(row)),
     archivedAt: row.archivedAt ? toIso(row.archivedAt) : null,
     attachments,
     history,
+    assignments,
   };
 }
 
@@ -58,15 +93,27 @@ async function mapTickets(rows) {
   if (!rows.length) return [];
   const ids = rows.map(row => row.id);
   const placeholders = ids.map(() => '?').join(',');
-  const [[attachments], [history]] = await Promise.all([
+  const [[attachments], [assignments], [history]] = await Promise.all([
     pool.execute(
       `SELECT ticket_id AS ticketId, storage_key AS storageKey, original_name AS originalName,
-              mime_type AS mimeType, size_bytes AS sizeBytes
+              mime_type AS mimeType, size_bytes AS sizeBytes, comment_id AS commentId
        FROM ticket_attachments WHERE ticket_id IN (${placeholders}) AND archived_at IS NULL ORDER BY id`,
       ids,
     ),
     pool.execute(
-      `SELECT ticket_id AS ticketId, new_value AS newValue, note, created_at AS createdAt
+      `SELECT e.id, e.ticket_id AS ticketId, e.old_value AS oldValue, e.new_value AS newValue, e.created_at AS createdAt,
+              former.full_name AS fromName, fm.position AS fromPosition,
+              assignedUser.full_name AS toName, tm.position AS toPosition
+       FROM ticket_events e
+       LEFT JOIN users former ON former.id = JSON_VALUE(e.old_value, '$.assigneeId' RETURNING UNSIGNED)
+       LEFT JOIN organization_members fm ON fm.user_id = former.id
+       LEFT JOIN users assignedUser ON assignedUser.id = JSON_VALUE(e.new_value, '$.assigneeId' RETURNING UNSIGNED)
+       LEFT JOIN organization_members tm ON tm.user_id = assignedUser.id
+       WHERE e.ticket_id IN (${placeholders}) AND e.event_type = 'ASSIGNEE_CHANGED'
+       ORDER BY e.created_at, e.id`, ids,
+    ),
+    pool.execute(
+      `SELECT id, ticket_id AS ticketId, new_value AS newValue, note, created_at AS createdAt
        FROM ticket_events WHERE ticket_id IN (${placeholders}) AND event_type IN ('CREATED', 'STATUS_CHANGED')
        ORDER BY created_at, id`,
       ids,
@@ -74,19 +121,28 @@ async function mapTickets(rows) {
   ]);
   const filesByTicket = Map.groupBy(attachments, row => Number(row.ticketId));
   const historyByTicket = Map.groupBy(history, row => Number(row.ticketId));
+  const assignmentsByTicket = Map.groupBy(assignments, row => Number(row.ticketId));
   return rows.map(row => mapTicket(
     row,
     (filesByTicket.get(Number(row.id)) ?? []).map(mapAttachment),
     (historyByTicket.get(Number(row.id)) ?? []).map(mapStatusEvent),
+    (assignmentsByTicket.get(Number(row.id)) ?? []).map(mapAssignmentEvent),
   ));
 }
 
 const selectBase = `
   SELECT
     id, display_code AS code, title, description, category_id AS categoryId, requester_id AS requesterId,
-    assignee_id AS assigneeId, priority, status, version,
+    assignee_id AS assigneeId, priority, status, version, ${assignmentDueAt} AS autoAssignAt,
+    (SELECT JSON_UNQUOTE(JSON_EXTRACT(e.new_value, '$.helpful'))
+      FROM ticket_events e WHERE e.ticket_id = tickets.id AND e.event_type = 'FEEDBACK_GIVEN' ORDER BY e.id DESC LIMIT 1) AS feedbackAnswer,
+    (SELECT u.full_name FROM users u WHERE u.id = tickets.assignee_id) AS assigneeName,
+    (SELECT u.full_name FROM users u WHERE u.id = tickets.requester_id) AS requesterName,
+    (SELECT unit.name FROM organization_members m JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
+      WHERE m.user_id = tickets.requester_id) AS requesterDepartment,
+    (SELECT m.position FROM organization_members m WHERE m.user_id = tickets.assignee_id) AS assigneePosition,
     created_at AS createdAt, updated_at AS updatedAt, archived_at AS archivedAt, resolved_at AS resolvedAt, closed_at AS closedAt,
-    response_due_at AS responseDueAt, resolution_due_at AS resolutionDueAt, first_response_at AS firstResponseAt
+    ${slaColumns}
   FROM tickets
 `;
 
@@ -98,37 +154,66 @@ const categoryBranch = predicate => `category_id IN (
   SELECT id FROM branch
 )`;
 
-async function assertActiveCategory(categoryId) {
-  const [rows] = await pool.execute(
+const vietnamCreatedAt = "CONVERT_TZ(tickets.created_at, '+00:00', '+07:00')";
+
+async function assertActiveCategory(categoryId, db = pool) {
+  const [rows] = await db.execute(
     'SELECT id FROM categories WHERE id = ? AND is_active = 1',
     [categoryId],
   );
   if (!rows[0]) throw new AppError(422, 'INVALID_CATEGORY', 'Danh mục không hoạt động');
 }
 
-async function assertActiveRequester(requesterId) {
-  const [rows] = await pool.execute(
-    'SELECT u.id FROM users u JOIN organization_members m ON m.user_id = u.id WHERE u.id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL',
+async function assertActiveRequester(requesterId, db = pool) {
+  const [rows] = await db.execute(
+    'SELECT u.id, m.customer_tier AS tier FROM users u JOIN organization_members m ON m.user_id = u.id WHERE u.id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL',
     [requesterId],
   );
   if (!rows[0]) throw new AppError(422, 'INVALID_REQUESTER', 'Người gửi không hoạt động');
+  return rows[0];
 }
 
 const activeTechnicians = `WITH RECURSIVE specialties (id, parent_id) AS (
   SELECT id, parent_id FROM categories WHERE id = ?
   UNION ALL SELECT c.id, c.parent_id FROM categories c JOIN specialties s ON c.id = s.parent_id
 )
-SELECT u.id, u.full_name AS fullName
+SELECT u.id, u.full_name AS fullName, m.position,
+       (SELECT COUNT(*) FROM tickets t WHERE t.assignee_id = u.id AND t.archived_at IS NULL AND t.status NOT IN ('RESOLVED','CLOSED')) AS workload
      FROM users u
      JOIN organization_members m ON m.user_id = u.id
+     LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
      WHERE u.is_active = 1 AND u.password_hash IS NOT NULL AND m.role = 'TECHNICIAN'
-       AND EXISTS (SELECT 1 FROM technician_categories tc JOIN specialties s ON s.id = tc.category_id WHERE tc.user_id = u.id)`;
+       AND m.organization_id = ?
+       AND ${unitAllows('?')}
+       AND (unit.scope_categories IS NOT NULL OR EXISTS (SELECT 1 FROM technician_categories tc JOIN specialties s ON s.id = tc.category_id WHERE tc.user_id = u.id))`;
 
-async function assertActiveTechnician(assigneeId, categoryId, connection = pool) {
+const unassignedAndDue = awaitingAssignment + ' AND ' + assignmentDueAt + ' <= UTC_TIMESTAMP(3)';
+
+async function assertActiveTechnician(assigneeId, categoryId, organizationId, connection = pool) {
   const [rows] = await connection.execute(
-    activeTechnicians + ' AND u.id = ?', [categoryId, assigneeId],
+    activeTechnicians + ' AND u.id = ?', [categoryId, organizationId, categoryId, assigneeId],
   );
   if (!rows[0]) throw new AppError(422, 'INVALID_ASSIGNEE', 'Chọn kỹ thuật viên đang hoạt động');
+}
+
+async function recordAssignment(conn, ticket, assigneeId, actorId = null) {
+  const [people] = await conn.execute(
+    `SELECT u.id, u.full_name AS name, m.position FROM users u LEFT JOIN organization_members m ON m.user_id = u.id
+     WHERE u.id IN (?, ?)`, [ticket.assigneeId, assigneeId],
+  );
+  const snapshot = value => {
+    const id = value == null ? null : Number(value);
+    const person = people.find(person => Number(person.id) === id);
+    return { assigneeId: id, assignee: person ? { ...person, id } : null };
+  };
+  await insertEvent(conn, ticket.id, actorId, 'ASSIGNEE_CHANGED', snapshot(ticket.assigneeId),
+    { ...snapshot(assigneeId), source: actorId === null ? 'AUTO' : 'DISPATCHER' });
+  const recipients = new Set([ticket.requesterId, assigneeId]);
+  for (const userId of recipients) {
+    if (userId && Number(userId) !== actorId) {
+      await notify(conn, { userId, ticketId: ticket.id, type: 'ASSIGNEE_CHANGED', title: ticket.title, status: ticket.status });
+    }
+  }
 }
 
 export async function insertEvent(conn, ticketId, actorId, eventType, oldValue, newValue, note = null) {
@@ -147,34 +232,97 @@ export async function insertEvent(conn, ticketId, actorId, eventType, oldValue, 
   );
 }
 
-async function saveAttachmentRows(conn, ticketId, uploaderId, attachments, removed = []) {
-  for (const id of removed) {
-    await conn.execute('UPDATE ticket_attachments SET archived_at = UTC_TIMESTAMP(3) WHERE ticket_id = ? AND storage_key = ?', [ticketId, id]);
-  }
+export async function saveAttachmentRows(conn, ticketId, uploaderId, attachments, commentId = null) {
   for (const file of attachments) {
     await conn.execute(
       `INSERT INTO ticket_attachments
-        (ticket_id, uploader_id, original_name, storage_key, mime_type, size_bytes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
-      [ticketId, uploaderId, file.name, file.id, file.type, file.size],
+        (ticket_id, uploader_id, original_name, storage_key, mime_type, size_bytes, comment_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
+      [ticketId, uploaderId, file.name, file.id, file.type, file.size, commentId],
     );
   }
 }
 
 export const ticketsMysql = {
-  async technicians(categoryId) {
-    const [rows] = await pool.execute(activeTechnicians + ` ORDER BY
+  async overdueAssignments(afterId, limit) {
+    const [rows] = await pool.execute(
+      `SELECT id FROM tickets WHERE id > ? AND ${unassignedAndDue} ORDER BY id LIMIT ?`, [afterId, limit],
+    );
+    return rows;
+  },
+
+  async assignAutomatically(id) {
+    const [[scope]] = await pool.execute(`SELECT m.organization_id AS organizationId
+      FROM tickets t JOIN organization_members m ON m.user_id = t.requester_id WHERE t.id = ?`, [id]);
+    if (!scope) return false;
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [scope.organizationId]);
+      const [[ticket]] = await conn.execute(
+        `SELECT id, requester_id AS requesterId, category_id AS categoryId, assignee_id AS assigneeId, title, status
+         FROM tickets WHERE id = ? AND ${unassignedAndDue}
+         AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?) FOR UPDATE`,
+        [id, scope.organizationId],
+      );
+      if (!ticket) { await conn.commit(); return false; }
+      const [candidates] = await conn.execute(activeTechnicians + `
+        AND u.id <> ? AND JSON_CONTAINS(unit.scope_categories, JSON_ARRAY(?))
+        ORDER BY workload,
+        EXISTS (SELECT 1 FROM technician_categories exact_match WHERE exact_match.user_id = u.id AND exact_match.category_id = ?) DESC,
+        u.id`, [ticket.categoryId, scope.organizationId, ticket.categoryId, ticket.requesterId, ticket.categoryId, ticket.categoryId]);
+      const assignee = candidates.find(person => technicianOnline(person.id));
+      if (!assignee) { await conn.commit(); return false; }
+      await conn.execute('UPDATE tickets SET assignee_id = ?, version = version + 1, updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
+        [assignee.id, id]);
+      await recordAssignment(conn, ticket, Number(assignee.id));
+      await conn.commit();
+      publishNotifications(conn);
+      publishTickets(scope.organizationId);
+      return true;
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      discardNotifications(conn);
+      conn.release();
+    }
+  },
+
+  async folders(account) {
+    const scope = canMonitorTickets(account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(account);
+    const [rows] = await pool.execute(
+      `SELECT c.id AS categoryId, c.name AS categoryName, u.id AS unitId, u.name AS unitName,
+              DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') AS period, COUNT(*) AS total
+       FROM tickets
+       JOIN categories c ON c.id = tickets.category_id
+       JOIN organization_members m ON m.user_id = tickets.requester_id AND m.organization_id = ?
+       LEFT JOIN organization_units u ON u.organization_id = m.organization_id AND u.id = m.unit_id
+       WHERE tickets.archived_at IS NULL AND ${scope.sql}
+       GROUP BY c.id, c.name, u.id, u.name, period
+       ORDER BY period DESC, c.name, u.name`, [account.organizationId, ...scope.args],
+    );
+    return rows.map(row => ({
+      ...row, categoryId: Number(row.categoryId), unitId: Number(row.unitId), total: Number(row.total),
+    }));
+  },
+  async technicians(categoryId, organizationId, db = pool) {
+    const [rows] = await db.execute(activeTechnicians + ` ORDER BY
       EXISTS (SELECT 1 FROM technician_categories exact_match WHERE exact_match.user_id = u.id AND exact_match.category_id = ?) DESC,
-      (SELECT COUNT(*) FROM tickets t WHERE t.assignee_id = u.id AND t.archived_at IS NULL AND t.status NOT IN ('RESOLVED','CLOSED')),
-      u.full_name, u.id`, [categoryId, categoryId]);
-    return rows.map(row => ({ ...row, id: Number(row.id) }));
+      workload, u.full_name, u.id`, [categoryId, organizationId, categoryId, categoryId]);
+    return rows.map(row => ({ ...row, id: Number(row.id), workload: Number(row.workload), online: technicianOnline(row.id) }));
   },
   async list(q, account) {
     const conditions = ['archived_at IS NULL'];
     const values = [];
-    if (account && !isAdmin(account)) {
-      conditions.push('(requester_id = ? OR (? = 1 AND assignee_id = ?))');
-      values.push(account.id, isTechnician(account), account.id);
+    if (account) {
+      conditions.push('requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)');
+      values.push(account.organizationId);
+    }
+    if (account && !canMonitorTickets(account)) {
+      const scope = ticketParticipantScope(account);
+      conditions.push(scope.sql);
+      values.push(...scope.args);
     }
 
     if (q.search) {
@@ -202,6 +350,23 @@ export const ticketsMysql = {
     if (q.categoryId) {
       conditions.push(categoryBranch('id = ?'));
       values.push(q.categoryId);
+    }
+    if (q.catalogCategoryId || q.createdYear || q.createdMonth || q.unitId !== undefined) {
+      if (!canMonitorTickets(account) && !isTechnician(account)) throw new AppError(403, 'FORBIDDEN');
+      conditions.push(`requester_id IN (SELECT user_id FROM organization_members
+        WHERE organization_id = ? ${q.unitId === 0 ? 'AND unit_id IS NULL' : q.unitId ? 'AND unit_id = ?' : ''})`);
+      values.push(account.organizationId);
+      if (q.unitId) values.push(q.unitId);
+      if (q.catalogCategoryId) {
+        conditions.push('category_id = ?');
+        values.push(q.catalogCategoryId);
+      }
+      if (q.createdMonth || q.createdYear) {
+        conditions.push(q.createdMonth
+          ? `DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') = ?`
+          : `DATE_FORMAT(${vietnamCreatedAt}, '%Y') = ?`);
+        values.push(q.createdMonth ?? q.createdYear);
+      }
     }
     if (q.requesterId) {
       conditions.push('requester_id = ?');
@@ -241,20 +406,20 @@ export const ticketsMysql = {
   },
 
   async find(id, account) {
+    const scope = !account || canMonitorTickets(account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(account);
     const [rows] = await pool.execute(`${selectBase} WHERE id = ? AND (archived_at IS NULL OR EXISTS (
-      SELECT 1 FROM ticket_events e WHERE e.ticket_id = tickets.id AND e.event_type = 'MERGED_INTO'))`, [id]);
+      SELECT 1 FROM ticket_events e WHERE e.ticket_id = tickets.id AND e.event_type = 'MERGED_INTO'))
+      ${account ? 'AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)' : ''}
+      AND ${scope.sql}`,
+    account ? [id, account.organizationId, ...scope.args] : [id]);
     const row = rows[0];
     if (!row) return null;
-    const canSeeMerge = !account || isAdmin(account) || Number(row.requesterId) === account.id;
-    if (!canSeeMerge) {
-      if (row.archivedAt || !isTechnician(account)) return null;
-      if (Number(row.assigneeId) !== account.id) {
-        if (row.status !== 'NEW' || row.assigneeId != null) return null;
-        const [[eligible]] = await pool.execute(activeTechnicians + ' AND u.id = ?', [row.categoryId, account.id]);
-        if (!eligible) return null;
-      }
-    }
+    const canSeeMerge = !account || canMonitorTickets(account) || Number(row.requesterId) === account.id;
+    if (!canSeeMerge && row.archivedAt) return null;
     const [ticket] = await mapTickets(rows);
+    const [[transcript]] = await pool.execute('SELECT 1 FROM live_support_sessions WHERE ticket_id = ? LIMIT 1', [id]);
+    ticket.hasLiveTranscript = Boolean(transcript);
+    ticket.canProcess = !!account && ticket.assigneeId === account.id && await unitCanProcess(account, ticket.categoryId);
     if (!canSeeMerge) return ticket;
     const [links] = await pool.execute(
       "SELECT event_type AS type, new_value AS link FROM ticket_events WHERE ticket_id = ? AND event_type IN ('MERGED_INTO', 'MERGED_TICKET') ORDER BY id",
@@ -268,57 +433,60 @@ export const ticketsMysql = {
     return ticket;
   },
 
-  async create(input, files = []) {
+  async createInTransaction(conn, input, files = []) {
     const { mailFingerprint } = input;
-    await assertActiveCategory(input.categoryId);
-    await assertActiveRequester(input.requesterId);
+    await assertActiveCategory(input.categoryId, conn);
+    const requester = await assertActiveRequester(input.requesterId, conn);
     const attachments = await prepareAttachments([], files);
+    if (mailFingerprint) {
+      await conn.execute('INSERT INTO inbound_ticket_mail (fingerprint, created_at) VALUES (?, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE fingerprint = fingerprint', [mailFingerprint]);
+      const [[delivered]] = await conn.execute('SELECT ticket_id AS ticketId FROM inbound_ticket_mail WHERE fingerprint = ? FOR UPDATE', [mailFingerprint]);
+      if (delivered.ticketId != null) return Number(delivered.ticketId);
+    }
+    const code = await allocateMysqlCode(conn, input.categoryId);
+    const createdAt = new Date();
+    const detected = estimatePriority(input);
+    const priority = requester.tier === 'PRIORITY' && ['LOW', 'MEDIUM'].includes(detected) ? 'HIGH' : detected;
+    const sla = await ticketDeadlines(conn, input.requesterId, priority, createdAt);
+    const [result] = await conn.execute(
+      `INSERT INTO tickets
+        (display_code, requester_id, assignee_id, category_id, title, description, priority, status, version,
+         resolved_at, closed_at, archived_at, response_due_at, resolution_due_at, response_risk_at, resolution_risk_at, sla_plan, created_at, updated_at)
+       VALUES (?, ?, NULL, ?, ?, ?, ?, 'NEW', 1, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+      [code, input.requesterId, input.categoryId, input.title, input.description, priority,
+        sla?.responseDueAt ?? null, sla?.resolutionDueAt ?? null, sla?.responseRiskAt ?? null,
+        sla?.resolutionRiskAt ?? null, sla ? JSON.stringify(sla.plan) : null, createdAt, createdAt],
+    );
+    const ticketId = Number(result.insertId);
+    if (mailFingerprint) await conn.execute('UPDATE inbound_ticket_mail SET ticket_id = ? WHERE fingerprint = ?', [ticketId, mailFingerprint]);
+    await insertEvent(conn, ticketId, input.requesterId, 'CREATED', null, { status: 'NEW' });
+    await saveAttachmentRows(conn, ticketId, input.requesterId, attachments);
+    const [recipients] = await conn.execute(
+      `SELECT u.id FROM users u JOIN organization_members m ON m.user_id = u.id
+       JOIN organization_members sender ON sender.organization_id = m.organization_id
+       WHERE sender.user_id = ? AND u.id <> sender.user_id
+         AND (m.role = 'DISPATCHER' OR (? = 'URGENT' AND m.role IN ('OWNER', 'ADMIN')))
+         AND u.is_active = 1 AND u.password_hash IS NOT NULL`, [input.requesterId, priority],
+    );
+    for (const { id: userId } of recipients) {
+      await notify(conn, { userId, ticketId, type: 'TICKET_CREATED', title: input.title, status: 'NEW' });
+    }
+    return ticketId;
+  },
 
+  async create(input, files = [], account) {
     const conn = await pool.getConnection();
+    let ticketId;
     try {
       await conn.beginTransaction();
-      if (mailFingerprint) {
-        await conn.execute('INSERT INTO inbound_ticket_mail (fingerprint, created_at) VALUES (?, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE fingerprint = fingerprint', [mailFingerprint]);
-        const [[delivered]] = await conn.execute('SELECT ticket_id AS ticketId FROM inbound_ticket_mail WHERE fingerprint = ? FOR UPDATE', [mailFingerprint]);
-        if (delivered.ticketId != null) {
-          await conn.commit();
-          return this.find(delivered.ticketId);
-        }
-      }
-      const code = await allocateMysqlCode(conn, input.categoryId);
-      const createdAt = new Date();
-      const priority = estimatePriority(input);
-      const [responseDueAt, resolutionDueAt] = await ticketDeadlines(conn, input.requesterId, priority, createdAt) ?? [null, null];
-      const [result] = await conn.execute(
-        `INSERT INTO tickets
-          (display_code, requester_id, assignee_id, category_id, title, description, priority, status, version,
-           resolved_at, closed_at, archived_at, response_due_at, resolution_due_at, created_at, updated_at)
-         VALUES (?, ?, NULL, ?, ?, ?, ?, 'NEW', 1, NULL, NULL, NULL, ?, ?, ?, ?)`,
-        [code, input.requesterId, input.categoryId, input.title, input.description, priority, responseDueAt, resolutionDueAt, createdAt, createdAt],
+      ticketId = await this.createInTransaction(conn, input, files);
+      const [[member]] = account ? [[account]] : await conn.execute(
+        'SELECT organization_id AS organizationId FROM organization_members WHERE user_id = ?', [input.requesterId],
       );
-      const ticketId = result.insertId;
-      if (mailFingerprint) await conn.execute('UPDATE inbound_ticket_mail SET ticket_id = ? WHERE fingerprint = ?', [ticketId, mailFingerprint]);
-      await insertEvent(conn, ticketId, input.requesterId, 'CREATED', null, { status: 'NEW' });
-      await saveAttachmentRows(conn, ticketId, input.requesterId, attachments);
-      const [admins] = await conn.execute(
-        `SELECT u.id FROM users u JOIN organization_members m ON m.user_id = u.id
-         JOIN organization_members sender ON sender.organization_id = m.organization_id
-         WHERE sender.user_id = ? AND m.role IN ('OWNER', 'ADMIN')
-           AND u.is_active = 1 AND u.password_hash IS NOT NULL`, [input.requesterId],
-      );
-      const [technicians] = await conn.execute(activeTechnicians +
-        ' AND m.organization_id = (SELECT organization_id FROM organization_members WHERE user_id = ?)',
-      [input.categoryId, input.requesterId]);
-      const recipients = new Set([...admins, ...technicians].map(person => Number(person.id)));
-      recipients.delete(input.requesterId);
-      for (const userId of recipients) {
-        await notify(conn, { userId, ticketId, type: 'TICKET_CREATED', title: input.title, status: 'NEW' });
-      }
       await conn.commit();
-      publishNotifications(conn);
-      publishTickets();
       for (const file of files) file.committed = true;
-      return this.find(ticketId);
+      publishNotifications(conn);
+      publishTickets(member.organizationId);
     } catch (error) {
       await conn.rollback();
       throw error;
@@ -326,16 +494,15 @@ export const ticketsMysql = {
       discardNotifications(conn);
       conn.release();
     }
+    return this.find(ticketId);
   },
 
-  async update(id, patch, files = [], account, contentEdit = true) {
-    const current = await this.find(id, account);
-    if (!current || current.archivedAt) return null;
-    if (contentEdit) assertContentEditable(account, current);
+  async update(current, patch, account) {
+    if (current.archivedAt) return null;
 
-    const { title, description, categoryId, assigneeId, priority, status } = current;
-    const input = { title, description, categoryId, assigneeId, priority, status, ...patch };
-    const { version, note, removeAttachments = [], ...changes } = input;
+    const { id, categoryId, assigneeId, priority, status } = current;
+    const input = { categoryId, assigneeId, priority, status, ...patch };
+    const { version, note, ...changes } = input;
     if (
       current.version !== version ||
       !canUpdateStatus(current.status, input.status)
@@ -343,27 +510,55 @@ export const ticketsMysql = {
       throw new AppError(409, 'CONFLICT', 'Phiên bản hoặc chuyển trạng thái không hợp lệ');
     }
     authorizeUpdate(account, current, input);
-    if (input.categoryId !== current.categoryId) await assertActiveCategory(input.categoryId);
+    validateResolution(current, input);
     if (input.status !== 'NEW' && input.assigneeId === null) {
       throw new AppError(422, 'INVALID_ASSIGNEE', 'Chọn kỹ thuật viên đang hoạt động');
     }
-    if (input.assigneeId !== null && (input.assigneeId !== current.assigneeId || input.categoryId !== current.categoryId)) {
-      await assertActiveTechnician(input.assigneeId, input.categoryId);
-    }
-
-    const attachments = await prepareAttachments(current.attachments ?? [], files, removeAttachments);
     const actorId = account.id;
 
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
-      const newDeadlines = changes.priority === priority
+      const assign = input.assigneeId !== null && input.assigneeId !== assigneeId;
+      const process = current.status !== input.status && current.status !== 'RESOLVED';
+      if (assign || process) {
+        await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
+        if (assign) await assertActiveTechnician(input.assigneeId, categoryId, account.organizationId, conn);
+        if (process && !await unitCanProcess(account, categoryId, conn)) throw new AppError(403, 'FORBIDDEN');
+      }
+      const [[clock]] = await conn.execute(`SELECT version, ${slaColumns} FROM tickets WHERE id = ? FOR UPDATE`, [id]);
+      if (Number(clock?.version) !== version) throw new AppError(409, 'CONFLICT');
+      const now = new Date();
+      const goingOnHold = input.status === 'PENDING_CUSTOMER' && current.status !== input.status;
+      if (process && clock.slaHoldAt && clock.slaHoldReason !== 'CUSTOMER') throw new AppError(409, 'SLA_RESUME_REQUIRED');
+      const newDeadlines = changes.priority === priority || ['RESOLVED', 'CLOSED'].includes(current.status)
         ? null
         : await ticketDeadlines(conn, current.requesterId, changes.priority, new Date(current.createdAt));
+      if (newDeadlines) {
+        if (clock.firstResponseAt || (clock.responseDueAt && clock.responseDueAt < now)) {
+          newDeadlines.responseDueAt = null;
+          newDeadlines.responseRiskAt = null;
+          newDeadlines.plan.response = clock.slaPlan?.response ?? null;
+        }
+        const endOfActive = clock.slaHoldAt ?? now;
+        if (clock.resolutionDueAt && clock.resolutionDueAt < endOfActive) {
+          newDeadlines.resolutionDueAt = null;
+          newDeadlines.resolutionRiskAt = null;
+          newDeadlines.plan.resolution = clock.slaPlan?.resolution ?? null;
+        } else if (clock.slaExcludedMs > 0) {
+          const { target, schedule } = newDeadlines.plan.resolution;
+          const excludedMinutes = Number(clock.slaExcludedMs) / 60000;
+          newDeadlines.resolutionDueAt = coverageTimestamp(new Date(current.createdAt), target + excludedMinutes, schedule);
+          newDeadlines.resolutionRiskAt = coverageTimestamp(new Date(current.createdAt), target * 0.75 + excludedMinutes, schedule);
+        }
+      }
       const [result] = await conn.execute(
         `UPDATE tickets SET
-           title = ?, description = ?, category_id = ?, assignee_id = ?, priority = ?,
+           assignee_id = ?, priority = ?,
            response_due_at = COALESCE(?, response_due_at), resolution_due_at = COALESCE(?, resolution_due_at),
+           response_risk_at = COALESCE(?, response_risk_at), resolution_risk_at = COALESCE(?, resolution_risk_at),
+           sla_plan = COALESCE(?, sla_plan),
+           assignment_warning_at = IF(priority = ?, assignment_warning_at, NULL),
            version = version + 1,
            resolved_at = CASE
              WHEN ? = 'RESOLVED' AND status <> 'RESOLVED' THEN UTC_TIMESTAMP(3)
@@ -375,13 +570,14 @@ export const ticketsMysql = {
            updated_at = UTC_TIMESTAMP(3)
          WHERE id = ? AND version = ? AND archived_at IS NULL`,
         [
-          changes.title,
-          changes.description,
-          changes.categoryId,
           changes.assigneeId,
           changes.priority,
-          newDeadlines?.[0] ?? null,
-          newDeadlines?.[1] ?? null,
+          newDeadlines?.responseDueAt ?? null,
+          newDeadlines?.resolutionDueAt ?? null,
+          newDeadlines?.responseRiskAt ?? null,
+          newDeadlines?.resolutionRiskAt ?? null,
+          newDeadlines ? JSON.stringify(newDeadlines.plan) : null,
+          priority,
           changes.status,
           changes.status,
           changes.status,
@@ -401,39 +597,26 @@ export const ticketsMysql = {
           actorId,
           'STATUS_CHANGED',
           { status: current.status },
-          { status: input.status },
+          { status: input.status, cause: input.cause, causeCode: input.causeCode, resolutionCode: input.resolutionCode, firstContact: input.firstContact },
           note,
         );
         await queueStatusMail(conn, current, input.status);
-        const recipients = new Set([current.requesterId, input.assigneeId]);
-        for (const userId of recipients) {
-          if (userId && userId !== actorId) {
-            await notify(conn, { userId, ticketId: id, type: 'STATUS_CHANGED', title: input.title, status: input.status });
-          }
+        if (goingOnHold) {
+          await conn.execute(`INSERT INTO ticket_comments (ticket_id, author_id, body, is_internal, is_system, created_at)
+            VALUES (?, ?, ?, FALSE, TRUE, ?)`, [id, actorId, note, now]);
+          await conn.execute('UPDATE tickets SET first_response_at = COALESCE(first_response_at, ?) WHERE id = ?', [now, id]);
+          await pauseResolution(conn, id, 'CUSTOMER', now);
+        } else if (current.status === 'PENDING_CUSTOMER' && clock.slaHoldReason === 'CUSTOMER') {
+          await resumeResolution(conn, id, clock, now);
+        }
+        if (current.requesterId !== actorId) {
+          await notify(conn, { userId: current.requesterId, ticketId: id,
+            type: input.status === 'PENDING_CUSTOMER' ? 'INFO_REQUESTED' : 'STATUS_CHANGED',
+            title: current.title, status: input.status });
         }
       }
       if (current.assigneeId !== input.assigneeId) {
-        await insertEvent(
-          conn,
-          id,
-          actorId,
-          'ASSIGNEE_CHANGED',
-          { assigneeId: current.assigneeId },
-          { assigneeId: input.assigneeId },
-        );
-        if (input.assigneeId && input.assigneeId !== actorId) {
-          await notify(conn, { userId: input.assigneeId, ticketId: id, type: 'ASSIGNEE_CHANGED', title: input.title, status: input.status });
-        }
-      }
-      if (current.categoryId !== input.categoryId) {
-        await insertEvent(
-          conn,
-          id,
-          actorId,
-          'CATEGORY_CHANGED',
-          { categoryId: current.categoryId },
-          { categoryId: input.categoryId },
-        );
+        await recordAssignment(conn, current, input.assigneeId, actorId);
       }
       if (current.priority !== input.priority) {
         await insertEvent(
@@ -446,14 +629,9 @@ export const ticketsMysql = {
         );
       }
 
-      if (title !== changes.title || description !== changes.description || files.length || removeAttachments.length) {
-        await insertEvent(conn, id, actorId, 'CONTENT_CHANGED');
-      }
-      await saveAttachmentRows(conn, id, actorId, attachments.filter(file => files.some(upload => upload.filename === file.id)), removeAttachments);
       await conn.commit();
       publishNotifications(conn);
-      publishTickets();
-      for (const file of files) file.committed = true;
+      publishTickets(account.organizationId);
       return (await this.find(id, account)) ?? { ...current, ...changes, version: version + 1 };
     } catch (error) {
       await conn.rollback();
@@ -470,8 +648,13 @@ export const ticketsMysql = {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
+      if ('assigneeId' in update) {
+        await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
+      }
       const [rows] = await conn.execute(
-        `${selectBase} WHERE id IN (${placeholders}) AND archived_at IS NULL ORDER BY id FOR UPDATE`, ids,
+        `${selectBase} WHERE id IN (${placeholders}) AND archived_at IS NULL
+        AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
+        ORDER BY id FOR UPDATE`, [...ids, account.organizationId],
       );
       const versions = new Map(selection.map(item => [item.id, item.version]));
       if (rows.length !== ids.length || rows.some(row => versions.get(Number(row.id)) !== Number(row.version))) {
@@ -493,24 +676,20 @@ export const ticketsMysql = {
         }
         await conn.execute('UPDATE tickets SET updated_at = UTC_TIMESTAMP(3), version = version + 1 WHERE id = ?', [target.id]);
       } else {
-        if (rows.some(row => row.status === 'CLOSED')) throw new AppError(422, 'BATCH_CLOSED');
+        if (rows.some(row => ['RESOLVED', 'CLOSED'].includes(row.status))) throw new AppError(422, 'BATCH_CLOSED');
         const { assigneeId } = update;
-        await assertActiveTechnician(assigneeId, categoryId, conn);
+        await assertActiveTechnician(assigneeId, categoryId, account.organizationId, conn);
         for (const row of rows.filter(row => Number(row.assigneeId) !== assigneeId)) {
           await conn.execute(
             'UPDATE tickets SET assignee_id = ?, updated_at = UTC_TIMESTAMP(3), version = version + 1 WHERE id = ?',
             [assigneeId, row.id],
           );
-          await insertEvent(conn, row.id, account.id, 'ASSIGNEE_CHANGED',
-            { assigneeId: row.assigneeId == null ? null : Number(row.assigneeId) }, { assigneeId });
-          if (assigneeId !== account.id) {
-            await notify(conn, { userId: assigneeId, ticketId: row.id, type: 'ASSIGNEE_CHANGED', title: row.title, status: row.status });
-          }
+          await recordAssignment(conn, row, assigneeId, account.id);
         }
       }
       await conn.commit();
       publishNotifications(conn);
-      publishTickets();
+      publishTickets(account.organizationId);
       return { count: 'targetId' in update ? rows.length - 1 : rows.length };
     } catch (error) {
       await conn.rollback();
@@ -521,14 +700,16 @@ export const ticketsMysql = {
     }
   },
 
-  async archive(ids) {
+  async archive(ids, account) {
     const selected = [...new Set(ids)];
     const placeholders = selected.map(() => '?').join(',');
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
       const [existing] = await conn.execute(
-        `SELECT id FROM tickets WHERE id IN (${placeholders}) ORDER BY id FOR UPDATE`, selected,
+        `SELECT id FROM tickets WHERE id IN (${placeholders})
+          AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
+          ORDER BY id FOR UPDATE`, [...selected, account.organizationId],
       );
       if (existing.length !== selected.length) throw new AppError(404, 'RECORD_MISSING');
       const [result] = await conn.execute(
@@ -536,7 +717,7 @@ export const ticketsMysql = {
          WHERE id IN (${placeholders}) AND archived_at IS NULL`, selected,
       );
       await conn.commit();
-      if (result.affectedRows) publishTickets();
+      if (result.affectedRows) publishTickets(account.organizationId);
       return result.affectedRows;
     } catch (error) {
       await conn.rollback();

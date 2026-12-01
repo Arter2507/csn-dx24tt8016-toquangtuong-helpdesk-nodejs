@@ -16,7 +16,7 @@ export function archiveRows(rows, ids) {
 
 export function archiveRoute(router, archive) {
   router.post('/archive', validate(schema, 'body'), async (req, res) => {
-    const count = await archive(req.validated.body.ids);
+    const count = await archive(req.validated.body.ids, req.account);
     res.json({ success: true, data: { count }, meta: null });
   });
 }

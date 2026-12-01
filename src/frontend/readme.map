@@ -1,4 +1,4 @@
-# Bản đồ frontend Trạm Mèo
+# Bản đồ frontend Trạm Hỗ Trợ
 
 Đường dẫn trong bảng tính từ `src/frontend`.
 
@@ -6,22 +6,23 @@
 | --- | --- |
 | Khởi tạo và định tuyến | `src/main.ts`, `src/app/app.config.ts`, `src/app/app.routes.ts` |
 | Header, sidebar, tìm nhanh và breadcrumb | `src/app/layout/shell.ts` và `shell.html` |
+| Trang chủ Help Center, gợi ý công khai, FAQ và phiếu cá nhân | `src/app/features/help-center/` và `src/portals.css` |
 | Đăng nhập, đăng ký và kích hoạt | `src/app/features/auth/` |
 | Phiên, quyền và làm mới phiên | `src/app/core/auth/session.ts` |
 | Tiếng Việt, tiếng Anh | `src/app/core/i18n/i18n.ts` và `messages.json` |
-| Giao diện sáng/tối, giảm chuyển động, toast | `src/app/core/preferences/preferences.ts` và `src/styles.css` |
+| Giao diện sáng/tối, giảm chuyển động, toast | `src/app/core/preferences/preferences.ts`, `src/styles.css` và `src/themes.css` |
 | Hợp đồng API, chỉ báo yêu cầu HTTP | `src/app/core/http/` |
 | Loading, menu theo dòng, chọn nhiều dòng | `src/app/shared/ui/` |
 | API phiếu và dữ liệu theo quyền | `src/app/shared/data/workspace.service.ts`, `workspace.types.ts` và `workspace-labels.ts` |
-| Danh sách, xem nhanh, chỉnh sửa, phân công, chuyển trạng thái và chat theo phiếu | `src/app/features/workspace/` |
-| Kho hướng dẫn, gợi ý trong form tạo phiếu và chèn bài vào chat | `src/app/features/knowledge/` |
+| Thư mục, bảng phiếu, thư viện tệp đính kèm, xem nhanh, chỉnh sửa và trao đổi | `src/app/features/workspace/` |
+| Kho hướng dẫn, trình soạn và hiển thị bài, gợi ý và chèn bài vào chat | `src/app/features/knowledge/` |
 | Danh mục cha–con, bảng và form danh mục | `src/app/features/categories/` |
 | Trang tập hợp danh mục | `src/app/features/directory/` |
 | Thông tin tổ chức, sơ đồ, phân quyền, nhân sự | `src/app/features/organization/` |
 | Cài đặt, quy tắc đánh số và SLA | `src/app/features/settings/` |
 | Chuông, toast, trang thông báo và SSE | `src/app/features/notifications/` |
 | Tổng quan theo vai trò, báo cáo | `src/app/features/overview/` |
-| Lịch và bảng nhiệm vụ | `src/app/features/tasks/` và `src/app/shared/date/calendar-date.ts` |
+| Điều phối phiếu, lịch, bảng nhiệm vụ và chọn mã phiếu liên kết | `src/app/features/tasks/` và `src/app/shared/date/calendar-date.ts` |
 | Hồ sơ cá nhân | `src/app/features/profile/` |
 | Sao lưu, khôi phục và lịch | `src/app/features/backups/` |
 | Log địa chỉ truy cập trên máy khi chạy Docker | `scripts/serve-docker.mjs` và `../../docker/compose.yaml` |

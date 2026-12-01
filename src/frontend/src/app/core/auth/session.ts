@@ -21,10 +21,15 @@ export interface Account {
   email: string;
   username?: string | null;
   roleCodes: string[];
+  permissions: string[];
+  accessRoleId: number | null;
+  accessRoleName: string | null;
   isActive: boolean;
-  role: 'OWNER' | 'ADMIN' | 'TECHNICIAN' | 'USER' | null;
+  role: 'OWNER' | 'ADMIN' | 'DISPATCHER' | 'TECHNICIAN' | 'USER' | null;
   organizationId: number | null;
   organizationName: string | null;
+  position: string | null;
+  hasAvatar: boolean;
   status: 'ACTIVE' | 'UNASSIGNED';
 }
 
@@ -34,6 +39,7 @@ export class Session {
   private readonly router = inject(Router);
   readonly mode = signal<'demo' | 'mysql' | null>(null);
   readonly account = signal<Account | null>(null);
+  readonly avatarRevision = signal(0);
   private initialization?: Promise<void>;
   private refreshing?: Observable<Account>;
 
@@ -47,13 +53,25 @@ export class Session {
     return this.mode() === 'demo' || this.hasRole(role);
   }
 
+  can(...keys: string[]) {
+    return this.mode() === 'demo' || keys.some((key) => this.account()?.permissions?.includes(key));
+  }
+
   get home() {
     if (this.account()?.status === 'UNASSIGNED') return '/pending-assignment';
-    return this.allows('ADMIN')
-      ? '/'
-      : this.hasRole('TECHNICIAN')
-        ? '/dashboard/technician'
-        : '/dashboard/user';
+    if (this.account()?.accessRoleId) {
+      if (this.can('member:list', 'department:list', 'category:manage', 'settings:numbering'))
+        return '/admin-management/categories';
+      if (this.can('member:create')) return '/admin-management/users/new';
+      if (this.can('report:list')) return '/admin-management/reports';
+      if (this.can('chat:queue')) return '/admin-management/live-support';
+      if (!this.hasRole('USER') && this.can('ticket:list')) return '/admin-management/tickets';
+      if (this.can('settings:sla')) return '/admin-management/settings/sla';
+      return '/';
+    }
+    return this.allows('ADMIN') || this.hasRole('DISPATCHER') || this.hasRole('TECHNICIAN')
+      ? '/admin-management'
+      : '/';
   }
 
   initialize() {
@@ -97,13 +115,18 @@ export class Session {
   }
 
   logout() {
-    return this.http.post<void>('/api/v1/auth/logout', {}).pipe(tap(() => this.expired()));
+    return this.http.post<void>('/api/v1/auth/logout', {}).pipe(
+      tap(() => {
+        this.expired(false);
+        void this.router.navigateByUrl('/login', { replaceUrl: true });
+      }),
+    );
   }
 
-  expired() {
+  expired(redirect = true) {
     const hadAccount = !!this.account();
     this.account.set(null);
-    if (hadAccount) void this.router.navigateByUrl('/login');
+    if (hadAccount && redirect) void this.router.navigateByUrl('/login');
   }
 
   updateProfile(fullName: string, email: string) {
@@ -119,7 +142,7 @@ export class Session {
   }
 }
 
-export const requireSession: CanActivateFn = async (route) => {
+export const requireSession: CanActivateFn = async (route, state) => {
   const session = inject(Session);
   const router = inject(Router);
   try {
@@ -127,12 +150,20 @@ export const requireSession: CanActivateFn = async (route) => {
   } catch {
     return router.parseUrl('/login');
   }
-  if (session.mode() === 'demo') return true;
-  if (!session.account()) return router.parseUrl('/login');
-  if (!session.account()?.organizationId) {
+  if (session.mode() === 'demo' && route.data['portal'] !== 'help') return true;
+  const account = session.account();
+  if (!account) {
+    return router.createUrlTree(['/login'], { queryParams: { next: state.url } });
+  }
+  if (account.status !== 'ACTIVE' || !account.organizationId) {
     return route.data['pending'] ? true : router.parseUrl('/pending-assignment');
   }
   if (route.data['pending']) return router.parseUrl(session.home);
+  if (route.data['portal'] === 'management' && !session.home.startsWith('/admin-management'))
+    return router.parseUrl('/');
+  if (route.data['builtInOnly'] && account.accessRoleId) return router.parseUrl(session.home);
+  const permission: string[] | undefined = route.data['permission'];
+  if (permission?.length) return session.can(...permission) ? true : router.parseUrl(session.home);
   const access: string | string[] | undefined = route.data['access'];
   return !access ||
     (Array.isArray(access) ? access.some((role) => session.hasRole(role)) : session.hasRole(access))

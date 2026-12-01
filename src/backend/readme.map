@@ -15,6 +15,9 @@
 | Đăng ký, kích hoạt, trạng thái chờ cấp quyền | src/modules/auth/auth.routes.js, auth.repository.js và src/modules/organizations/activation.js |
 | Tổ chức, thành viên và phân quyền | src/modules/organizations/organization.routes.js và prisma/migrations/20261126090000_organizations_iam/migration.sql |
 | Đổi phân công, số phiếu, mức ưu tiên hoặc trạng thái | src/modules/tickets/mysql.repository.js, numbering.js, ticket-access.js và ticket-status.js. Kiểm thử ở test/mysql-workflow.test.js. |
+| Gắn phiếu với nhiệm vụ | src/modules/tasks/task.routes.js, prisma/migrations và bảng task_ticket_links. |
+| Tìm và sửa bài hướng dẫn có ảnh | src/modules/knowledge/routes.js và bảng knowledge_articles. |
+| Bảo toàn liên kết và ảnh khi khôi phục | src/modules/backups/backup-data.js và restore.js. |
 | Đổi định dạng lỗi | src/shared/errors.js → src/middlewares/error.js. Lỗi đầu vào được tạo ở src/middlewares/validate.js. |
 | Chuẩn bị schema MySQL | prisma/schema.prisma và prisma/migrations/. Xem [hướng dẫn chạy](../README.md). Cấu hình kết nối ở src/database/pool.js. |
 

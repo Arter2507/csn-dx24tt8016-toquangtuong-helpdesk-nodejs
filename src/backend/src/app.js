@@ -4,7 +4,7 @@ import { taskRoutes } from './modules/tasks/task.routes.js';
 import { guardWrites } from './modules/backups/maintenance.js';
 import { backupRoutes } from './modules/backups/backup.routes.js';
 import { authRoutes, requireAccount, sameOrigin } from './modules/auth/auth.routes.js';
-import { requireAdmin, requireMember, requireOwner } from './modules/organizations/permissions.js';
+import { requireAdmin, requireMember, requirePermission, requireOwner } from './modules/organizations/permissions.js';
 import { memberRoutes, organizationRoutes } from './modules/organizations/organization.routes.js';
 import { members } from './modules/organizations/members.repository.js';
 import { accountsDirectory, technicianCategories } from './modules/accounts/accounts.routes.js';
@@ -26,24 +26,25 @@ import { mysqlRepository } from './modules/categories/mysql.repository.js';
 import { demoResourceRoutes } from './shared/demo-resource.routes.js';
 import { asyncResourceRoutes } from './shared/async-resource.routes.js';
 import { users, roles, userInput, userUpdate, createUser, updateUser } from './modules/users/users.js';
-import { tickets, statuses, ticketListFields, ticketInput, ticketEdit, ticketUpdate, createTicket, updateTicket } from './modules/tickets/tickets.js';
+import { tickets, statuses, ticketListFields, ticketInput, ticketUpdate, createTicket, updateTicket } from './modules/tickets/tickets.js';
 import { knowledgeRoutes } from './modules/knowledge/routes.js';
 import { ticketsMysql } from './modules/tickets/mysql.repository.js';
 import { discardFailedUpload, receiveTicket, sendAttachment } from './modules/tickets/attachments.js';
 import { slaRoutes } from './modules/sla/sla.routes.js';
+import { liveSupportRoutes } from './modules/live-support/live-support.routes.js';
 
 const useMysql = config.dataSource === 'mysql';
 
 export const app = express();
 app.use((req, res, next) => { req.id = randomUUID(); res.set('X-Request-Id', req.id); next(); });
 app.use('/api/v1', guardWrites);
+if (useMysql) app.use('/api/v1/knowledge', knowledgeRoutes);
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/v1/auth/mode', (req, res) => {
   res.set('Cache-Control', 'no-store').json({ success: true, data: config.dataSource, meta: null });
 });
 if (useMysql) {
-  app.use('/api/v1/knowledge', knowledgeRoutes);
   app.post('/api/v1/mail/inbound', ...inboundTicketMail);
   app.use('/api/v1', sameOrigin, (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -54,7 +55,7 @@ if (useMysql) {
 }
 app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/tasks', taskRoutes);
-app.use('/api/v1/categories', categoryRoutes(useMysql ? mysqlRepository : demoRepository, useMysql ? requireAdmin : undefined));
+app.use('/api/v1/categories', categoryRoutes(useMysql ? mysqlRepository : demoRepository, useMysql ? requirePermission('category:manage') : undefined));
 if (useMysql) app.use('/api/v1/settings/ticket-number-rules', requireOwner, numberRulesRoutes);
 else app.use('/api/v1/settings/ticket-number-rules', numberRulesRoutes);
 
@@ -66,24 +67,35 @@ app.get('/api/v1/tickets/number-preview', validate(z.object({
 });
 
 if (useMysql) {
-  app.use('/api/v1/settings/sla', requireAdmin, slaRoutes);
+  app.use('/api/v1/settings/sla', requirePermission('settings:sla'), slaRoutes);
   app.get('/api/v1/directory', accountsDirectory);
   app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/live-support', liveSupportRoutes);
   app.get('/api/v1/users/:id/categories', requireAdmin, validate(idSchema, 'params'), technicianCategories.list);
   app.put('/api/v1/users/:id/categories', requireAdmin, validate(idSchema, 'params'),
     validate(z.object({ categoryIds: z.array(z.number().int().positive().safe()).max(100) }).strict(), 'body'),
     technicianCategories.update);
   app.use('/api/v1/organizations', organizationRoutes);
   app.use('/api/v1/users', memberRoutes);
-  app.get('/api/v1/tickets/:ticketId/attachments/:attachmentId', sendAttachmentFromMysql);
-  app.get('/api/v1/tickets/:ticketId/comments', ticketComments.list);
-  app.post('/api/v1/tickets/:ticketId/comments', ticketComments.create);
-  app.post('/api/v1/tickets/archive', requireAdmin);
+  app.get('/api/v1/tickets/:ticketId/attachments/:attachmentId', requirePermission('ticket:view'), sendAttachmentFromMysql);
+  app.get('/api/v1/tickets/:ticketId/comments', requirePermission('ticket:view'), ticketComments.list);
+  app.post('/api/v1/tickets/:ticketId/comments', requirePermission('ticket:comment'), ticketComments.create);
+  app.post('/api/v1/tickets/:ticketId/supplement', requirePermission('ticket:comment'), receiveTicket, ticketComments.supplement, discardFailedUpload);
+  app.post('/api/v1/tickets/archive', requirePermission('ticket:archive'));
   registerTicketActions(app);
+  app.patch('/api/v1/tickets/:id', (_req, _res, next) => next(new AppError(403, 'TICKET_IMMUTABLE')));
+  app.use('/api/v1/reports/tickets', requirePermission('report:list'), asyncResourceRoutes({
+    repository: ticketsMysql,
+    listOnly: true,
+    input: ticketInput,
+    searchable: ['title', 'description'],
+    filters: { values: statuses },
+    queryFields: ticketListFields,
+  }), (_req, _res, next) => next(new AppError(404, 'NOT_FOUND')));
   app.use('/api/v1/tickets', asyncResourceRoutes({
     repository: ticketsMysql,
+    authorize: Object.fromEntries(['list', 'view', 'create'].map(action => [action, requirePermission('ticket:' + action)])),
     input: ticketInput,
-    updateInput: ticketEdit,
     prepareCreate: (body, account) => ({ ...body, requesterId: account.id }),
     searchable: ['title', 'description'],
     filters: { field: 'status', values: statuses },
@@ -91,7 +103,7 @@ if (useMysql) {
     receive: receiveTicket,
     archive: true,
   }), discardFailedUpload);
-  app.get('/api/v1/backups/snapshot', requireOwner, async (req, res, next) => {
+  app.get('/api/v1/backups/snapshot', requireAdmin, async (req, res, next) => {
     try {
       const [usersPage, ticketsPage, categoriesPage] = await Promise.all([
         members.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc' }, req.account),
@@ -151,7 +163,7 @@ if (useMysql) {
   });
 }
 
-if (useMysql) app.use('/api/v1/backups', requireOwner, backupRoutes);
+if (useMysql) app.use('/api/v1/backups', requireAdmin, backupRoutes);
 else app.use('/api/v1/backups', backupRoutes);
 
 app.use((req, res, next) => next(new AppError(404, 'NOT_FOUND', 'Không tìm thấy API')));

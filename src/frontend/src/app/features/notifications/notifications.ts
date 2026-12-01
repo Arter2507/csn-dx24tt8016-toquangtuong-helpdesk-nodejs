@@ -25,7 +25,13 @@ export function notificationLabel(item: NotificationRecord) {
   if (item.type === 'TICKET_CREATED') return 'notification_ticket_created';
   if (item.type === 'TICKET_SUBMITTED') return 'ticket_submitted';
   if (item.type === 'COMMENT_ADDED') return 'notification_comment';
+  if (item.type === 'INFO_REQUESTED') return 'notification_info_requested';
+  if (item.type === 'INFO_RECEIVED') return 'notification_info_received';
+  if (item.type === 'ASSIGNMENT_DUE') return 'notification_assignment_due';
+  if (item.type === 'LIVE_SUPPORT_QUEUED') return 'notification_live_support';
   if (item.type === 'SLA_RESPONSE_DUE') return 'notification_sla_response';
+  if (item.type === 'SLA_RESPONSE_BREACHED') return 'notification_sla_response_breached';
+  if (item.type === 'SLA_RESOLUTION_BREACHED') return 'notification_sla_resolution_breached';
   if (item.type === 'SLA_RESOLUTION_DUE') return 'notification_sla_resolution';
   if (['ASSIGNEE_CHANGED', 'ASSIGNED'].includes(item.type)) return 'notification_assigned';
   return (
@@ -42,6 +48,8 @@ export class Notifications {
   private readonly refreshRequests = new Subject<void>();
   private readonly ticketEvents = new Subject<void>();
   readonly ticketChanges = this.ticketEvents.asObservable();
+  private readonly liveSupportEvents = new Subject<void>();
+  readonly liveSupportChanges = this.liveSupportEvents.asObservable();
   private readonly records = signal<NotificationRecord[]>([]);
   private readonly demoRead = signal(
     new Set((localStorage.getItem(readKey) ?? '').split(',').filter(Boolean)),
@@ -101,6 +109,7 @@ export class Notifications {
         stream = new EventSource(inboxUrl + '/stream');
         stream.addEventListener('inbox', () => streamChanges.next());
         stream.addEventListener('tickets', () => this.ticketEvents.next());
+        stream.addEventListener('live-support', () => this.liveSupportEvents.next());
         stream.onerror = () => {
           reconnectAfter = Date.now() + 3000;
           stream?.close();

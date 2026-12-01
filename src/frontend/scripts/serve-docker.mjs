@@ -15,6 +15,7 @@ for await (const line of createInterface({ input: angular.stdout })) {
   if (/^\s*(?:➜\s*)?Local:\s+http/.test(plain)) {
     console.log('  ➜  Local:   http://localhost:' + port + '/');
     console.log('  ➜  Network: http://127.0.0.1:' + port + '/');
+    console.log('  ➜  Admin:   http://localhost:' + port + '/admin-management');
   }
   else if (!/^\s*(?:➜\s*)?Network:\s+http/.test(plain)) console.log(line);
 }

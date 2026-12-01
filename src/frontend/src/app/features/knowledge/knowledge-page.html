@@ -1,14 +1,14 @@
 <section class="panel iam-panel knowledge-page">
   <div class="iam-section-heading">
-    <h1>{{ 'knowledge' | t }}</h1>
+    <h1>{{ crumb() | t }}</h1>
     <div class="iam-actions">
       @if (id()) {
-        <a class="secondary" routerLink="/knowledge">{{ 'back_to_list' | t }}</a>
+        <a class="secondary" [routerLink]="basePath">{{ 'back_to_list' | t }}</a>
       }
-      @if (session.hasRole('ADMIN') && !form()) {
+      @if (!publicOnly() && session.hasRole('ADMIN') && !form()) {
         @if (current(); as article) {
           <button type="button" class="secondary" (click)="edit(article)">{{ 'edit' | t }}</button>
-          <button type="button" class="text-button" (click)="confirm.showModal()">
+          <button type="button" class="text-button" (click)="askRemove(article, confirm)">
             {{ 'delete_action' | t }}
           </button>
         } @else if (!id()) {
@@ -19,9 +19,10 @@
   </div>
   <dialog class="confirm-dialog" #confirm>
     <h2>{{ 'knowledge_delete_confirm' | t }}</h2>
+    <p>{{ deleteTarget()?.title }}</p>
     <div class="iam-actions">
       <button type="button" class="secondary" (click)="confirm.close()">{{ 'cancel' | t }}</button>
-      <button type="button" class="danger-button" (click)="confirm.close(); remove(current()!.id)">
+      <button type="button" class="danger-button" (click)="confirm.close(); remove()">
         {{ 'delete_action' | t }}
       </button>
     </div>
@@ -52,18 +53,20 @@
           </select>
         </label>
       </div>
-      <label class="field"
-        >{{ 'knowledge_body' | t
-        }}<textarea
-          name="body"
-          rows="9"
-          [(ngModel)]="draft.body"
-          required
-          maxlength="12000"
-        ></textarea>
-      </label>
+      <app-article-editor #contentEditor [draft]="draft" />
       <div class="iam-actions">
-        <button type="submit" class="primary" [disabled]="editor.invalid || saving()">
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="
+            editor.invalid ||
+            saving() ||
+            !contentEditor.ready() ||
+            contentEditor.adding() ||
+            !draft.body.trim() ||
+            draft.body.length > 12000
+          "
+        >
           {{ 'save_changes' | t }}
         </button>
         <button type="button" class="secondary" [disabled]="saving()" (click)="form.set(null)">
@@ -78,7 +81,7 @@
         {{ article.category }} ·
         {{ (article.visibility === 'INTERNAL' ? 'knowledge_internal' : 'knowledge_public') | t }}
       </p>
-      <p class="knowledge-body">{{ article.body }}</p>
+      <app-article-content [body]="article.body ?? ''" [images]="article.images ?? []" />
     </article>
   } @else if (!id()) {
     <div class="toolbar">
@@ -96,26 +99,59 @@
         </select>
       </label>
     </div>
-    <ul class="portal-updates">
-      @for (article of rows(); track article.id) {
-        <li>
-          <div>
-            <a [routerLink]="['/knowledge', article.id]">{{ article.title }}</a>
-            <p class="muted">
-              {{ article.category }}
-              @if (article.visibility === 'INTERNAL') {
-                · {{ 'knowledge_internal' | t }}
-              }
-            </p>
-            <p>{{ article.excerpt }}</p>
-          </div>
-        </li>
-      } @empty {
-        @if (!loading() && !error()) {
-          <li>{{ 'no_matching_results' | t }}</li>
+    @if (crumb() === 'frequently_asked' && !loading() && !error()) {
+      <app-help-articles [articles]="rows()" />
+    } @else if (crumb() !== 'frequently_asked') {
+      <ul class="portal-updates guide-list">
+        @for (article of rows(); track article.id) {
+          <li data-row-actions>
+            <div class="guide-summary">
+              <a [routerLink]="[basePath, article.id]" [title]="article.title">{{
+                article.title
+              }}</a>
+              <p class="muted guide-metadata">
+                {{ article.category }}
+                @if (article.visibility === 'INTERNAL') {
+                  · {{ 'knowledge_internal' | t }}
+                }
+              </p>
+              <p class="guide-excerpt">{{ article.excerpt }}</p>
+            </div>
+            @if (!publicOnly() && session.hasRole('ADMIN')) {
+              <app-row-menu
+                [menuId]="'knowledge-actions-' + article.id"
+                [rowName]="article.title"
+                [compact]="true"
+              >
+                <a class="row-menu-item" [routerLink]="[basePath, article.id]"
+                  ><i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}</a
+                >
+                <button
+                  class="row-menu-item"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="editFromList(article.id)"
+                >
+                  <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
+                </button>
+                <button
+                  class="row-menu-item is-danger"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="askRemove(article, confirm)"
+                >
+                  <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
+                </button>
+              </app-row-menu>
+            }
+          </li>
+        } @empty {
+          @if (!loading() && !error()) {
+            <li>{{ 'no_matching_results' | t }}</li>
+          }
         }
-      }
-    </ul>
+      </ul>
+    }
     @if (more()) {
       <button type="button" class="secondary" [disabled]="loading()" (click)="next()">
         {{ 'knowledge_more' | t }}

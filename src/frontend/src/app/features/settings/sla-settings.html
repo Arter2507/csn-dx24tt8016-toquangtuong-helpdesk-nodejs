@@ -111,10 +111,10 @@
               <input
                 type="checkbox"
                 name="vip"
-                [ngModel]="!!value.rules.VIP"
-                (ngModelChange)="toggleVip(value, $event)"
+                [ngModel]="!!value.rules.PRIORITY"
+                (ngModelChange)="togglePriority(value, $event)"
               />
-              {{ 'sla_separate_vip' | t }}
+              {{ 'sla_separate_priority' | t }}
             </label>
             <div class="sla-rules">
               <ng-container
@@ -123,9 +123,12 @@
                   context: { $implicit: value.rules.STANDARD, group: 'STANDARD' }
                 "
               />
-              @if (value.rules.VIP; as vip) {
+              @if (value.rules.PRIORITY; as priorityGroup) {
                 <ng-container
-                  *ngTemplateOutlet="targetsForm; context: { $implicit: vip, group: 'VIP' }"
+                  *ngTemplateOutlet="
+                    targetsForm;
+                    context: { $implicit: priorityGroup, group: 'PRIORITY' }
+                  "
                 />
               }
             </div>
@@ -147,7 +150,7 @@
         </form>
         <ng-template #targetsForm let-targets let-group="group">
           <section>
-            <h3>{{ (group === 'VIP' ? 'sla_vip' : 'sla_standard') | t }}</h3>
+            <h3>{{ (group === 'PRIORITY' ? 'sla_priority_group' : 'sla_standard') | t }}</h3>
             @for (priority of priorities; track priority.value) {
               <div class="sla-slot">
                 <strong>{{ priority.label | t }}</strong>
@@ -172,6 +175,19 @@
                     [name]="group + '-resolution-' + priority.value"
                     [(ngModel)]="targets[priority.value].resolution"
                   />
+                </label>
+                <label class="field"
+                  >{{ 'sla_coverage' | t }}
+                  <select
+                    [name]="group + '-calendar-' + priority.value"
+                    [attr.aria-label]="('sla_coverage' | t) + ' · ' + (priority.label | t)"
+                    [ngModel]="targets[priority.value].calendar ?? 'BUSINESS'"
+                    (ngModelChange)="targets[priority.value].calendar = $event"
+                  >
+                    @for (calendar of calendars; track calendar) {
+                      <option [value]="calendar">{{ 'sla_calendar_' + calendar | t }}</option>
+                    }
+                  </select>
                 </label>
               </div>
             }

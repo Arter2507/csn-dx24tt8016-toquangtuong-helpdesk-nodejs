@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize, forkJoin, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiResponse } from '../../core/http/api-response';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import {
@@ -28,6 +29,12 @@ interface Organization {
   ownerName: string | null;
 }
 
+const views = [
+  { key: 'tree', label: 'hierarchy_tree', icon: 'bi-diagram-3' },
+  { key: 'graph', label: 'hierarchy_graph', icon: 'bi-bezier2' },
+  { key: 'list', label: 'hierarchy_list', icon: 'bi-list-ul' },
+] as const;
+
 @Component({
   imports: [FormsModule, NgTemplateOutlet, RouterLink, RowMenu, Translate, SettingsNav, UnitTree],
   templateUrl: './organization.html',
@@ -39,7 +46,9 @@ export class OrganizationPage {
   readonly roles = memberRoles;
   readonly roleLabel = memberRoleLabel;
   readonly statusLabel = memberStatusLabel;
+  readonly departments = input(false);
   readonly organization = signal<Organization | null>(null);
+  readonly categories = signal<{ id: number; name: string }[]>([]);
   readonly units = signal<OrganizationUnit[]>([]);
   readonly hierarchy = signal<
     {
@@ -48,7 +57,8 @@ export class OrganizationPage {
     }[]
   >([]);
   readonly treeMembers = computed(() => this.hierarchy().flatMap((group) => group.members));
-  readonly view = signal<'list' | 'tree' | 'graph' | 'permissions'>('tree');
+  readonly views = views;
+  readonly view = signal<(typeof views)[number]['key']>('tree');
   readonly editing = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -58,6 +68,11 @@ export class OrganizationPage {
   form = { name: '', code: '', description: '' };
 
   constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        this.view.set(views.find((view) => view.key === params.get('view'))?.key ?? 'tree');
+      });
     this.load();
   }
 
@@ -66,14 +81,16 @@ export class OrganizationPage {
     this.error.set('');
     forkJoin([
       this.http.get<ApiResponse<Organization>>('/api/v1/organizations'),
-      this.workspace.listAll('users'),
+      this.session.can('member:list') ? this.workspace.listAll('users') : of([]),
       this.http.get<ApiResponse<OrganizationUnit[]>>('/api/v1/organizations/units'),
+      this.http.get<ApiResponse<{ id: number; name: string }[]>>('/api/v1/knowledge/categories'),
     ])
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
-        next: ([{ data }, rows, { data: units }]) => {
+        next: ([{ data }, rows, { data: units }, { data: categories }]) => {
           this.organization.set(data);
           this.units.set(units);
+          this.categories.set(categories);
           this.hierarchy.set(
             this.roles.map((role) => ({
               role,
@@ -109,6 +126,7 @@ export class OrganizationPage {
 
   canManageMember(member: TreeMember) {
     return (
+      this.session.can('member:edit') &&
       member.role !== 'OWNER' &&
       (this.session.hasRole('OWNER') || (this.session.hasRole('ADMIN') && member.role !== 'ADMIN'))
     );

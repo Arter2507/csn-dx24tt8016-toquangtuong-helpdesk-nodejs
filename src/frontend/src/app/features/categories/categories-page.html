@@ -18,13 +18,9 @@
       <span class="badge">{{ code }}</span>
     }
     @if (mode() !== 'list') {
-      <a class="text-button" routerLink="/categories/ticket-types"
+      <a class="text-button" routerLink="/admin-management/categories/ticket-types"
         ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
       >
-    } @else {
-      <button type="button" class="secondary" (click)="load()">
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
-      </button>
     }
   </div>
 </div>
@@ -81,6 +77,15 @@
           </select></label
         >
         <div class="toolbar-actions">
+          <button
+            type="button"
+            [attr.aria-label]="'refresh_data' | t"
+            [attr.title]="'refresh_data' | t"
+            class="icon-button refresh-icon"
+            (click)="load()"
+          >
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+          </button>
           <button class="primary" type="submit" [disabled]="loading || saving">
             <i class="bi bi-search" aria-hidden="true"></i> {{ 'search_2' | t }}
           </button>
@@ -95,7 +100,7 @@
         </div>
       </form>
       @if (!selection.ids().size) {
-        <a class="primary" routerLink="/categories/new"
+        <a class="primary" routerLink="/admin-management/categories/new"
           ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'add_category' | t }}</a
         >
       }
@@ -131,9 +136,9 @@
           <ul>
             @for (entry of catalogRows(); track entry.row.id) {
               <li [style.--unit-depth]="entry.ancestors.length">
-                <a [routerLink]="['/categories', entry.row.id, 'edit']">{{
-                  i18n.category(entry.row)
-                }}</a>
+                <button class="text-button" type="button" (click)="openCategory(entry.row.id)">
+                  {{ i18n.category(entry.row) }}
+                </button>
                 <small class="muted"
                   >{{ entry.row.code }} ·
                   {{ (entry.row.isActive ? 'in_use' : 'not_in_use') | t }}</small
@@ -150,7 +155,12 @@
           [attr.aria-label]="'category_list' | t"
           tabindex="0"
         >
-          <table class="admin-data-table" animate.enter="page-content-enter">
+          <table
+            appDataTable="service-categories"
+            (rowPreview)="openCategory($event)"
+            class="admin-data-table"
+            animate.enter="page-content-enter"
+          >
             <thead>
               <tr>
                 <th scope="col" class="selection-cell">
@@ -173,7 +183,7 @@
             </thead>
             <tbody>
               @for (row of categories; track row.id) {
-                <tr [class.is-selected]="selection.ids().has(row.id)">
+                <tr [attr.data-row-id]="row.id" [class.is-selected]="selection.ids().has(row.id)">
                   <td class="selection-cell">
                     <input
                       type="checkbox"
@@ -199,9 +209,13 @@
                       [menuId]="'category-actions-' + row.id"
                       [rowName]="i18n.category(row)"
                     >
-                      <a class="row-menu-item" [routerLink]="['/categories', row.id, 'edit']">
+                      <button
+                        class="row-menu-item"
+                        type="button"
+                        (click)="openCategory(row.id, true)"
+                      >
                         <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
-                      </a>
+                      </button>
                       <button
                         class="row-menu-item"
                         type="button"
@@ -263,7 +277,11 @@
 } @else if (loading) {
   <app-loading />
 } @else if (mode() === 'create' || editingId !== null) {
-  <form class="panel editor" (ngSubmit)="save(form)" #form="ngForm">
+  <ng-container [ngTemplateOutlet]="categoryForm" />
+}
+
+<ng-template #categoryForm>
+  <form class="editor" [class.panel]="mode() !== 'list'" (ngSubmit)="save(form)" #form="ngForm">
     <div class="editor-heading">
       <h2>{{ 'category_details' | t }}</h2>
       <p>{{ 'fields_marked_are_required' | t }}</p>
@@ -332,8 +350,14 @@
         ><input type="checkbox" name="active" [(ngModel)]="active" /> {{ 'in_use' | t }}</label
       >
     }
-    <div class="form-actions">
-      <a class="secondary" routerLink="/categories/ticket-types">{{ 'cancel' | t }}</a>
+    <div class="form-actions" [class.drawer-footer]="mode() === 'list'">
+      @if (mode() === 'list') {
+        <button type="button" class="secondary" (click)="drawer.close()">{{ 'cancel' | t }}</button>
+      } @else {
+        <a class="secondary" routerLink="/admin-management/categories/ticket-types">{{
+          'cancel' | t
+        }}</a>
+      }
       <button class="primary" type="submit" [disabled]="saving">
         {{
           saving ? ('saving' | t) : editingId === null ? ('add_category' | t) : ('save_changes' | t)
@@ -341,4 +365,67 @@
       </button>
     </div>
   </form>
-}
+</ng-template>
+<dialog
+  appRightDrawer
+  #categoryDrawer
+  #drawer="rightDrawer"
+  [dirty]="dirty"
+  [attr.aria-label]="'ticket_types' | t"
+>
+  <span class="drawer-resize" aria-hidden="true" (pointerdown)="drawer.resize($event)"></span>
+  @if (preview(); as row) {
+    <header class="drawer-header">
+      <div>
+        <span class="status-badge">{{ row.code }}</span>
+        <h2>{{ i18n.category(row) }}</h2>
+        <span class="iam-status" [attr.data-status]="row.isActive ? 'ACTIVE' : 'DISABLED'">{{
+          (row.isActive ? 'in_use' : 'inactive') | t
+        }}</span>
+      </div>
+      <div class="iam-actions">
+        @if (!editing()) {
+          <button class="secondary" type="button" (click)="editing.set(true)">
+            {{ 'edit' | t }}
+          </button>
+        }
+        <button
+          class="icon-button"
+          type="button"
+          (click)="drawer.close()"
+          [attr.aria-label]="'close' | t"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+    <div class="drawer-body">
+      @if (error) {
+        <p class="notice error" role="alert">{{ error | t }}</p>
+      }
+      @if (notice) {
+        <p class="notice success" role="status">{{ notice | t }}</p>
+      }
+      @if (editing()) {
+        <ng-container [ngTemplateOutlet]="categoryForm" />
+      } @else {
+        <dl class="drawer-highlights">
+          <div>
+            <dt>{{ 'name' | t }}</dt>
+            <dd>{{ i18n.category(row) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'catalog_parent' | t }}</dt>
+            <dd>{{ pathsById().get(row.parentId ?? 0) || '—' }}</dd>
+          </div>
+        </dl>
+        @if (row.updatedAt) {
+          <fieldset class="iam-fieldset">
+            <legend>{{ 'history' | t }}</legend>
+            <span>{{ 'record_updated' | t }} · {{ row.updatedAt | date: 'short' }}</span>
+          </fieldset>
+        }
+      }
+    </div>
+  }
+</dialog>

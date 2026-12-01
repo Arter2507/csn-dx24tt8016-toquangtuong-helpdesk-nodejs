@@ -1,0 +1,111 @@
+<section class="article-editor" [attr.aria-label]="'knowledge_body' | t">
+  <strong>{{ 'knowledge_body' | t }}</strong>
+  <div class="article-tools" role="group" [attr.aria-label]="'article_format' | t">
+    <select
+      class="article-block-select"
+      [attr.aria-label]="'article_heading' | t"
+      [value]="block()"
+      [disabled]="!ready()"
+      (change)="setBlock($any($event.target).value)"
+    >
+      <option value="paragraph">{{ 'article_paragraph' | t }}</option>
+      <option value="2">{{ 'article_section_title' | t }}</option>
+      <option value="3">{{ 'article_subheading' | t }}</option>
+      <option value="4">{{ 'article_subheading_small' | t }}</option>
+    </select>
+    @for (group of tools; track $index) {
+      <div class="article-tool-group">
+        @for (tool of group; track tool.label) {
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="tool.label | t"
+            [attr.title]="tool.label | t"
+            [attr.aria-pressed]="pressed(tool)"
+            [disabled]="!ready()"
+            (pointerdown)="$event.preventDefault()"
+            (click)="run(tool)"
+          >
+            <i class="bi" [class]="tool.icon" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    }
+    <div class="article-tool-group">
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'article_link' | t"
+        [attr.title]="'article_link' | t"
+        [attr.aria-expanded]="linkOpen()"
+        [disabled]="!ready()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="openLink()"
+      >
+        <i class="bi bi-link-45deg" aria-hidden="true"></i>
+      </button>
+      <input
+        #images
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        multiple
+        hidden
+        (change)="addImages(images)"
+      />
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'article_add_image' | t"
+        [attr.title]="'article_add_image' | t"
+        [disabled]="!ready() || adding() || activeImages().length >= 3"
+        (pointerdown)="$event.preventDefault()"
+        (click)="images.click()"
+      >
+        <i class="bi bi-image" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+  @if (linkOpen()) {
+    <div class="article-link-editor">
+      <input
+        type="url"
+        [attr.aria-label]="'article_link_url' | t"
+        placeholder="https://"
+        [value]="linkInput()"
+        (input)="linkInput.set($any($event.target).value)"
+        (keydown.enter)="$event.preventDefault(); saveLink()"
+      />
+      <button type="button" class="secondary" (click)="saveLink()">{{ 'save' | t }}</button>
+      <button type="button" class="text-button" (click)="removeLink()">
+        {{ 'article_remove_link' | t }}
+      </button>
+      <button type="button" class="text-button" (click)="linkOpen.set(false)">
+        {{ 'cancel' | t }}
+      </button>
+    </div>
+  }
+  <div #surface class="article-edit-container"></div>
+  @if (!ready() && !error()) {
+    <p class="muted" role="status">{{ 'loading' | t }}</p>
+  }
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() | t }}</p>
+  }
+  @if (activeImages().length) {
+    <div class="article-tool-group">
+      @for (image of activeImages(); track image.id) {
+        <button type="button" class="text-button" (click)="removeImage(image.src)">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+          {{ 'article_remove_image' | t: { number: $index + 1 } }}
+        </button>
+      }
+    </div>
+  }
+  <details #preview class="article-preview" (toggle)="previewOpen.set(preview.open)">
+    <summary>{{ 'article_preview' | t }}</summary>
+    <app-article-content
+      [body]="previewOpen() ? previewBody() : ''"
+      [images]="previewOpen() ? activeImages() : []"
+    />
+  </details>
+</section>

@@ -27,11 +27,18 @@ export function discardNotifications(conn) {
   pending.delete(conn);
 }
 
-export function publishTickets() {
-  changes.emit('tickets');
+export function publishTickets(organizationId) {
+  changes.emit('tickets:' + organizationId);
 }
 
 const streams = new Map();
+export const technicianOnline = id => streams.has(String(id));
+
+export function publishLiveSupport(organizationId, requesterId, dispatcherId, updateQueue = false) {
+  changes.emit('live-support:user:' + requesterId);
+  if (dispatcherId) changes.emit('live-support:user:' + dispatcherId);
+  if (updateQueue) changes.emit('live-support:queue:' + organizationId);
+}
 export const notificationRoutes = Router();
 notificationRoutes.get('/stream', (req, res) => {
   const key = String(req.account.id);
@@ -67,11 +74,19 @@ notificationRoutes.get('/stream', (req, res) => {
     }
   };
   const heartbeat = setInterval(send, 25000);
+  const refreshLiveSupport = () => {
+    if (!res.writableEnded) res.write('event: live-support\ndata: refresh\n\n');
+  };
+  const chatKeys = ['live-support:user:' + key];
+  if (req.account.role === 'DISPATCHER') chatKeys.push('live-support:queue:' + req.account.organizationId);
+  for (const chatKey of chatKeys) changes.on(chatKey, refreshLiveSupport);
   changes.on(key, send);
-  changes.on('tickets', sendTickets);
+  const ticketsKey = 'tickets:' + req.account.organizationId;
+  changes.on(ticketsKey, sendTickets);
   res.on('close', () => {
     changes.off(key, send);
-    changes.off('tickets', sendTickets);
+    changes.off(ticketsKey, sendTickets);
+    for (const chatKey of chatKeys) changes.off(chatKey, refreshLiveSupport);
     clearInterval(heartbeat);
     const count = streams.get(key) - 1;
     if (count) streams.set(key, count);

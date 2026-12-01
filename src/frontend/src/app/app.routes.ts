@@ -1,5 +1,6 @@
-import { Routes } from '@angular/router';
-import { requireSession } from './core/auth/session';
+import { inject } from '@angular/core';
+import { CanActivateFn, RedirectFunction, Route, Router, Routes } from '@angular/router';
+import { requireSession, Session } from './core/auth/session';
 
 const loadWorkspace = () =>
   import('./features/workspace/workspace').then((module) => module.Workspace);
@@ -9,8 +10,38 @@ const loadMembers = () =>
   import('./features/organization/members').then((module) => module.MembersPage);
 const loadOnboarding = () =>
   import('./features/auth/onboarding').then((module) => module.Onboarding);
+const loadLiveSupport = () =>
+  import('./features/live-support/live-support').then((module) => module.LiveSupportPage);
 
-const protectedRoutes: Routes = [
+const roleHome = (role: string) => async () => {
+  const session = inject(Session);
+  await session.initialize().catch(() => undefined);
+  return !session.account()?.accessRoleId && session.hasRole(role);
+};
+
+const transcript: Route = {
+  path: 'tickets/:ticketId/transcript',
+  loadComponent: loadLiveSupport,
+  data: { crumb: 'live_support_transcript', transcript: true },
+};
+
+const managementPages: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canMatch: [roleHome('DISPATCHER')],
+    data: { access: 'DISPATCHER', crumb: 'overview' },
+    loadComponent: () =>
+      import('./features/overview/dispatcher-home').then((module) => module.DispatcherHome),
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    canMatch: [roleHome('TECHNICIAN')],
+    data: { access: 'TECHNICIAN', role: 'technician', crumb: 'overview' },
+    loadComponent: () =>
+      import('./features/overview/role-dashboard').then((module) => module.RoleDashboard),
+  },
   {
     path: '',
     pathMatch: 'full',
@@ -24,30 +55,36 @@ const protectedRoutes: Routes = [
     data: { role: 'technician', access: 'TECHNICIAN', crumb: 'technician' },
   },
   {
-    path: 'dashboard/user',
+    path: 'live-support',
+    loadComponent: loadLiveSupport,
+    data: { permission: ['chat:queue'], crumb: 'live_support', dispatch: true },
+  },
+  transcript,
+  {
+    path: 'tickets/folders',
     loadComponent: () =>
-      import('./features/overview/role-dashboard').then((module) => module.RoleDashboard),
-    data: { role: 'user', access: 'USER', crumb: 'requester_workspace' },
+      import('./features/workspace/ticket-folders').then((module) => module.TicketFolders),
+    data: { permission: ['ticket:list'], crumb: 'ticket_folders' },
   },
   {
     path: 'tickets/:id/view',
     loadComponent: loadWorkspace,
-    data: { resource: 'tickets', mode: 'view' },
+    data: { resource: 'tickets', mode: 'view', permission: ['ticket:view'] },
   },
   ...(['tickets'] as const).flatMap((resource) => [
     {
       path: resource,
       loadComponent: loadWorkspace,
-      data: { resource, mode: 'list' },
+      data: { resource, mode: 'list', permission: ['ticket:list'] },
     },
     {
       path: resource + '/new',
       loadComponent: loadWorkspace,
-      data: { resource, mode: 'create' },
+      data: { resource, mode: 'create', permission: ['ticket:create'] },
     },
     {
       path: resource + '/:id/edit',
-      loadComponent: loadWorkspace,
+      redirectTo: '/admin-management/tickets/:id/view',
       data: { resource, mode: 'edit' },
     },
   ]),
@@ -58,60 +95,101 @@ const protectedRoutes: Routes = [
   ].map(({ path, mode }) => ({
     path,
     loadComponent: loadMembers,
-    data: { access: 'ADMIN', mode, crumb: 'members' },
+    data: {
+      permission: [
+        mode === 'list' ? 'member:list' : mode === 'create' ? 'member:create' : 'member:edit',
+      ],
+      mode,
+      crumb: 'members',
+    },
   })),
   {
     path: 'categories',
     loadComponent: () =>
       import('./features/directory/directory-page').then((module) => module.DirectoryPage),
-    data: { access: 'ADMIN', crumb: 'categories' },
+    data: {
+      permission: [
+        'member:list',
+        'department:list',
+        'category:manage',
+        'roles:manage',
+        'settings:numbering',
+      ],
+      crumb: 'categories',
+    },
   },
   {
     path: 'categories/ticket-types',
     loadComponent: loadCategories,
-    data: { mode: 'list', access: 'ADMIN', crumb: 'ticket_types' },
+    data: { mode: 'list', permission: ['category:manage'], crumb: 'ticket_types' },
   },
   {
     path: 'categories/new',
     loadComponent: loadCategories,
-    data: { mode: 'create', access: 'ADMIN' },
+    data: { mode: 'create', permission: ['category:manage'] },
   },
   {
     path: 'categories/:id/edit',
     loadComponent: loadCategories,
-    data: { mode: 'edit', access: 'ADMIN' },
+    data: { mode: 'edit', permission: ['category:manage'] },
   },
   {
     path: 'notifications',
     loadComponent: () =>
       import('./features/notifications/inbox-page').then((module) => module.InboxPage),
-    data: { crumb: 'notifications' },
+    data: {
+      access: ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'],
+      crumb: 'notifications',
+    },
   },
   {
     path: 'tasks',
     loadComponent: () => import('./features/tasks/tasks').then((module) => module.TasksPage),
-    data: { access: ['ADMIN', 'TECHNICIAN'], crumb: 'team_tasks' },
+    data: { access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER'], builtInOnly: true, crumb: 'team_tasks' },
   },
   {
     path: 'reports',
-    data: { access: 'ADMIN' },
+    data: { permission: ['report:list'] },
     loadComponent: () => import('./features/overview/pages').then((module) => module.Reports),
   },
   {
     path: 'backup',
     loadComponent: () => import('./features/backups/backups').then((module) => module.BackupPage),
-    data: { access: 'OWNER', crumb: 'backups' },
+    data: { access: 'ADMIN', crumb: 'backups' },
   },
   {
     path: 'profile',
     loadComponent: () => import('./features/profile/profile').then((module) => module.ProfilePage),
-    data: { crumb: 'profile' },
+    data: { access: ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'], crumb: 'profile' },
   },
   {
     path: 'settings/sla',
     loadComponent: () =>
       import('./features/settings/sla-settings').then((module) => module.SlaSettings),
-    data: { access: 'ADMIN', crumb: 'sla_settings' },
+    data: { permission: ['settings:sla'], crumb: 'sla_settings' },
+  },
+  {
+    path: 'departments',
+    pathMatch: 'full',
+    redirectTo: '/admin-management/categories/departments',
+  },
+  {
+    path: 'categories/roles',
+    loadComponent: () =>
+      import('./features/directory/access-roles').then((module) => module.AccessRoles),
+    data: { permission: ['roles:manage'], crumb: 'access_roles' },
+  },
+  {
+    path: 'categories/employee-numbering',
+    loadComponent: () =>
+      import('./features/directory/employee-numbering').then((module) => module.EmployeeNumbering),
+    data: { permission: ['settings:numbering'], crumb: 'employee_numbering' },
+  },
+  {
+    path: 'categories/departments',
+    loadComponent: () =>
+      import('./features/organization/organization').then((module) => module.OrganizationPage),
+    data: { permission: ['department:list'], crumb: 'org_departments', departments: true },
   },
   {
     path: 'settings/organizations',
@@ -120,24 +198,112 @@ const protectedRoutes: Routes = [
     data: { access: 'ADMIN', crumb: 'organization' },
   },
   {
+    path: 'roles',
+    pathMatch: 'full',
+    redirectTo: '/admin-management/categories/roles',
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./features/settings/settings-page').then((module) => module.SettingsPage),
-    data: { crumb: 'settings' },
+    data: { access: ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'], crumb: 'settings' },
   },
-  {
-    path: '**',
-    loadComponent: () => import('./features/overview/pages').then((module) => module.BlankPage),
-    data: { title: 'page_not_found', message: 'check_the_address_or_go_back_to_the_overview' },
-  },
+  ...knowledgePages(false),
 ];
 
-export const routes: Routes = [
-  ...['knowledge', 'knowledge/:id'].map((path) => ({
+function knowledgePages(helpCenter: boolean): Routes {
+  return ['knowledge', 'knowledge/:id', ...(helpCenter ? ['faq'] : [])].map((path) => ({
     path,
     loadComponent: () =>
       import('./features/knowledge/knowledge-page').then((module) => module.KnowledgePage),
-    data: { crumb: 'knowledge' },
+    data: { crumb: path === 'faq' ? 'frequently_asked' : 'knowledge', publicOnly: helpCenter },
+  }));
+}
+
+const staff = ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER'];
+
+const helpPages: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/help-center/help-home').then((module) => module.HelpHome),
+    data: { crumb: 'help_center' },
+  },
+  ...knowledgePages(true),
+];
+
+const helpAccountPages: Routes = managementPages
+  .filter(
+    (route) =>
+      route.data?.['resource'] === 'tickets' ||
+      ['notifications', 'profile', 'settings'].includes(route.path ?? ''),
+  )
+  .map((route) => ({
+    ...route,
+    ...(route.path === 'tickets/:id/edit' ? { redirectTo: '/help-center/tickets/:id/view' } : {}),
+    ...(route.path === 'tickets'
+      ? {
+          loadComponent: () =>
+            import('./features/help-center/my-requests').then((module) => module.MyRequests),
+        }
+      : {}),
+    data: { ...route.data, personal: true },
+  }));
+
+const legacyPortal: CanActivateFn = async (_, state) => {
+  const session = inject(Session);
+  const router = inject(Router);
+  try {
+    await session.initialize();
+  } catch {
+    return router.parseUrl('/login');
+  }
+  return router.parseUrl(
+    (session.home.startsWith('/admin-management') ? '/admin-management' : '/help-center') +
+      state.url,
+  );
+};
+
+function legacyRedirect(base: string, skip = 0): RedirectFunction {
+  return ({ url, queryParams, fragment }) =>
+    inject(Router).createUrlTree([base, ...url.slice(skip).map((segment) => segment.path)], {
+      queryParams,
+      fragment: fragment ?? undefined,
+    });
+}
+
+const managementRoutes: Routes = managementPages.map((route) => ({
+  ...route,
+  path: route.path ? 'admin-management/' + route.path : 'admin-management',
+  ...(route.redirectTo ? {} : { canActivate: [requireSession] }),
+  data: { access: staff, ...route.data, portal: 'management' },
+}));
+
+const personalSupport: Routes = [
+  { ...transcript, data: { ...transcript.data, personal: true } },
+  {
+    path: 'live-support',
+    loadComponent: loadLiveSupport,
+    data: { personal: true, permission: ['chat:list'], crumb: 'live_support' },
+  },
+];
+const helpRoutes: Routes = [...helpPages, ...helpAccountPages, ...personalSupport].map((route) => ({
+  ...route,
+  path: route.path ? 'help-center/' + route.path : '',
+  ...(route.redirectTo ? {} : { canActivate: [requireSession] }),
+  data: { ...route.data, portal: 'help' },
+}));
+
+export const routes: Routes = [
+  ...['forgot-password', 'reset-password'].map((path) => ({
+    path,
+    loadComponent: () =>
+      import('./features/auth/password-recovery').then((module) => module.PasswordRecovery),
+    data: {
+      resetting: path === 'reset-password',
+      crumb: path === 'reset-password' ? 'reset_password' : 'forgot_password',
+    },
   })),
   {
     path: 'register',
@@ -160,5 +326,42 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((module) => module.Login),
     data: { crumb: 'sign_in' },
   },
-  ...protectedRoutes.map((route) => ({ ...route, canActivate: [requireSession] })),
+  ...helpRoutes,
+  ...managementRoutes,
+  { path: 'help-center', pathMatch: 'full', redirectTo: '/' },
+  { path: 'dashboard/user', redirectTo: '/' },
+  { path: 'management', pathMatch: 'full', redirectTo: '/admin-management' },
+  ...managementPages
+    .filter((route) => route.path)
+    .map((route) => ({
+      path: 'management/' + route.path,
+      pathMatch: 'full' as const,
+      redirectTo: legacyRedirect('/admin-management', 1),
+    })),
+  ...['knowledge', 'knowledge/:id'].map((path) => ({
+    path,
+    pathMatch: 'full' as const,
+    redirectTo: legacyRedirect('/help-center'),
+  })),
+  ...managementPages
+    .filter((route) => route.path && !route.path.startsWith('knowledge'))
+    .map((route) =>
+      helpAccountPages.some((page) => page.path === route.path)
+        ? {
+            ...route,
+            redirectTo: undefined,
+            loadComponent: route.loadComponent ?? loadWorkspace,
+            canActivate: [legacyPortal],
+          }
+        : {
+            path: route.path,
+            pathMatch: 'full' as const,
+            redirectTo: legacyRedirect('/admin-management'),
+          },
+    ),
+  {
+    path: '**',
+    loadComponent: () => import('./features/overview/pages').then((module) => module.BlankPage),
+    data: { title: 'page_not_found', message: 'check_the_address_or_go_back_to_the_overview' },
+  },
 ];

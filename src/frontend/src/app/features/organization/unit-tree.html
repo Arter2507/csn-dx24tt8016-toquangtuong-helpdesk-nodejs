@@ -10,14 +10,30 @@
   </label>
   <label class="field">
     {{ 'status' | t }}
-    <select [ngModel]="status()" (ngModelChange)="setFilter('status', $event)">
+    <select [ngModel]="appliedStatus()" (ngModelChange)="setFilter('status', $event)">
       <option value="">{{ 'all' | t }}</option>
-      <option value="ACTIVE">{{ 'member_status_active' | t }}</option>
-      <option value="PENDING_ACTIVATION">{{ 'member_status_pending_activation' | t }}</option>
-      <option value="DISABLED">{{ 'member_status_disabled' | t }}</option>
+      <option value="ACTIVE">
+        {{ (departmentsOnly() ? 'org_department_status_active' : 'member_status_active') | t }}
+      </option>
+      @if (!departmentsOnly()) {
+        <option value="PENDING_ACTIVATION">{{ 'member_status_pending_activation' | t }}</option>
+      }
+      <option value="DISABLED">
+        {{ (departmentsOnly() ? 'org_department_status_inactive' : 'member_status_disabled') | t }}
+      </option>
     </select>
   </label>
-  @if (session.hasRole('OWNER')) {
+  <button
+    type="button"
+    [attr.aria-label]="'refresh_data' | t"
+    [attr.title]="'refresh_data' | t"
+    class="icon-button refresh-icon"
+    [disabled]="busy()"
+    (click)="changed.emit()"
+  >
+    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+  </button>
+  @if (editUnits() && session.can('department:create')) {
     <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
       <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'unit_add' | t }}
     </button>
@@ -43,47 +59,176 @@
   }
 </dialog>
 
-@if (editing() !== undefined) {
-  <form class="unit-editor" #unitForm="ngForm" #unitEditor (ngSubmit)="save()">
-    <h3>{{ (editing() ? 'unit_edit' : 'unit_add') | t }}</h3>
-    <div class="number-rule-fields">
-      <label class="field"
-        >{{ 'name' | t }}<input name="name" [(ngModel)]="form.name" required maxlength="100"
-      /></label>
-      <label class="field"
-        >{{ 'code' | t
-        }}<input
-          name="code"
-          [(ngModel)]="form.code"
-          required
-          maxlength="30"
-          pattern="[A-Za-z0-9_\-]+"
-      /></label>
-      <label class="field">
-        {{ 'unit_parent' | t }}
-        <select name="parentId" [(ngModel)]="form.parentId">
-          <option [ngValue]="null">{{ organization().name }}</option>
-          @for (parent of parentOptions(); track parent.id) {
-            <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
-          }
-        </select>
-      </label>
-      <label class="checkbox-field"
-        ><input name="isActive" type="checkbox" [(ngModel)]="form.isActive" />{{
-          'in_use' | t
-        }}</label
-      >
+<dialog
+  appRightDrawer
+  #unitDrawer
+  #drawer="rightDrawer"
+  [dirty]="dirty"
+  [attr.aria-label]="'org_departments' | t"
+>
+  <span class="drawer-resize" aria-hidden="true" (pointerdown)="drawer.resize($event)"></span>
+  <header class="drawer-header">
+    <div>
+      @if (previewUnit(); as unit) {
+        <span class="status-badge">{{ unit.code }}</span>
+        <h2>{{ unit.name }}</h2>
+        <span class="iam-status" [attr.data-status]="unit.isActive ? 'ACTIVE' : 'DISABLED'">{{
+          (unit.isActive ? 'org_department_status_active' : 'org_department_status_inactive') | t
+        }}</span>
+      } @else {
+        <h2>{{ 'unit_add' | t }}</h2>
+      }
     </div>
     <div class="iam-actions">
-      <button class="primary" type="submit" [disabled]="busy() || unitForm.invalid">
-        {{ 'save_changes' | t }}
-      </button>
-      <button class="secondary" type="button" [disabled]="busy()" (click)="editing.set(undefined)">
-        {{ 'cancel' | t }}
+      @if (previewUnit(); as unit) {
+        @if (editing() === undefined && editUnits() && session.can('department:edit')) {
+          <button
+            class="secondary"
+            type="button"
+            (click)="edit(unit)"
+            [hidden]="!session.can('department:edit')"
+          >
+            {{ 'edit' | t }}
+          </button>
+        }
+      }
+      <button
+        class="icon-button"
+        type="button"
+        (click)="drawer.close()"
+        [attr.aria-label]="'close' | t"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
     </div>
-  </form>
-}
+  </header>
+  <div class="drawer-body">
+    @if (error()) {
+      <p class="notice error" role="alert">{{ error() | t }}</p>
+    }
+    @if (saved()) {
+      <p class="notice success" role="status">{{ saved() | t }}</p>
+    }
+    @if (editing() !== undefined) {
+      <form class="unit-editor" #unitForm="ngForm" #unitEditor (ngSubmit)="save()">
+        <div class="number-rule-fields">
+          <label class="field"
+            >{{ 'name' | t }}<input name="name" [(ngModel)]="form.name" required maxlength="100"
+          /></label>
+          <label class="field"
+            >{{ 'code' | t
+            }}<input
+              name="code"
+              [(ngModel)]="form.code"
+              required
+              maxlength="30"
+              pattern="[A-Za-z0-9_\-]+"
+          /></label>
+          <label class="field">
+            {{ 'unit_parent' | t }}
+            <select name="parentId" [(ngModel)]="form.parentId">
+              <option [ngValue]="null">{{ organization().name }}</option>
+              @for (parent of parentOptions(); track parent.id) {
+                <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="checkbox-field"
+            ><input name="isActive" type="checkbox" [(ngModel)]="form.isActive" />{{
+              'in_use' | t
+            }}</label
+          >
+        </div>
+        <fieldset class="iam-fields">
+          <legend>{{ 'department_permissions' | t }}</legend>
+          <label class="field"
+            >{{ 'profile_location' | t
+            }}<input name="location" maxlength="200" [(ngModel)]="form.workLocation"
+          /></label>
+          <label class="checkbox-field"
+            ><input name="process" type="checkbox" [(ngModel)]="form.canProcessTickets" />{{
+              'department_allow_processing' | t
+            }}</label
+          >
+          <label class="checkbox-field"
+            ><input
+              name="restricted"
+              type="checkbox"
+              [ngModel]="form.scopeCategories !== null"
+              (ngModelChange)="form.scopeCategories = $event ? [] : null"
+            />{{ 'department_restrict_categories' | t }}</label
+          >
+          @if (form.scopeCategories; as selected) {
+            <div class="department-category-scope wide">
+              @for (category of categories(); track category.id) {
+                <label class="checkbox-field"
+                  ><input
+                    type="checkbox"
+                    [checked]="selected.includes(category.id)"
+                    (change)="selectScope(category.id, $any($event.target).checked)"
+                  />{{ category.name }}</label
+                >
+              }
+            </div>
+          }
+        </fieldset>
+        <div class="drawer-footer">
+          <button class="primary" type="submit" [disabled]="busy() || unitForm.invalid">
+            {{ 'save_changes' | t }}
+          </button>
+          <button class="secondary" type="button" [disabled]="busy()" (click)="drawer.close()">
+            {{ 'cancel' | t }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (editing() === undefined) {
+      @if (previewUnit(); as unit) {
+        <dl class="drawer-highlights">
+          <div>
+            <dt>{{ 'unit_parent' | t }}</dt>
+            <dd>{{ parentName(unit) }}</dd>
+          </div>
+          @if (session.can('member:list')) {
+            <div>
+              <dt>{{ 'members' | t }}</dt>
+              <dd>{{ memberCount(unit.id) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'profile_location' | t }}</dt>
+            <dd>{{ unit.workLocation || '—' }}</dd>
+          </div>
+        </dl>
+        <fieldset class="iam-fieldset">
+          <legend>{{ 'department_permissions' | t }}</legend>
+          <p>
+            {{
+              (unit.canProcessTickets ? 'department_allow_processing' : 'department_no_processing')
+                | t
+            }}
+          </p>
+          @if (unit.scopeCategories; as scope) {
+            <ul>
+              @for (category of categories(); track category.id) {
+                @if (scope.includes(category.id)) {
+                  <li>{{ category.name }}</li>
+                }
+              }
+            </ul>
+          }
+        </fieldset>
+        @if (unit.updatedAt) {
+          <fieldset class="iam-fieldset">
+            <legend>{{ 'history' | t }}</legend>
+            <span>{{ 'record_updated' | t }} · {{ unit.updatedAt | date: 'short' }}</span>
+          </fieldset>
+        }
+      }
+    }
+  </div>
+</dialog>
 
 @if (error()) {
   <p class="notice error" role="alert">{{ error() | t }}</p>
@@ -160,7 +305,7 @@
     [attr.aria-label]="'organization_hierarchy' | t"
     tabindex="0"
   >
-    <table class="unit-tree-table">
+    <table appDataTable="department-tree" (rowPreview)="openUnit($event)" class="unit-tree-table">
       <thead>
         <tr>
           <th scope="col">{{ 'name' | t }}</th>
@@ -173,7 +318,7 @@
       </thead>
       <tbody>
         @for (row of rows(); track row.node.key) {
-          <tr>
+          <tr [attr.data-row-id]="row.node.unit?.id ?? null">
             <th scope="row">
               <div class="unit-tree-name" [style.--unit-depth]="row.depth">
                 @if (row.node.children.length) {
@@ -217,7 +362,14 @@
                         ? 'warning'
                         : 'neutral'
                   "
-                  >{{ statusLabel(status) | t }}</span
+                  >{{
+                    (row.node.unit
+                      ? status === 'ACTIVE'
+                        ? 'org_department_status_active'
+                        : 'org_department_status_inactive'
+                      : statusLabel(status)
+                    ) | t
+                  }}</span
                 >
               } @else {
                 —
@@ -245,22 +397,58 @@
     <ng-container
       *ngTemplateOutlet="memberActions(); context: { $implicit: member, compact: chart() }"
     />
-  } @else if (session.hasRole('OWNER')) {
+  } @else if (editUnits() && session.can('department:edit', 'department:archive')) {
     @if (node.unit; as unit) {
-      <app-row-menu [menuId]="'unit-actions-' + unit.id" [rowName]="unit.name" [compact]="chart()">
-        <button class="row-menu-item" type="button" [disabled]="busy()" (click)="edit(unit)">
-          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'unit_edit' | t }}
-        </button>
-        <button
-          class="row-menu-item is-danger"
-          type="button"
-          [disabled]="busy()"
-          (click)="askRemove(unit)"
+      @if (departmentsOnly()) {
+        <div class="iam-actions unit-row-actions">
+          <button
+            class="secondary"
+            type="button"
+            [attr.aria-label]="'unit_edit_named' | t: { name: unit.name }"
+            [disabled]="busy()"
+            (click)="edit(unit)"
+            [hidden]="!session.can('department:edit')"
+          >
+            <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
+          </button>
+          <button
+            class="text-button"
+            type="button"
+            [attr.aria-label]="'unit_delete_named' | t: { name: unit.name }"
+            [disabled]="busy()"
+            (click)="askRemove(unit)"
+            [hidden]="!session.can('department:archive')"
+          >
+            <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
+          </button>
+        </div>
+      } @else {
+        <app-row-menu
+          [menuId]="'unit-actions-' + unit.id"
+          [rowName]="unit.name"
+          [compact]="chart()"
         >
-          <i class="bi bi-trash" aria-hidden="true"></i>{{ 'unit_delete_title' | t }}
-        </button>
-      </app-row-menu>
-    } @else if (node.key === 'organization') {
+          <button
+            class="row-menu-item"
+            type="button"
+            [disabled]="busy()"
+            (click)="edit(unit)"
+            [hidden]="!session.can('department:edit')"
+          >
+            <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'unit_edit' | t }}
+          </button>
+          <button
+            class="row-menu-item is-danger"
+            type="button"
+            [disabled]="busy()"
+            (click)="askRemove(unit)"
+            [hidden]="!session.can('department:archive')"
+          >
+            <i class="bi bi-trash" aria-hidden="true"></i>{{ 'unit_delete_title' | t }}
+          </button>
+        </app-row-menu>
+      }
+    } @else if (node.key === 'organization' && session.hasRole('OWNER')) {
       <app-row-menu menuId="organization-actions" [rowName]="node.name" [compact]="chart()">
         <button class="row-menu-item" type="button" (click)="editOrganization.emit()">
           <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}

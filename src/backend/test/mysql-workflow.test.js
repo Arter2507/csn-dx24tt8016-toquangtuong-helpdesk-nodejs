@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { createInterface } from 'node:readline';
@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import mysql from 'mysql2/promise';
+import { simpleParser } from 'mailparser';
 
 test('MySQL enforces organization roles, sessions and ticket workflows', {
   skip: process.env.HELPDESK_TEST_MYSQL !== '1',
@@ -53,6 +54,18 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       await connection.query(await readFile(new URL(folder.name + '/migration.sql', migrations), 'utf8'));
     }
     await connection.query(await readFile(new URL('../sql/helpdesk-sample-data.sql', import.meta.url), 'utf8'));
+    await connection.execute("UPDATE organization_members SET unit_id = NULL WHERE user_id = 1");
+    const { backfillOrganizationUnits } = await import('../scripts/backfill-organization-units.js');
+    await backfillOrganizationUnits(connection);
+    await backfillOrganizationUnits(connection);
+    const [[backfilled]] = await connection.execute('SELECT unit_id AS id FROM organization_members WHERE user_id = 1');
+    assert.equal(Number(backfilled.id), 2);
+    const { seedSampleFaq } = await import('../scripts/seed-faq.js');
+    assert.equal(await seedSampleFaq(connection), 3);
+    assert.equal(await seedSampleFaq(connection), 0);
+    await connection.query('UPDATE knowledge_articles SET archived_at = UTC_TIMESTAMP(3)');
+    assert.equal(await seedSampleFaq(connection), 0);
+    await connection.query('UPDATE knowledge_articles SET archived_at = NULL');
     const origin = 'http://127.0.0.1:4200';
     Object.assign(process.env, {
       DATA_SOURCE: 'mysql', DB_NAME: database, UPLOAD_DIR: uploadDir, CORS_ORIGIN: origin,
@@ -127,6 +140,53 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(client().request('/auth/refresh', 'POST', {}, { Cookie: oldCookies }), 401);
     assert.deepEqual((await login(tech, 'tech')).roleCodes, ['TECHNICIAN', 'USER']);
     assert.equal((await login(admin, 'admin')).role, 'OWNER');
+    const tokenOf = invitation => new URLSearchParams(new URL(invitation.path, origin).hash.slice(1)).get('token');
+    await expectStatus(user.request('/reports/tickets'), 403);
+    assert.ok((await data(admin.request('/reports/tickets'))).length > 0);
+    const rolePath = '/organizations/roles';
+    const rulesPath = '/organizations/employee-numbering';
+    const roleInput = { name: 'QA cơ cấu', baseRole: 'USER', permissions: ['department:list', 'ticket:list', 'ticket:view'] };
+    await expectStatus(user.request(rolePath, 'POST', roleInput), 403);
+    await expectStatus(admin.request(rolePath, 'POST', { ...roleInput, permissions: ['roles:manage'] }), 422);
+    const custom = await data(admin.request(rolePath, 'POST', roleInput), 201);
+    await data(admin.request(rulesPath, 'PUT', { prefix: 'QA-', digits: 5, nextNumber: 70, departmentPrefix: true }));
+    const roleMember = await data(admin.request('/users', 'POST', {
+      fullName: 'Thành viên kiểm thử quyền', email: 'scoped.qa@example.test', role: 'USER', accessRoleId: custom.id, unitId: 2,
+    }), 201);
+    assert.match(roleMember.employeeCode, /^[A-Z0-9_-]+-00070$/);
+    const delegated = client();
+    await expectStatus(delegated.request('/auth/activate', 'POST', {
+      token: tokenOf(roleMember.invitation), password: 'scoped-test-password',
+    }), 204);
+    const delegatedAccount = await login(delegated, 'scoped.qa', 'scoped-test-password');
+    assert.deepEqual(delegatedAccount.permissions, roleInput.permissions);
+    assert.equal(delegatedAccount.accessRoleName, roleInput.name);
+    await expectStatus(delegated.request('/organizations/units'), 200);
+    await expectStatus(delegated.request('/organizations/units', 'POST', {}), 403);
+    await expectStatus(delegated.request('/tickets/1'), 404);
+    await expectStatus(delegated.request('/users'), 403);
+    await expectStatus(admin.request(rolePath + '/' + custom.id, 'DELETE'), 409);
+    await data(admin.request(rolePath + '/' + custom.id, 'PUT', { ...roleInput, permissions: ['member:edit'] }));
+    await expectStatus(delegated.request('/organizations/units'), 200);
+    await expectStatus(delegated.request('/tickets'), 403);
+    await expectStatus(delegated.request('/users/3', 'PATCH', { isActive: false }), 403);
+    await expectStatus(delegated.request('/users/1', 'PATCH', { role: 'DISPATCHER' }), 403);
+    await expectStatus(delegated.request('/users/1', 'PATCH', { email: 'cannot-change@example.test' }), 403);
+    await data(admin.request('/users/' + roleMember.id, 'PATCH', { role: 'USER', accessRoleId: null, employeeCode: 'MANUAL' }));
+    assert.equal((await data(admin.request('/users/' + roleMember.id))).employeeCode, roleMember.employeeCode);
+    await expectStatus(admin.request(rolePath + '/' + custom.id, 'DELETE'), 204);
+    const newMembers = await Promise.all(['number-alpha', 'number-beta'].map(name => data(admin.request('/users', 'POST', {
+      fullName: name, email: name + '@example.test', role: 'USER',
+    }), 201)));
+    assert.deepEqual(newMembers.map(member => member.employeeCode).sort(), ['QA-00071', 'QA-00072']);
+
+    const dispatcher = client();
+    const agentInvitation = await data(admin.request('/users', 'POST', {
+      fullName: 'Điều phối viên kiểm thử', email: 'dispatch.qa@example.test', role: 'DISPATCHER',
+    }), 201);
+    const agentToken = tokenOf(agentInvitation.invitation);
+    await expectStatus(dispatcher.request('/auth/activate', 'POST', { token: agentToken, password: 'dispatch-test-password' }), 204);
+    assert.equal((await login(dispatcher, 'dispatch.qa', 'dispatch-test-password')).role, 'DISPATCHER');
     const byUsername = client();
     assert.equal((await data(byUsername.request('/auth/login', 'POST', {
       identifier: 'TECHNICAL', password: 'password',
@@ -137,12 +197,24 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       ...knowledgeInput, title: 'Quy trình liên bộ', body: 'Kiểm tra nhật ký điều phối.', visibility: 'INTERNAL',
     }), 201);
     const guest = client();
-    assert.equal((await data(guest.request('/knowledge/' + guide.id))).body, knowledgeInput.body);
-    assert.ok((await data(guest.request('/knowledge?q=bo%20phat&categoryId=3'))).some(row => row.id === guide.id));
+    for (const path of ['/knowledge', '/knowledge?publicOnly=true', '/knowledge/categories', '/knowledge/' + guide.id, '/knowledge/' + internalGuide.id]) {
+      await expectStatus(guest.request(path), 401);
+    }
+    assert.equal((await data(user.request('/knowledge/' + guide.id))).body, knowledgeInput.body);
+    assert.ok((await data(user.request('/knowledge/categories'))).some(category => category.id === 3));
+    const articleImageId = randomUUID();
+    const image = {
+      id: articleImageId,
+      src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jx1sAAAAASUVORK5CYII=',
+    };
+    const formattedBody = '## Kiểm tra\n**Wi-Fi**\n![Minh họa](image:' + image.id + ')';
+    await data(admin.request('/knowledge/' + guide.id, 'PUT', { ...knowledgeInput, body: formattedBody + '\n' + knowledgeInput.body, images: [image] }));
+    assert.deepEqual((await data(user.request('/knowledge/' + guide.id))).images, [image]);
+    assert.ok(!(await data(user.request('/knowledge'))).find(row => row.id === guide.id).images);
+    assert.ok((await data(user.request('/knowledge?q=bo%20phat&categoryId=3'))).some(row => row.id === guide.id));
     assert.ok(!(await data(user.request('/knowledge'))).some(row => row.id === internalGuide.id));
     assert.equal((await data(tech.request('/knowledge/' + internalGuide.id))).visibility, 'INTERNAL');
     assert.ok(!(await data(tech.request('/knowledge?publicOnly=true'))).some(row => row.id === internalGuide.id));
-    await expectStatus(guest.request('/knowledge/' + internalGuide.id), 404);
     await expectStatus(user.request('/knowledge/' + internalGuide.id), 404);
     await expectStatus(tech.request('/knowledge', 'POST', knowledgeInput), 403);
     const archivedGuide = await data(admin.request('/knowledge', 'POST', { ...knowledgeInput, title: 'Bài viết sẽ lưu trữ' }), 201);
@@ -158,6 +230,15 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(user.request('/settings/ticket-number-rules'), 403);
     await expectStatus(tech.request('/settings/ticket-number-rules/3', 'PUT', {}), 403);
     assert.equal((await data(admin.request('/tickets/3'))).code, 'HD-003');
+    await expectStatus(user.request('/tickets/folders'), 403);
+    await expectStatus(user.request('/tickets?unitId=0'), 403);
+    const folders = await data(admin.request('/tickets/folders'));
+    const datedFolder = folders.find(folder => folder.categoryId === 3);
+    assert.match(datedFolder.period, /^\d{4}-(0[1-9]|1[0-2])$/);
+    const folderList = await data(admin.request('/tickets?catalogCategoryId=3&createdMonth=' + datedFolder.period));
+    assert.equal(folderList.length, folders.filter(row => row.categoryId === 3 && row.period === datedFolder.period).reduce((total, row) => total + row.total, 0));
+    const techFolders = await data(tech.request('/tickets/folders'));
+    assert.equal(techFolders.reduce((total, row) => total + row.total, 0), (await data(tech.request('/tickets'))).length);
     const specialties = await data(admin.request('/users/2/categories'));
     assert.ok(specialties.includes(2));
     await expectStatus(user.request('/users/2/categories'), 403);
@@ -194,25 +275,29 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.deepEqual(await readFile(join(uploadDir, attachment.id)), pdf);
     const path = '/tickets/' + created.id;
     assert.ok((await data(admin.request('/notifications'))).some(item => item.ticketId === created.id && item.type === 'TICKET_CREATED'));
-    assert.ok((await data(tech.request('/notifications'))).some(item => item.ticketId === created.id && item.type === 'TICKET_CREATED'));
-    assert.equal((await data(tech.request(path))).id, created.id);
-    await expectStatus(tech.request(path + '/comments', 'POST', { body: 'Chưa được giao.' }), 403);
-    await expectStatus(user.request(path, 'PATCH', { version: created.version, assigneeId: 2 }), 422);
+    assert.ok((await data(dispatcher.request('/notifications'))).some(item => item.ticketId === created.id && item.type === 'TICKET_CREATED'));
+    assert.equal((await data(dispatcher.request(path))).id, created.id);
+    await expectStatus(tech.request(path), 404);
+    await expectStatus(tech.request(path + '/comments', 'POST', { body: 'Chưa được giao.' }), 404);
+    await expectStatus(user.request(path, 'PATCH', { version: created.version, assigneeId: 2 }), 403);
     await expectStatus(user.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 2 }), 403);
-    await expectStatus(admin.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 5 }), 422);
-    const edited = await data(user.request(path, 'PATCH', { title: 'Máy in báo lỗi', version: created.version }));
-    assert.equal(edited.title, 'Máy in báo lỗi');
-    assert.equal((await data(user.request(path + '/history'))).at(-1).type, 'CONTENT_CHANGED');
-    await expectStatus(admin.request(path, 'PATCH', { title: 'Không đổi hộ', version: edited.version }), 403);
-    await expectStatus(tech.request(path, 'PATCH', { title: 'Không đổi hộ', version: edited.version }), 403);
-    await connection.execute('UPDATE tickets SET created_at = UTC_TIMESTAMP(3) - INTERVAL 11 MINUTE WHERE id = ?', [created.id]);
-    const expired = await expectStatus(user.request(path, 'PATCH', { title: 'Đã hết giờ', version: edited.version }), 403);
-    assert.equal((await expired.json()).error.code, 'TICKET_EDIT_EXPIRED');
+    await expectStatus(admin.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 2 }), 403);
+    await expectStatus(dispatcher.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 5 }), 422);
+    const blockedEdit = await expectStatus(user.request(path, 'PATCH', { title: 'Máy in báo lỗi', version: created.version }), 403);
+    assert.equal((await blockedEdit.json()).error.code, 'TICKET_IMMUTABLE');
+    await expectStatus(admin.request(path, 'PATCH', { title: 'Không đổi hộ', version: created.version }), 403);
+    await expectStatus(dispatcher.request(path, 'PATCH', { title: 'Không đổi hộ', version: created.version }), 403);
+    await expectStatus(dispatcher.request(path + '/classification', 'PUT', { version: created.version, categoryId: 3 }), 403);
+    assert.equal((await data(user.request(path))).title, created.title);
+    const initialOverview = await data(dispatcher.request('/tickets/dispatch-overview'));
+    assert.ok(initialOverview.unassigned > 0);
+    assert.ok(initialOverview.tickets.some(ticket => ticket.id === created.id));
+    await expectStatus(user.request('/tickets/dispatch-overview'), 403);
     const stream = await expectStatus(tech.request('/notifications/stream', 'GET', undefined, { Accept: 'text/event-stream' }), 200);
     assert.match(stream.headers.get('content-type'), /text\/event-stream/);
     const frames = stream.body.getReader();
     assert.match(Buffer.from((await frames.read()).value).toString(), /event: inbox/);
-    const assigned = await data(admin.request(path + '/assignee', 'PUT', { version: edited.version, assigneeId: 2 }));
+    const assigned = await data(dispatcher.request(path + '/triage', 'PUT', { version: created.version, assigneeId: 2, priority: 'HIGH' }));
     try {
       const deadline = AbortSignal.timeout(3500);
       const change = await Promise.race([
@@ -224,11 +309,14 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     } finally {
       await frames.cancel();
     }
+    assert.equal(assigned.assignments.at(-1).to.id, 2);
+    assert.equal(assigned.assignments.at(-1).to.name, 'Kỹ thuật viên mẫu');
+    await expectStatus(tech.request(path, 'PATCH', { title: 'Không đổi hộ', version: assigned.version }), 403);
     const attachmentResponse = await expectStatus(tech.request(path + '/attachments/' + attachment.id), 200);
     assert.deepEqual(Buffer.from(await attachmentResponse.arrayBuffer()), pdf);
-    await expectStatus(user.request(path, 'PATCH', { version: assigned.version, priority: 'LOW' }), 422);
+    await expectStatus(user.request(path, 'PATCH', { version: assigned.version, priority: 'LOW' }), 403);
     await expectStatus(tech.request(path + '/priority', 'PUT', { version: assigned.version, priority: 'HIGH' }), 403);
-    const priorityEdit = await data(admin.request(path + '/priority', 'PUT', { version: assigned.version, priority: 'HIGH' }));
+    const priorityEdit = await data(dispatcher.request(path + '/priority', 'PUT', { version: assigned.version, priority: 'HIGH' }));
     assert.equal(priorityEdit.priority, 'HIGH');
     const progress = await data(tech.request(path + '/transitions', 'POST', { version: priorityEdit.version, toStatus: 'IN_PROGRESS' }));
     const { deliverStatusMail } = await import('../src/modules/notifications/outgoing-mail.js');
@@ -237,7 +325,7 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.match(receivedMail[0], /To: user@example\.test/);
     assert.match(receivedMail[0], /In progress/);
     assert.match(receivedMail[0], /\/tickets\/\d+\/view/);
-    await expectStatus(tech.request(path, 'PATCH', { version: progress.version, status: 'RESOLVED' }), 422);
+    await expectStatus(tech.request(path, 'PATCH', { version: progress.version, status: 'RESOLVED' }), 403);
     await expectStatus(tech.request(path + '/transitions', 'POST', { version: progress.version, toStatus: 'PENDING_CUSTOMER' }), 422);
     const comment = await data(tech.request(path + '/comments', 'POST', { body: 'Đã thử in lại.\nHướng dẫn /knowledge/' + guide.id }), 201);
     assert.equal((await data(user.request(path + '/comments')))[0].id, comment.id);
@@ -250,26 +338,46 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.ok(!(await data(user.request(path + '/comments'))).some(item => item.id === privateComment.id));
     await expectStatus(user.request(path + '/comments', 'POST', { body: 'Ghi chú không được phép', internal: true }), 403);
     assert.equal((await data(user.request(path))).status, 'PENDING_CUSTOMER');
-    const response = await data(user.request(path + '/comments', 'POST', { body: 'Mã lỗi là 102.' }), 201);
+    await expectStatus(user.request(path + '/comments', 'POST', { body: 'Mã lỗi là 102.' }), 409);
+    assert.ok((await data(user.request(path + '/comments'))).some(item => item.system && item.body === 'Cho mình xin mã lỗi.'));
+    assert.ok((await data(user.request('/notifications'))).some(item => item.ticketId === created.id && item.type === 'INFO_REQUESTED'));
+    const supplemental = new FormData();
+    supplemental.append('ticket', JSON.stringify({ body: 'Mã lỗi là 102.', version: pending.version }));
+    supplemental.append('attachments', new Blob([pdf], { type: 'application/pdf' }), 'bo-sung.pdf');
+    const response = await data(user.request(path + '/supplement', 'POST', supplemental), 201);
+    assert.equal(response.attachments[0].name, 'bo-sung.pdf');
+    assert.ok((await data(tech.request(path + '/comments'))).some(item => item.id === response.id && item.attachments.length === 1));
+    assert.ok((await data(tech.request('/notifications'))).some(item => item.ticketId === created.id && item.type === 'INFO_RECEIVED'));
     assert.equal(response.ticketUpdate.status, 'IN_PROGRESS');
     const resumed = await data(tech.request(path));
     assert.equal(resumed.version, pending.version + 1);
     await expectStatus(tech.request(path + '/transitions', 'POST', { version: pending.version, toStatus: 'RESOLVED', cause: 'Lỗi in', note: 'Cũ' }), 409);
     await expectStatus(tech.request(path + '/transitions', 'POST', { version: resumed.version, toStatus: 'RESOLVED', note: 'Thiếu nguyên nhân' }), 422);
-    const firstResolution = await data(tech.request(path + '/transitions', 'POST', { version: resumed.version, toStatus: 'RESOLVED', cause: 'Lỗi in', note: 'Đã sửa lần đầu.' }));
+    const firstResolution = await data(tech.request(path + '/transitions', 'POST', { version: resumed.version, toStatus: 'RESOLVED', causeCode: 'HARDWARE', resolutionCode: 'REPLACED', firstContact: true, cause: 'Lỗi in', note: 'Đã sửa lần đầu.' }));
+    assert.equal(firstResolution.firstContactResolved, true);
     assert.ok(Date.parse(firstResolution.chatExpiresAt) > Date.now());
     await expectStatus(user.request(path + '/transitions', 'POST', { version: firstResolution.version, toStatus: 'IN_PROGRESS' }), 422);
     const reopened = await data(user.request(path + '/transitions', 'POST', { version: firstResolution.version, toStatus: 'IN_PROGRESS', note: 'Máy vẫn báo lỗi.' }));
     assert.equal(reopened.chatExpiresAt, null);
     const [[timestamps]] = await connection.execute('SELECT resolved_at FROM tickets WHERE id = ?', [created.id]);
     assert.equal(timestamps.resolved_at, null);
-    const resolved = await data(tech.request(path + '/transitions', 'POST', { version: reopened.version, toStatus: 'RESOLVED', cause: 'Kẹt giấy', note: 'Đã sửa.' }));
-    assert.match(resolved.history.at(-1).note, /Kẹt giấy.*\n.*Đã sửa\./);
+    const resolved = await data(tech.request(path + '/transitions', 'POST', { version: reopened.version, toStatus: 'RESOLVED', causeCode: 'HARDWARE', resolutionCode: 'GUIDED', cause: 'Kẹt giấy', note: 'Đã sửa.' }));
+    assert.equal(resolved.firstContactResolved, false);
+    assert.equal(resolved.history.at(-1).note, 'Đã sửa.');
+    assert.equal(resolved.history.at(-1).cause, 'Kẹt giấy');
+    assert.equal(resolved.history.at(-1).resolutionCode, 'GUIDED');
     assert.equal((await data(user.request(path + '/history'))).at(-1).actorName, 'Kỹ thuật viên mẫu');
-    const close = { version: resolved.version, toStatus: 'CLOSED' };
+    const close = { version: resolved.version, toStatus: 'CLOSED', note: 'Vấn đề đã được giải quyết.' };
     await expectStatus(admin.request(path + '/transitions', 'POST', close), 403);
+    await expectStatus(user.request(path + '/transitions', 'POST', { ...close, rating: 6 }), 422);
     const closed = await data(user.request(path + '/transitions', 'POST', close));
     assert.equal(closed.status, 'CLOSED');
+    assert.equal(closed.feedbackSubmitted, false);
+    await expectStatus(tech.request(path + '/feedback', 'POST', { helpful: true }), 403);
+    await data(user.request(path + '/feedback', 'POST', { helpful: true }));
+    await expectStatus(user.request(path + '/feedback', 'POST', { helpful: false }), 409);
+    assert.equal((await data(user.request(path))).feedbackSubmitted, true);
+    assert.equal(closed.history.at(-1).note, close.note);
     await expectStatus(user.request(path + '/transitions', 'POST', close), 409);
     await data(user.request(path + '/comments', 'POST', { body: 'Xác nhận thêm sau khi đóng.' }), 201);
     await connection.execute('UPDATE tickets SET closed_at = DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 25 HOUR) WHERE id = ?', [created.id]);
@@ -315,7 +423,8 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.match(downloadPhoto.headers.get('content-disposition'), /avatar\.png/);
     const profileInput = { fullName: 'Người gửi mẫu', phone: '0900000000', department: 'Hỗ trợ', jobTitle: 'Thực tập sinh', location: 'Văn phòng', birthDate: '2000-01-01', bio: 'Ghi chú ban đầu' };
     const currentProfile = await data(user.request('/profile', 'PATCH', profileInput));
-    assert.equal(currentProfile.details.department, 'Hỗ trợ');
+    assert.equal(currentProfile.details.department, undefined);
+    assert.deepEqual(currentProfile.work, { department: 'Văn phòng', jobTitle: 'Nhân viên', location: '' });
     await expectStatus(user.request('/auth/me', 'PATCH', { fullName: 'Người gửi mẫu', email: 'not-allowed@example.test' }), 403);
     await expectStatus(admin.request('/users/3', 'PATCH', {
       fullName: 'Quản trị mẫu', email: 'admin-new@example.test', isActive: true, role: 'ADMIN',
@@ -329,23 +438,28 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
 
     await expectStatus(user.request('/tasks'), 403);
     const task = await data(tech.request('/tasks', 'POST', {
-      title: 'Kiểm tra thiết bị', description: 'Hạn kiểm tra trước tuần sau', status: 'TODO', assigneeId: 2, dueDate: '2026-11-28',
+      title: 'Kiểm tra thiết bị', description: 'Hạn kiểm tra trước tuần sau', status: 'TODO', assigneeId: 2, dueDate: '2026-11-28', ticketIds: [2, 3],
     }), 201);
     assert.equal(task.dueDate, '2026-11-28');
+    assert.deepEqual(task.tickets.map(ticket => ticket.id), [2, 3]);
+    await expectStatus(tech.request('/tasks/' + task.id, 'PATCH', { version: task.version, ticketIds: [1] }), 422);
+    assert.deepEqual((await data(tech.request('/tasks'))).tasks.find(item => item.id === task.id).tickets.map(ticket => ticket.id), [2, 3]);
+    assert.deepEqual((await data(tech.request('/tasks/tickets?q=HD-003'))).map(ticket => ticket.id), [3]);
     assert.ok((await data(admin.request('/tasks'))).tasks.some(item => item.id === task.id));
 
     const slaPath = '/settings/sla';
     const policy = await data(admin.request(slaPath));
     policy.enabled = true;
-    policy.rules.VIP = structuredClone(policy.rules.STANDARD);
-    for (const rule of Object.values(policy.rules.VIP)) {
+    policy.rules.PRIORITY = structuredClone(policy.rules.STANDARD);
+    for (const rule of Object.values(policy.rules.PRIORITY)) {
       rule.response = 15;
       rule.resolution = 60;
+      rule.calendar = 'BUSINESS';
     }
     await expectStatus(user.request(slaPath), 403);
     await expectStatus(tech.request(slaPath, 'PUT', policy), 403);
     await data(admin.request(slaPath, 'PUT', policy));
-    await data(admin.request('/users/1', 'PATCH', { customerTier: 'VIP' }));
+    await data(admin.request('/users/1', 'PATCH', { customerTier: 'PRIORITY' }));
     const childCategory = await data(admin.request('/categories', 'POST', {
       code: 'NET_LOGIN', name: 'Không vào được VPN', parentId: 3,
     }), 201);
@@ -357,29 +471,107 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     const servicePath = '/tickets/' + withDeadline.id;
     const { businessDeadline } = await import('../src/modules/sla/policy.js');
     const serviceStart = new Date(withDeadline.createdAt);
+    assert.equal(withDeadline.priority, 'HIGH');
     assert.equal(withDeadline.responseDueAt, businessDeadline(serviceStart, 15, policy.week, policy.holidays).toISOString());
     assert.equal(withDeadline.resolutionDueAt, businessDeadline(serviceStart, 60, policy.week, policy.holidays).toISOString());
     assert.ok((await data(user.request('/tickets?categoryId=3'))).some(item => item.id === withDeadline.id));
     assert.ok((await data(user.request('/tickets?search=NETWORK'))).some(item => item.id === withDeadline.id));
-    await data(admin.request(servicePath + '/assignee', 'PUT', { version: withDeadline.version, assigneeId: 2 }));
-    await connection.execute('UPDATE tickets SET response_due_at = UTC_TIMESTAMP(3) + INTERVAL 10 MINUTE WHERE id = ?', [withDeadline.id]);
+    const { ticketsMysql } = await import('../src/modules/tickets/mysql.repository.js');
+    const { warnUpcomingAssignment } = await import('../src/modules/notifications/sla-warnings.js');
+    await connection.execute("UPDATE tickets SET priority = 'MEDIUM', created_at = UTC_TIMESTAMP(3) - INTERVAL 8 MINUTE WHERE id = ?", [withDeadline.id]);
+    await warnUpcomingAssignment();
+    await warnUpcomingAssignment();
+    const assignmentWarned = notices => notices.filter(item => item.ticketId === withDeadline.id && item.type === 'ASSIGNMENT_DUE');
+    assert.equal(assignmentWarned(await data(dispatcher.request('/notifications'))).length, 1);
+    assert.equal(assignmentWarned(await data(tech.request('/notifications'))).length, 0);
+    assert.equal(assignmentWarned(await data(user.request('/notifications'))).length, 0);
+    const dueOverview = await data(dispatcher.request('/tickets/dispatch-overview'));
+    assert.ok(dueOverview.dueSoon > 0);
+    await connection.execute('UPDATE tickets SET created_at = ?, priority = ? WHERE id = ?', [serviceStart, withDeadline.priority, withDeadline.id]);
+    const readyStream = (await expectStatus(tech.request('/notifications/stream'), 200)).body.getReader();
+    try {
+      await readyStream.read();
+      assert.equal(await ticketsMysql.assignAutomatically(withDeadline.id), false);
+      const due = async () => (await ticketsMysql.overdueAssignments(withDeadline.id - 1, 30)).some(row => Number(row.id) === withDeadline.id);
+      await connection.execute("UPDATE tickets SET priority = 'HIGH', created_at = UTC_TIMESTAMP(3) - INTERVAL 4 MINUTE WHERE id = ?", [withDeadline.id]);
+      assert.equal(await due(), false);
+      await connection.execute('UPDATE tickets SET created_at = UTC_TIMESTAMP(3) - INTERVAL 5 MINUTE WHERE id = ?', [withDeadline.id]);
+      assert.equal(await due(), true);
+      await connection.execute("UPDATE tickets SET priority = 'URGENT', created_at = UTC_TIMESTAMP(3) WHERE id = ?", [withDeadline.id]);
+      assert.equal(await due(), true);
+      await connection.execute('UPDATE tickets SET priority = ?, created_at = UTC_TIMESTAMP(3) - INTERVAL 11 MINUTE WHERE id = ?', [withDeadline.priority, withDeadline.id]);
+      assert.equal(await ticketsMysql.assignAutomatically(withDeadline.id), false, 'Unmapped categories wait for dispatch');
+      const [[{ unit }]] = await connection.execute('SELECT unit_id AS unit FROM organization_members WHERE user_id = 2');
+      await connection.execute('UPDATE organization_units SET scope_categories = JSON_ARRAY(?) WHERE id = ?', [childCategory.id, unit]);
+      const routed = await Promise.all(Array.from({ length: 2 }, () => ticketsMysql.assignAutomatically(withDeadline.id)));
+      assert.deepEqual(routed.sort(), [false, true]);
+    } finally {
+      await readyStream.cancel();
+    }
+    const autoRouted = await data(user.request(servicePath));
+    assert.equal(autoRouted.assigneeId, 2);
+    assert.equal(autoRouted.assignments.at(-1).automatic, true);
+    assert.equal((await data(user.request(servicePath + '/history'))).at(-1).actorName, null);
+    await connection.execute("UPDATE tickets SET priority = 'URGENT', response_risk_at = UTC_TIMESTAMP(3), response_due_at = UTC_TIMESTAMP(3) + INTERVAL 10 MINUTE WHERE id = ?", [withDeadline.id]);
     const { warnUpcomingSla } = await import('../src/modules/notifications/sla-warnings.js');
     await warnUpcomingSla();
     await warnUpcomingSla();
-    const upcoming = (await data(tech.request('/notifications'))).filter(item => item.ticketId === withDeadline.id && item.type === 'SLA_RESPONSE_DUE');
+    const upcoming = (await data(admin.request('/notifications'))).filter(item => item.ticketId === withDeadline.id && item.type === 'SLA_RESPONSE_DUE');
     assert.equal(upcoming.length, 1);
+    assert.equal((await data(tech.request('/notifications'))).filter(item => item.ticketId === withDeadline.id && item.type === 'SLA_RESPONSE_DUE').length, 1);
+    await connection.execute('UPDATE tickets SET response_due_at = UTC_TIMESTAMP(3) - INTERVAL 1 MINUTE WHERE id = ?', [withDeadline.id]);
+    await warnUpcomingSla();
+    await warnUpcomingSla();
+    const breached = notices => notices.filter(item => item.ticketId === withDeadline.id && item.type === 'SLA_RESPONSE_BREACHED');
+    assert.equal(breached(await data(admin.request('/notifications'))).length, 1);
+    assert.equal(breached(await data(tech.request('/notifications'))).length, 1);
+    assert.equal(breached(await data(user.request('/notifications'))).length, 0);
     await data(tech.request(servicePath + '/comments', 'POST', { body: 'Nội bộ', internal: true }), 201);
     assert.equal((await data(user.request(servicePath))).firstResponseAt, null);
     const reply = await data(tech.request(servicePath + '/comments', 'POST', { body: 'Đã nhận yêu cầu.' }), 201);
     assert.equal((await data(user.request(servicePath))).firstResponseAt, reply.createdAt);
     const previous = await data(tech.request(servicePath));
-    const technicians = await data(tech.request(servicePath + '/assignee'));
+    const technicians = await data(dispatcher.request(servicePath + '/assignee'));
     assert.ok(technicians.some(item => item.id === 5));
     await expectStatus(user.request(servicePath + '/assignee', 'PUT', { version: previous.version, assigneeId: 5 }), 403);
-    const transferred = await data(tech.request(servicePath + '/assignee', 'PUT', { version: previous.version, assigneeId: 5 }));
+    await expectStatus(tech.request(servicePath + '/assignee', 'PUT', { version: previous.version, assigneeId: 5 }), 403);
+    const transferred = await data(dispatcher.request(servicePath + '/assignee', 'PUT', { version: previous.version, assigneeId: 5 }));
+    assert.equal(transferred.assignments.at(-1).from.id, 2);
     assert.equal(transferred.assigneeId, 5);
-    await expectStatus(tech.request(servicePath), 404);
-    await data(admin.request(servicePath + '/assignee', 'PUT', { version: transferred.version, assigneeId: 2 }));
+    assert.equal((await data(tech.request(servicePath))).canProcess, false);
+    const returned = await data(dispatcher.request(servicePath + '/assignee', 'PUT', { version: transferred.version, assigneeId: 2 }));
+    const working = await data(tech.request(servicePath + '/transitions', 'POST', { version: returned.version, toStatus: 'IN_PROGRESS' }));
+    const holdInput = { version: working.version, reason: 'MAINTENANCE', note: 'Lịch bảo trì đã báo cho người gửi.' };
+    await expectStatus(user.request(servicePath + '/sla-hold', 'PUT', holdInput), 403);
+    const onHold = await data(tech.request(servicePath + '/sla-hold', 'PUT', holdInput));
+    assert.equal(onHold.sla.holdReason, 'MAINTENANCE');
+    assert.equal(onHold.sla.resolution.state, 'paused');
+    await expectStatus(tech.request(servicePath + '/transitions', 'POST', { version: onHold.version, toStatus: 'PENDING_CUSTOMER', note: 'Đang bảo trì.' }), 409);
+    const offHold = await data(admin.request(servicePath + '/sla-hold', 'PUT', { version: onHold.version, reason: null, note: 'Đã xong bảo trì.' }));
+    assert.equal(offHold.sla.holdReason, null);
+    assert.ok(Date.parse(offHold.resolutionDueAt) >= Date.parse(onHold.resolutionDueAt));
+    const asked = await data(tech.request(servicePath + '/transitions', 'POST', { version: offHold.version, toStatus: 'PENDING_CUSTOMER', note: 'Cần mã lỗi.' }));
+    assert.equal(asked.sla.holdReason, 'CUSTOMER');
+    await data(user.request(servicePath + '/supplement', 'POST', { version: asked.version, body: 'Mã lỗi 811.' }), 201);
+    const continued = await data(tech.request(servicePath));
+    assert.equal(continued.sla.holdReason, null);
+    const routine = await data(dispatcher.request(servicePath + '/priority', 'PUT', { version: continued.version, priority: 'LOW' }));
+    const routineDone = await data(tech.request(servicePath + '/transitions', 'POST', { version: routine.version, toStatus: 'RESOLVED', resolutionCode: 'CONFIGURED' }));
+    assert.equal(routineDone.history.at(-1).resolutionCode, 'CONFIGURED');
+    assert.equal(routineDone.history.at(-1).note, null);
+    const [[{ scopeUnit }]] = await connection.execute('SELECT unit_id AS scopeUnit FROM organization_members WHERE user_id = 2');
+    const otherUnit = await data(admin.request('/organizations/units', 'POST', {
+      name: 'Phòng phần cứng QA', code: 'QA-HARDWARE', isActive: true, parentId: null,
+      workLocation: 'Tầng 2', canProcessTickets: true, scopeCategories: [2],
+    }), 201);
+    const outOfScope = await data(user.request('/tickets', 'POST', { title: 'VPN mới', description: 'Không mở VPN', categoryId: childCategory.id }), 201);
+    await data(admin.request('/users/2', 'PATCH', { unitId: otherUnit.id }));
+    assert.deepEqual((await data(tech.request('/profile'))).work, { department: otherUnit.name, jobTitle: 'Chuyên viên', location: 'Tầng 2' });
+    assert.equal((await data(tech.request(servicePath))).canProcess, false);
+    await expectStatus(tech.request('/tickets/' + outOfScope.id), 404);
+    await expectStatus(dispatcher.request('/tickets/' + outOfScope.id + '/assignee', 'PUT', { version: outOfScope.version, assigneeId: 2 }), 422);
+    await data(admin.request('/users/2', 'PATCH', { unitId: Number(scopeUnit) }));
+    await connection.execute('UPDATE organization_units SET scope_categories = NULL WHERE id = ?', [scopeUnit]);
     await data(admin.request(slaPath, 'PUT', { ...policy, enabled: false }));
 
     const jobs = () => data(admin.request('/backups'));
@@ -413,13 +605,14 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await data(admin.request('/categories/' + childCategory.id, 'PATCH', { parentId: null }));
     const changedGuide = { ...knowledgeInput, body: 'Nội dung cập nhật sau khi sao lưu' };
     await data(admin.request('/knowledge/' + guide.id, 'PUT', changedGuide));
-    assert.equal((await data(guest.request('/knowledge/' + guide.id))).body, changedGuide.body);
+    assert.equal((await data(user.request('/knowledge/' + guide.id))).body, changedGuide.body);
     await data(admin.request(slaPath, 'PUT', { ...policy, enabled: false, holidays: [{ date: '2026-12-12', name: 'Ngày nghỉ kiểm thử' }] }));
     await expectStatus(user.request('/backups/' + manual.id + '/restore', 'POST', { confirmed: true }), 403);
     await expectStatus(admin.request('/backups/' + manual.id + '/restore', 'POST', { confirmed: false }), 422);
     const restored = await data(admin.request('/backups/' + manual.id + '/restore', 'POST', { confirmed: true }));
     assert.equal((await jobs()).jobs.find(job => job.id === restored.safetyBackupId).kind, 'pre_restore');
     assert.equal((await data(tech.request('/tasks'))).tasks.find(item => item.id === task.id).status, 'TODO');
+    assert.deepEqual((await data(tech.request('/tasks'))).tasks.find(item => item.id === task.id).tickets.map(ticket => ticket.id), [2, 3]);
     await expectStatus(tech.request('/tasks/' + task.id, 'PATCH', { status: 'DONE', version: movedTask.version }), 409);
     assert.equal((await data(user.request('/profile'))).details.bio, 'Ghi chú ban đầu');
     assert.equal((await data(user.request('/profile'))).email, 'user-changed@example.test');
@@ -427,8 +620,10 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.equal(restoredRule.prefix, 'PYCM');
     assert.equal(restoredRule.nextNumber, 4);
     assert.equal((await data(admin.request('/categories/' + childCategory.id))).parentId, 3);
-    assert.equal((await data(guest.request('/knowledge/' + guide.id))).body, knowledgeInput.body);
-    assert.deepEqual((await data(admin.request(slaPath))).rules.VIP, policy.rules.VIP);
+    const restoredGuide = await data(user.request('/knowledge/' + guide.id));
+    assert.equal(restoredGuide.body, formattedBody + '\n' + knowledgeInput.body);
+    assert.deepEqual(restoredGuide.images, [image]);
+    assert.deepEqual((await data(admin.request(slaPath))).rules.PRIORITY, policy.rules.PRIORITY);
     assert.deepEqual((await data(admin.request(slaPath))).holidays, []);
 
     const sourceMail = Buffer.from('From: user-changed@example.test\r\nTo: support@example.test\r\nMessage-ID: <qa-1@example.test>\r\nSubject: VPN trouble\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nVPN is offline.\r\n');
@@ -468,17 +663,17 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       }
       const partialCode = await data(admin.request('/tickets?search=' + encodeURIComponent(primary.code.slice(1, -1))));
       assert.ok(partialCode.some(row => row.id === primary.id));
-      assert.ok((await data(admin.request('/tickets/technicians?categoryId=3'))).some(person => person.id === 2));
+      assert.ok((await data(dispatcher.request('/tickets/technicians?categoryId=3'))).some(person => person.id === 2));
       const batchAssign = { selection: [primary, duplicate].map(batchTicket), update: { assigneeId: 2 } };
       await expectStatus(tech.request('/tickets/batch', 'POST', batchAssign), 403);
       const differentCategory = await data(user.request('/tickets', 'POST', {
         title: 'Phiếu khác loại', description: 'Kiểm tra phần cứng', categoryId: 2,
       }), 201);
       const mixedBatch = { ...batchAssign, selection: [primary, differentCategory].map(batchTicket) };
-      assert.equal((await (await expectStatus(admin.request('/tickets/batch', 'POST', mixedBatch), 422)).json()).error.code, 'BATCH_CATEGORY');
+      assert.equal((await (await expectStatus(dispatcher.request('/tickets/batch', 'POST', mixedBatch), 422)).json()).error.code, 'BATCH_CATEGORY');
       assert.equal((await data(admin.request('/tickets/' + primary.id))).assigneeId, null);
-      assert.equal((await data(admin.request('/tickets/batch', 'POST', batchAssign))).count, 2);
-      await expectStatus(admin.request('/tickets/batch', 'POST', batchAssign), 409);
+      assert.equal((await data(dispatcher.request('/tickets/batch', 'POST', batchAssign))).count, 2);
+      await expectStatus(dispatcher.request('/tickets/batch', 'POST', batchAssign), 409);
       const assigned = await Promise.all([primary, duplicate].map(row => data(admin.request('/tickets/' + row.id))));
       assert.ok(assigned.every(row => row.assigneeId === 2 && row.version === primary.version + 1));
       const otherRequester = await data(tech.request('/tickets', 'POST', {
@@ -498,7 +693,7 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       const sourceComments = await data(user.request('/tickets/' + duplicate.id + '/comments'));
       assert.equal(sourceComments[0].body, 'Trao đổi trước khi gộp');
       await expectStatus(tech.request('/tickets/' + duplicate.id), 404);
-      await expectStatus(user.request('/tickets/' + duplicate.id, 'PATCH', { version: source.version }), 404);
+      await expectStatus(user.request('/tickets/' + duplicate.id, 'PATCH', { version: source.version }), 403);
       assert.ok(!(await data(user.request('/tickets?pageSize=100'))).some(row => row.id === duplicate.id));
     });
 
@@ -507,7 +702,7 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     const registration = { email: 'newcomer@example.test', fullName: 'Người tự đăng ký', password };
     await data(newcomer.request('/auth/register', 'POST', registration), 201);
     assert.equal((await login(newcomer, 'newcomer', password)).status, 'UNASSIGNED');
-    for (const path of ['/tickets', '/tasks', '/profile', '/users', '/organizations', '/notifications', '/backups']) {
+    for (const path of ['/tickets', '/tasks', '/profile', '/users', '/organizations', '/notifications', '/backups', '/knowledge', '/knowledge/categories', '/knowledge/' + guide.id]) {
       const blocked = await expectStatus(newcomer.request(path), 403);
       assert.equal((await blocked.json()).error.code, 'ORGANIZATION_REQUIRED');
     }
@@ -524,13 +719,12 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     const invitedAdmin = await data(admin.request('/users', 'POST', {
       email: 'operator@example.test', fullName: 'Quản trị được mời', role: 'ADMIN',
     }), 201);
-    const tokenOf = invitation => new URLSearchParams(new URL(invitation.path, origin).hash.slice(1)).get('token');
     const operator = client();
     await expectStatus(operator.request('/auth/activate', 'POST', { token: tokenOf(invitedAdmin.invitation), password }), 204);
     assert.equal((await login(operator, 'operator', password)).role, 'ADMIN');
     await data(operator.request('/organizations'));
     await expectStatus(operator.request('/organizations', 'PUT', { name: 'Khác', code: 'DIFFERENT', description: '' }), 403);
-    await expectStatus(operator.request('/backups'), 403);
+    await expectStatus(operator.request('/backups'), 200);
     await expectStatus(operator.request('/users/3', 'PATCH', { isActive: false }), 403);
     await context.test('organization units and atomic member and category status changes', async () => {
       const unitsPath = '/organizations/units';
@@ -541,21 +735,21 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       await expectStatus(tech.request(unitsPath), 403);
       await expectStatus(user.request(unitsPath), 403);
       const newUnit = { name: 'Bộ phận kiểm thử', code: 'QA-TEAM', parentId: null, isActive: true };
-      await expectStatus(operator.request(unitsPath, 'POST', newUnit), 403);
-      const parent = await data(admin.request(unitsPath, 'POST', newUnit), 201);
+      await expectStatus(tech.request(unitsPath, 'POST', newUnit), 403);
+      const parent = await data(operator.request(unitsPath, 'POST', newUnit), 201);
       await expectStatus(admin.request(unitsPath, 'POST', newUnit), 409);
       const childInput = { ...newUnit, name: 'Nhóm kiểm thử', code: 'QA-GROUP', parentId: parent.id };
       const child = await data(admin.request(unitsPath, 'POST', childInput), 201);
       await expectStatus(admin.request(unitsPath + '/' + parent.id, 'DELETE'), 409);
       const empty = await data(admin.request(unitsPath, 'POST', { ...newUnit, code: 'QA-EMPTY' }), 201);
-      await expectStatus(operator.request(unitsPath + '/' + empty.id, 'DELETE'), 403);
-      await expectStatus(admin.request(unitsPath + '/' + empty.id, 'DELETE'), 204);
+      await expectStatus(user.request(unitsPath + '/' + empty.id, 'DELETE'), 403);
+      await expectStatus(operator.request(unitsPath + '/' + empty.id, 'DELETE'), 204);
       assert.ok(!(await data(admin.request(unitsPath))).some(unit => unit.id === empty.id));
       await expectStatus(admin.request(unitsPath + '/' + parent.id, 'PUT', { ...newUnit, parentId: child.id }), 422);
       const moved = await data(operator.request('/users/' + linked.id, 'PATCH', { unitId: child.id }));
       assert.equal(moved.department, child.name);
       assert.equal(moved.unitId, child.id);
-      await data(admin.request(unitsPath + '/' + child.id, 'PUT', { ...childInput, name: 'Nhóm mới', isActive: false }));
+      await data(operator.request(unitsPath + '/' + child.id, 'PUT', { ...childInput, name: 'Nhóm mới', isActive: false }));
       assert.equal((await data(operator.request('/users/' + linked.id))).department, 'Nhóm mới');
       await expectStatus(operator.request('/users/2', 'PATCH', { unitId: child.id }), 422);
       await expectStatus(operator.request(batchMembersPath, 'PATCH', { ids: [linked.id, 3], isActive: false }), 403);
@@ -579,6 +773,10 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     });
     await expectStatus(operator.request('/users/3/avatar', 'POST', avatar), 403);
     await expectStatus(operator.request('/users/' + linked.id + '/avatar', 'POST', avatar), 204);
+    await data(operator.request('/users/' + linked.id, 'PATCH', { position: 'Nhân viên kiểm thử' }));
+    const headerAccount = await data(newcomer.request('/auth/me'));
+    assert.equal(headerAccount.position, 'Nhân viên kiểm thử');
+    assert.equal(headerAccount.hasAvatar, true);
     const staffPhoto = await expectStatus(operator.request('/users/' + linked.id + '/avatar'), 200);
     assert.deepEqual(Buffer.from(await staffPhoto.arrayBuffer()), photo);
     await expectStatus(newcomer.request('/users/' + linked.id + '/avatar'), 403);
@@ -587,7 +785,7 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(operator.request('/users', 'POST', {
       email: 'peer@example.test', fullName: 'Ngoài quyền', role: 'ADMIN',
     }), 403);
-    assert.equal((await data(operator.request('/users/' + linked.id, 'PATCH', { isActive: false }))).employeeCode, 'NEW-001');
+    assert.equal((await data(operator.request('/users/' + linked.id, 'PATCH', { isActive: false }))).employeeCode, linked.employeeCode);
     await expectStatus(newcomer.request('/auth/me'), 401);
     await data(operator.request('/users/' + linked.id, 'PATCH', { isActive: true, role: 'TECHNICIAN' }));
     assert.equal((await login(newcomer, 'newcomer', password)).role, 'TECHNICIAN');
@@ -614,9 +812,70 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(tech.request('/auth/me/password', 'PATCH', { currentPassword: 'local-test-password', newPassword: 'next-test-password' }), 204);
     await expectStatus(tech.request('/auth/me'), 401);
     await login(tech, 'created', 'next-test-password');
+    await context.test('password recovery sends a one-use link and revokes active sessions', async () => {
+      const before = receivedMail.length;
+      const recovery = client();
+      await expectStatus(recovery.request('/auth/forgot-password', 'POST', { email: 'nonexistent@example.test' }), 202);
+      await expectStatus(recovery.request('/auth/forgot-password', 'POST', { email: other.email }), 202);
+      for (let attempt = 0; attempt < 30 && receivedMail.length === before; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.equal(receivedMail.length, before + 1);
+      const mail = await simpleParser(receivedMail.at(-1));
+      const token = /\/reset-password#token=([0-9a-f]{64})/.exec(mail.text)?.[1];
+      assert.ok(token);
+      const reset = { token, password: 'recovered-test-password' };
+      await expectStatus(recovery.request('/auth/reset-password', 'POST', reset), 204);
+      await expectStatus(recovery.request('/auth/reset-password', 'POST', reset), 422);
+      await expectStatus(tech.request('/auth/me'), 401);
+      await expectStatus(tech.request('/auth/refresh', 'POST', {}), 401);
+      await login(tech, 'created', reset.password);
+    });
     await expectStatus(admin.request('/users/' + other.id, 'PATCH', { isActive: false }), 200);
     await expectStatus(tech.request('/auth/me'), 401);
     await expectStatus(tech.request('/auth/refresh', 'POST', {}), 401);
+    await context.test('live support routes a bot chat to a dispatcher and converts it exactly once', async () => {
+      const path = '/live-support';
+      const requester = client();
+      const agent = client();
+      await login(requester, 'lan.nguyen');
+      const employee = await data(admin.request('/users', 'POST', {
+        email: 'chat-agent@example.test', fullName: 'Tổng đài kiểm thử', role: 'DISPATCHER',
+      }), 201);
+      await expectStatus(agent.request('/auth/activate', 'POST', { token: tokenOf(employee.invitation), password }), 204);
+      assert.equal((await login(agent, 'chat-agent', password)).role, 'DISPATCHER');
+      await expectStatus(requester.request(path + '/queue'), 403);
+      const { id } = await data(requester.request(path, 'POST', { language: 'vi' }), 201);
+      assert.equal((await data(requester.request(path, 'POST', { language: 'vi' }), 201)).id, id);
+      const chat = path + '/' + id;
+      await expectStatus(requester.request(chat + '/messages', 'POST', { body: 'Tôi quên mật khẩu' }), 204);
+      assert.equal((await data(requester.request(chat))).messages.at(-1).sender, 'BOT');
+      await expectStatus(requester.request(chat + '/messages', 'POST', { body: 'Tôi cần báo sự cố chưa có trong kịch bản' }), 204);
+      assert.ok((await data(agent.request(path + '/queue'))).some(row => row.id === id && row.state === 'WAITING'));
+      const overview = await data(agent.request('/tickets/dispatch-overview'));
+      assert.ok(overview.activeChats > 0);
+      assert.ok(overview.chats.some(row => row.id === id && row.state === 'WAITING'));
+      assert.ok((await data(agent.request('/notifications'))).some(item => item.type === 'LIVE_SUPPORT_QUEUED'));
+      await expectStatus(agent.request(chat), 404);
+      await expectStatus(agent.request(chat + '/claim', 'POST', {}), 204);
+      await expectStatus(agent.request(chat + '/messages', 'POST', { body: 'Tôi đang kiểm tra.' }), 204);
+      const fields = { title: 'Sự cố chuyển từ chat', categoryId: 3 };
+      const converted = await Promise.all([data(agent.request(chat + '/convert', 'POST', fields)), data(agent.request(chat + '/convert', 'POST', fields))]);
+      assert.equal(converted[0].ticketId, converted[1].ticketId);
+      const ticketId = converted[0].ticketId;
+      assert.equal((await data(requester.request('/tickets/' + ticketId))).requesterId, 4);
+      const history = await data(requester.request(path + '/tickets/' + ticketId));
+      assert.equal(history.session.closeReason, 'CONVERTED');
+      assert.equal(history.messages.at(-1).sender, 'DISPATCHER');
+      await expectStatus(requester.request(chat + '/rate', 'POST', { rating: 5 }), 204);
+      assert.equal((await data(requester.request(chat))).session.rating, 5);
+      const idle = await data(requester.request(path, 'POST', { language: 'en' }), 201);
+      await connection.execute('UPDATE live_support_sessions SET last_activity_at = DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 11 MINUTE) WHERE id = ?', [idle.id]);
+      const { expireLiveSupport } = await import('../src/modules/live-support/live-support.service.js');
+      await expireLiveSupport();
+      assert.equal((await data(requester.request(path + '/' + idle.id))).session.closeReason, 'IDLE');
+      await expectStatus(requester.request(path + '/' + idle.id + '/messages', 'POST', { body: 'Too late' }), 409);
+    });
     const adminCookies = admin.cookieHeader();
     await expectStatus(admin.request('/auth/logout', 'POST', {}), 204);
     await expectStatus(client().request('/auth/me', 'GET', undefined, { Cookie: adminCookies }), 401);

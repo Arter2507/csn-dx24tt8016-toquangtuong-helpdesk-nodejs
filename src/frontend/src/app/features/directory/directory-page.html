@@ -5,7 +5,7 @@
   </div>
 </header>
 <div class="portal-grid">
-  @for (entry of entries; track entry.path) {
+  @for (entry of entries(); track entry.path) {
     <section class="panel portal-card">
       <h2><i class="bi" [class]="entry.icon" aria-hidden="true"></i>{{ entry.label | t }}</h2>
       <p class="muted">{{ entry.description | t }}</p>

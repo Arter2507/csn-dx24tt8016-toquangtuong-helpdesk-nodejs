@@ -1,5 +1,6 @@
+import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import {
   Component,
   computed,
@@ -11,13 +12,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { auditTime, finalize } from 'rxjs';
 import { Translate, I18n, errorKey } from '../../core/i18n/i18n';
 import { ApiResponse } from '../../core/http/api-response';
 import { calendarDay, calendarMonth } from '../../shared/date/calendar-date';
 import { Session } from '../../core/auth/session';
 import { DispatchBoard } from './dispatch-board';
+import { formatTicketCode, ticketStatuses } from '../../shared/data/workspace-labels';
+import { Notifications } from '../notifications/notifications';
 
 type Status = 'TODO' | 'DOING' | 'DONE';
 type View = 'board' | 'calendar' | 'table' | 'dispatch';
@@ -32,6 +35,13 @@ export interface Task extends TaskData {
   id: number;
   version: number;
   canEdit: boolean;
+  tickets: LinkedTicket[];
+}
+export interface LinkedTicket {
+  id: number;
+  title: string;
+  code: string;
+  status: string;
 }
 interface Member {
   id: number;
@@ -46,7 +56,7 @@ const empty = (): TaskData => ({
   dueDate: null,
 });
 @Component({
-  imports: [DatePipe, FormsModule, Translate, DispatchBoard],
+  imports: [DataTable, DatePipe, FormsModule, Translate, DispatchBoard, RouterLink],
   templateUrl: './tasks.html',
 })
 export class TasksPage {
@@ -55,21 +65,21 @@ export class TasksPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
+  private readonly notifications = inject(Notifications);
   private readonly editor = viewChild<ElementRef<HTMLDialogElement>>('editor');
   readonly i18n = inject(I18n);
+  readonly dispatcher = this.session.hasRole('DISPATCHER');
   readonly tasks = signal<Task[]>([]);
   readonly members = signal<Member[]>([]);
   readonly loading = signal(true);
   readonly pending = signal(false);
   readonly error = signal('');
   readonly editError = signal('');
+  readonly views: View[] = ['dispatch', 'board', 'calendar', 'table'];
   readonly view = signal<View>(
-    this.route.snapshot.queryParamMap.get('view') === 'calendar' ? 'calendar' : 'board',
-  );
-  readonly views = computed<View[]>(() =>
-    this.session.mode() === 'mysql' && this.session.hasRole('ADMIN')
-      ? ['board', 'dispatch', 'calendar', 'table']
-      : ['board', 'calendar', 'table'],
+    !this.dispatcher && this.route.snapshot.queryParamMap.get('view') === 'calendar'
+      ? 'calendar'
+      : 'dispatch',
   );
   readonly states: Status[] = ['TODO', 'DOING', 'DONE'];
   readonly columns = computed(() =>
@@ -101,11 +111,30 @@ export class TasksPage {
   });
   readonly over = signal<Status | null>(null);
   readonly editing = signal<Task | null>(null);
+  readonly pickerOpen = signal(false);
+  readonly ticketSearch = signal('');
+  readonly links = signal<LinkedTicket[]>([]);
+  readonly ticketSuggestions = httpResource<ApiResponse<LinkedTicket[]>>(() =>
+    this.pickerOpen()
+      ? { url: url + '/tickets', params: { q: this.ticketSearch().trim().slice(0, 100) } }
+      : undefined,
+  );
+  readonly formatCode = formatTicketCode;
+  readonly statusLabel = (value: string) =>
+    ticketStatuses.find((status) => status.value === value)?.label ?? '';
   private linkedTask = Number(this.route.snapshot.queryParamMap.get('task'));
   draft = empty();
 
   constructor() {
+    if (this.dispatcher) return;
     this.load();
+    if (this.session.mode() === 'mysql') {
+      this.notifications.ticketChanges
+        .pipe(auditTime(250), takeUntilDestroyed(this.destroy))
+        .subscribe(() => {
+          if (!this.loading() && !this.pending()) this.load();
+        });
+    }
   }
 
   load() {
@@ -156,7 +185,26 @@ export class TasksPage {
         }
       : { ...empty(), dueDate };
     this.editError.set('');
+    this.links.set(task?.tickets ?? []);
+    this.ticketSearch.set('');
+    this.pickerOpen.set(task?.canEdit !== false);
     this.editor()?.nativeElement.showModal();
+  }
+
+  openForTicket(ticket: LinkedTicket) {
+    this.open();
+    this.links.set([ticket]);
+  }
+
+  addTicket(ticket: LinkedTicket) {
+    if (this.links().length < 20 && !this.links().some((row) => row.id === ticket.id)) {
+      this.links.update((rows) => [...rows, ticket]);
+      this.ticketSearch.set('');
+    }
+  }
+
+  removeTicket(id: number) {
+    this.links.update((rows) => rows.filter((row) => row.id !== id));
   }
 
   close() {
@@ -164,6 +212,7 @@ export class TasksPage {
   }
 
   clearTaskLink() {
+    this.pickerOpen.set(false);
     if (!this.route.snapshot.queryParamMap.has('task')) return;
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -216,12 +265,20 @@ export class TasksPage {
   save() {
     const task = this.editing();
     if (this.pending() || (task && !task.canEdit) || !this.draft.title.trim()) return;
-    this.persist(task, { ...this.draft, dueDate: this.draft.dueDate || null }, true);
+    this.persist(
+      task,
+      {
+        ...this.draft,
+        dueDate: this.draft.dueDate || null,
+        ticketIds: this.links().map((row) => row.id),
+      },
+      true,
+    );
   }
 
   private persist(
     task: Task | null,
-    changes: Partial<TaskData>,
+    changes: Partial<TaskData> & { ticketIds?: number[] },
     dialog: boolean,
     checkbox?: HTMLInputElement,
   ) {

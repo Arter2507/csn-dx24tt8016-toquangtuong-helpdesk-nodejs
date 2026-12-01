@@ -1,20 +1,27 @@
 import { AppError } from '../../shared/errors.js';
+import { effectivePermissions } from '../organizations/permissions.js';
 import { pool } from '../../database/pool.js';
 
 const accountColumns = 'u.id, u.email, u.username, u.full_name AS fullName, u.is_active AS isActive';
 
 async function account(where, values) {
   const [rows] = await pool.execute(
-    `SELECT ${accountColumns}, m.role, m.organization_id AS organizationId, o.name AS organizationName
+    `SELECT ${accountColumns}, m.role, m.position, m.organization_id AS organizationId, o.name AS organizationName,
+      m.access_role_id AS accessRoleId, r.name AS accessRoleName, r.permissions,
+      EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar_mime IS NOT NULL) AS hasAvatar
      FROM users u LEFT JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organizations o ON o.id = m.organization_id
+     LEFT JOIN access_roles r ON r.organization_id = m.organization_id AND r.id = m.access_role_id AND r.archived_at IS NULL
      WHERE ${where} AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
     values,
   );
   if (!rows.length) return null;
-  const { id, email, username, fullName, role, organizationId, organizationName } = rows[0];
+  const { id, email, username, fullName, role, position, organizationId, organizationName, hasAvatar, accessRoleId, accessRoleName, permissions } = rows[0];
   return {
-    id: Number(id), email, username, fullName, role, organizationId, organizationName, isActive: true,
+    id: Number(id), email, username, fullName, role, position, organizationId, organizationName,
+    accessRoleId: accessRoleId == null ? null : Number(accessRoleId), accessRoleName,
+    permissions: effectivePermissions({ role, accessRoleId, permissions }),
+    hasAvatar: Boolean(hasAvatar), isActive: true,
     status: organizationId ? 'ACTIVE' : 'UNASSIGNED',
     roleCodes: role ? [...new Set([role, 'USER'])] : [],
   };
@@ -48,6 +55,43 @@ export const authRepository = {
          AND u.is_active = 1 AND u.password_hash IS NULL`, [passwordHash, tokenHash],
     );
     return result.affectedRows === 1;
+  },
+  async requestPasswordReset(email, tokenHash) {
+    const [result] = await pool.execute(
+      `UPDATE users SET password_reset_token_hash = ?,
+          password_reset_expires_at = UTC_TIMESTAMP(3) + INTERVAL 30 MINUTE
+       WHERE email = ? AND is_active = 1 AND password_hash IS NOT NULL
+          AND (password_reset_expires_at IS NULL OR password_reset_expires_at <= UTC_TIMESTAMP(3) + INTERVAL 29 MINUTE)`,
+      [tokenHash, email],
+    );
+    return result.affectedRows === 1;
+  },
+  async resetPassword(tokenHash, passwordHash) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [[user]] = await conn.execute(
+        `SELECT id FROM users
+         WHERE password_reset_token_hash = ? AND password_reset_expires_at > UTC_TIMESTAMP(3)
+           AND is_active = 1 AND password_hash IS NOT NULL FOR UPDATE`,
+        [tokenHash],
+      );
+      if (user) {
+        await conn.execute(
+          `UPDATE users SET password_hash = ?, password_reset_token_hash = NULL,
+              password_reset_expires_at = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id = ?`,
+          [passwordHash, user.id],
+        );
+        await revokeUserSessions(conn, user.id);
+      }
+      await conn.commit();
+      return Boolean(user);
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
   },
   session(id, userId) {
     return account(`u.id = ? AND EXISTS (
@@ -106,14 +150,13 @@ export const authRepository = {
     try {
       await conn.beginTransaction();
       const [result] = await conn.execute(
-        'UPDATE users SET password_hash = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND is_active = 1 AND password_hash = ?',
+        `UPDATE users SET password_hash = ?, password_reset_token_hash = NULL,
+            password_reset_expires_at = NULL, updated_at = UTC_TIMESTAMP(3)
+         WHERE id = ? AND is_active = 1 AND password_hash = ?`,
         [newHash, id, currentHash],
       );
       if (result.affectedRows) {
-        await conn.execute(
-          'UPDATE auth_sessions SET revoked_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND revoked_at IS NULL',
-          [id],
-        );
+        await revokeUserSessions(conn, id);
       }
       await conn.commit();
       return Boolean(result.affectedRows);
@@ -125,3 +168,10 @@ export const authRepository = {
     }
   },
 };
+
+function revokeUserSessions(conn, id) {
+  return conn.execute(
+    'UPDATE auth_sessions SET revoked_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND revoked_at IS NULL',
+    [id],
+  );
+}

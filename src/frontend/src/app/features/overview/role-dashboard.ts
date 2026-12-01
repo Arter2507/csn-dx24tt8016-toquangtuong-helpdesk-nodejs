@@ -6,7 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { auditTime, forkJoin } from 'rxjs';
+import { auditTime, forkJoin, merge, timer } from 'rxjs';
 import { Notifications } from '../notifications/notifications';
 import {
   ticketPriorities,
@@ -14,7 +14,7 @@ import {
   ticketStatuses,
 } from '../../shared/data/workspace-labels';
 import { WorkspaceService } from '../../shared/data/workspace.service';
-import { Row } from '../../shared/data/workspace.types';
+import { Row, TicketDetails } from '../../shared/data/workspace.types';
 import { ApiResponse } from '../../core/http/api-response';
 import { calendarDay } from '../../shared/date/calendar-date';
 import type { Task } from '../tasks/tasks';
@@ -88,15 +88,8 @@ export class RoleDashboard implements OnInit {
   );
   readonly dueSoon = computed(
     () =>
-      this.open().filter(
-        (row) =>
-          row['status'] !== 'RESOLVED' &&
-          [row['firstResponseAt'] ? null : row['responseDueAt'], row['resolutionDueAt']].some(
-            (value) => {
-              const ms = Date.parse(String(value ?? '')) - Date.now();
-              return ms >= 0 && ms <= 1800000;
-            },
-          ),
+      this.open().filter((row: Row & TicketDetails) =>
+        [row.sla?.response, row.sla?.resolution].some((metric) => metric?.state === 'near'),
       ).length,
   );
   readonly handled = computed(
@@ -170,7 +163,7 @@ export class RoleDashboard implements OnInit {
   ngOnInit() {
     this.load();
     if (this.technician()) this.loadWeekTasks();
-    this.notifications.ticketChanges
+    merge(this.notifications.ticketChanges, timer(30000, 30000))
       .pipe(auditTime(200), takeUntilDestroyed(this.destroy))
       .subscribe(() => this.load());
   }

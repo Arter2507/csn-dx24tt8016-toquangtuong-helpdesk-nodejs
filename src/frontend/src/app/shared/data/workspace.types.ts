@@ -5,9 +5,30 @@ export interface TicketLink {
   id: number;
   code: string;
 }
+export interface SlaMetric {
+  state: 'open' | 'near' | 'overdue' | 'met' | 'missed' | 'paused';
+  remainingMs: number;
+  elapsedMs: number;
+  dueAt: string;
+  riskAt: string;
+  window: { start: number; end: number } | null;
+}
+
 export interface TicketDetails {
+  sla?: {
+    response?: SlaMetric;
+    resolution?: SlaMetric;
+    holdReason: string | null;
+    sampledAt: number;
+  } | null;
+  feedbackHelpful?: boolean | null;
+  firstContactResolved?: boolean | null;
+  canProcess?: boolean;
+  feedbackSubmitted?: boolean;
   attachments?: Attachment[];
   history?: TicketEvent[];
+  assignments?: TicketAssignment[];
+  hasLiveTranscript?: boolean;
   mergedInto?: TicketLink;
   mergedTickets?: TicketLink[];
 }
@@ -28,12 +49,32 @@ export interface Attachment {
   name: string;
   size: number;
   type: string;
+  commentId?: number;
 }
 
 export interface TicketEvent {
+  id?: number;
   status: string;
   at: string;
   note?: string;
+  rating?: number;
+  resolutionCode?: string;
+  causeCode?: string;
+  cause?: string;
+}
+
+export interface TicketAssignment {
+  id: number;
+  at: string;
+  from: AssignmentPerson | null;
+  to: AssignmentPerson | null;
+  automatic: boolean;
+}
+
+export interface AssignmentPerson {
+  name: string | null;
+  position: string | null;
+  id: number;
 }
 
 export interface TicketComment {
@@ -42,6 +83,25 @@ export interface TicketComment {
   body: string;
   createdAt: string;
   internal: boolean;
+  system?: boolean;
+  attachments?: Attachment[];
   firstResponseAt?: string;
   ticketUpdate?: { status: string; version: number; at: string };
+}
+
+export interface TechnicianOption {
+  id: number;
+  fullName: string;
+  workload: number;
+  online: boolean;
+}
+
+export interface TicketAudit {
+  id: number;
+  type: string;
+  note: string | null;
+  actorName: string | null;
+  createdAt: string;
+  oldValue?: { priority?: string; assigneeId?: number | null; assignee?: AssignmentPerson };
+  newValue?: { priority?: string; assigneeId?: number | null; assignee?: AssignmentPerson };
 }

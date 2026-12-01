@@ -1,14 +1,37 @@
-import { DatePipe } from '@angular/common';
+import { DataTable } from '../../shared/ui/data-table';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize, firstValueFrom, forkJoin } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  finalize,
+  firstValueFrom,
+  forkJoin,
+  Subject,
+  switchMap,
+  timer,
+} from 'rxjs';
 import { Category } from '../categories/interfaces/category';
 import { ApiResponse, PageMeta } from '../../core/http/api-response';
 import { CategoryService } from '../categories/services/category.service';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import {
+  AccessRole,
+  AccessRoleCatalog,
   Invitation,
   Member,
   OrganizationUnit,
@@ -22,12 +45,15 @@ import { Session } from '../../core/auth/session';
 import { RowMenu } from '../../shared/ui/row-menu';
 import { BatchStateActions, RowSelection } from '../../shared/ui/batch-state-actions';
 
+import { AvatarUploader } from '../../shared/ui/avatar-uploader';
+import { RightDrawer } from '../../shared/ui/right-drawer';
+
 const membersUrl = '/api/v1/users';
 const emptyForm = {
   fullName: '',
   email: '',
   phone: '',
-  employeeCode: '',
+  accessRoleId: null as number | null,
   unitId: null as number | null,
   position: '',
   customerTier: 'STANDARD' as Member['customerTier'],
@@ -36,16 +62,29 @@ const emptyForm = {
 };
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, Translate, RowMenu, BatchStateActions],
+  imports: [
+    DataTable,
+    DatePipe,
+    NgTemplateOutlet,
+    AvatarUploader,
+    RightDrawer,
+    FormsModule,
+    RouterLink,
+    Translate,
+    RowMenu,
+    BatchStateActions,
+  ],
   templateUrl: './members.html',
 })
 export class MembersPage implements OnInit {
   readonly mode = input.required<'list' | 'create' | 'edit'>();
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
-  private readonly session = inject(Session);
+  readonly session = inject(Session);
   private readonly workspace = inject(WorkspaceService);
   private readonly categories = inject(CategoryService);
+  private readonly destroy = inject(DestroyRef);
+  private readonly filters = new Subject<{ page: number; delay: number }>();
   readonly i18n = inject(I18n);
   readonly roles = memberRoles;
   readonly statuses = memberStatuses;
@@ -54,6 +93,13 @@ export class MembersPage implements OnInit {
   readonly assignable = memberRoles.filter(
     (role) => role !== 'OWNER' && (role !== 'ADMIN' || this.session.hasRole('OWNER')),
   );
+  readonly accessRoles = signal<AccessRole[]>([]);
+  readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('memberDrawer');
+  readonly drawerEditing = signal(false);
+  private baseline = '';
+  readonly dirty = () =>
+    this.drawerEditing() &&
+    (this.baseline !== JSON.stringify(this.form) || this.file !== null || this.removingAvatar);
   readonly rows = signal<Member[]>([]);
   readonly selection = new RowSelection();
   readonly rowIds = computed(() => this.rows().map((row) => row.id));
@@ -75,22 +121,54 @@ export class MembersPage implements OnInit {
   role = '';
   status = '';
   file: File | null = null;
+  removingAvatar = false;
 
   ngOnInit() {
-    if (this.mode() === 'list') this.load();
-    else
+    if (this.mode() === 'list') {
+      this.filters
+        .pipe(
+          switchMap(({ page, delay }) =>
+            timer(delay).pipe(
+              switchMap(() => this.requestPage(page)),
+              catchError((error) => {
+                this.error.set(errorKey(error));
+                return EMPTY;
+              }),
+            ),
+          ),
+          takeUntilDestroyed(this.destroy),
+        )
+        .subscribe(({ data, meta }) => {
+          this.rows.set(data);
+          this.page.set(meta);
+        });
+      this.load();
+    }
+    if (this.session.can('member:create', 'member:edit'))
       this.http.get<ApiResponse<OrganizationUnit[]>>('/api/v1/organizations/units').subscribe({
         next: ({ data }) => this.units.set(data),
         error: (error) => this.error.set(errorKey(error)),
       });
+    if (this.session.can('roles:manage')) {
+      this.http.get<ApiResponse<AccessRoleCatalog>>('/api/v1/organizations/roles').subscribe({
+        next: ({ data }) => this.accessRoles.set(data.roles),
+        error: (error) => this.error.set(errorKey(error)),
+      });
+    }
     if (this.mode() === 'edit') this.loadMember();
   }
 
   canEdit(member: Member) {
-    return this.assignable.some((role) => role === member.role);
+    if (!this.session.can('member:edit') || this.session.account()?.id === member.id) return false;
+    if (this.session.hasRole('ADMIN')) return this.assignable.some((role) => role === member.role);
+    return member.role !== 'OWNER' && member.role !== 'ADMIN' && member.accessRoleId == null;
   }
 
-  load(page = 1) {
+  load(page = 1, delay = 0) {
+    this.filters.next({ page, delay });
+  }
+
+  private requestPage(page: number) {
     this.selection.clear();
     this.busy.set(true);
     this.error.set('');
@@ -98,16 +176,9 @@ export class MembersPage implements OnInit {
     if (this.search.trim()) params = params.set('search', this.search.trim());
     if (this.role) params = params.set('filter', this.role);
     if (this.status) params = params.set('status', this.status);
-    this.http
+    return this.http
       .get<ApiResponse<Member[]>>(membersUrl, { params })
-      .pipe(finalize(() => this.busy.set(false)))
-      .subscribe({
-        next: ({ data, meta }) => {
-          this.rows.set(data);
-          this.page.set(meta);
-        },
-        error: (error) => this.error.set(errorKey(error)),
-      });
+      .pipe(finalize(() => this.busy.set(false)));
   }
 
   loadMember() {
@@ -119,39 +190,54 @@ export class MembersPage implements OnInit {
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: ({ data }) => {
-          this.member.set(data);
-          const {
-            fullName,
-            email,
-            phone,
-            employeeCode,
-            unitId,
-            position,
-            role,
-            status,
-            customerTier,
-          } = data;
-          this.form = {
-            fullName,
-            email,
-            phone,
-            employeeCode: employeeCode ?? '',
-            unitId,
-            position,
-            customerTier,
-            role,
-            isActive: status !== 'DISABLED',
-          };
+          this.populate(data);
           this.loadSpecialties(data);
         },
         error: (error) => this.error.set(errorKey(error)),
       });
   }
 
+  openMember(id: number, edit = false) {
+    const row = this.rows().find((item) => item.id === id);
+    if (!row || !this.session.can('member:view', 'member:edit')) return;
+    this.error.set('');
+    this.feedback.set('');
+    this.invitation.set(null);
+    this.populate(row);
+    this.drawerEditing.set(edit && this.canEdit(row));
+    this.drawer()?.nativeElement.showModal();
+    this.loadSpecialties(row);
+  }
+
+  private populate(member: Member) {
+    this.member.set(member);
+    const { fullName, email, phone, unitId, position, customerTier, role, accessRoleId, status } =
+      member;
+    this.form = {
+      fullName,
+      email,
+      phone,
+      unitId,
+      position,
+      customerTier,
+      role,
+      accessRoleId,
+      isActive: status !== 'DISABLED',
+    };
+    this.baseline = JSON.stringify(this.form);
+    this.file = null;
+    this.removingAvatar = false;
+  }
+
   async save() {
     if (this.busy()) return;
     const member = this.member();
-    const { isActive, unitId, ...profile } = this.form;
+    const { isActive, unitId, role, accessRoleId, ...fields } = this.form;
+    const profile = this.session.can('roles:manage')
+      ? { ...fields, role, accessRoleId }
+      : member
+        ? fields
+        : { ...fields, role: 'USER' };
     const unitChange = unitId !== member?.unitId ? { unitId } : {};
     this.busy.set(true);
     this.error.set('');
@@ -170,6 +256,7 @@ export class MembersPage implements OnInit {
       if (data.invitation) this.showInvitation(data.invitation);
       if (data.status !== 'PENDING_ACTIVATION' || (member && data.email !== member.email))
         this.invitation.set(null);
+      this.rows.update((rows) => rows.map((row) => (row.id === data.id ? data : row)));
       if (data.role !== member?.role) this.loadSpecialties(data);
       if (this.file) {
         const form = new FormData();
@@ -177,8 +264,15 @@ export class MembersPage implements OnInit {
         await firstValueFrom(this.http.post<void>(membersUrl + '/' + data.id + '/avatar', form));
         this.member.set({ ...data, hasAvatar: true });
         this.avatarRevision.update((value) => value + 1);
-        this.file = null;
+      } else if (this.removingAvatar && data.hasAvatar) {
+        await firstValueFrom(this.http.delete<void>(membersUrl + '/' + data.id + '/avatar'));
+        this.member.set({ ...data, hasAvatar: false });
       }
+      const savedMember = this.member()!;
+      this.rows.update((rows) => rows.map((row) => (row.id === data.id ? savedMember : row)));
+      this.populate(savedMember);
+      this.drawerEditing.set(false);
+      if (this.mode() === 'list' && this.status && this.status !== savedMember.status) this.load();
     } catch (error) {
       this.error.set(errorKey(error));
     } finally {
@@ -230,8 +324,9 @@ export class MembersPage implements OnInit {
       });
   }
 
-  chooseAvatar(event: Event) {
-    this.file = (event.target as HTMLInputElement).files?.item(0) ?? null;
+  chooseAvatar(file: File | null) {
+    this.file = file;
+    this.removingAvatar = file === null;
   }
 
   avatarUrl(member: Member) {
@@ -269,7 +364,8 @@ export class MembersPage implements OnInit {
   private loadSpecialties(member: Member) {
     this.specialties.set(null);
     this.selected.clear();
-    if (member.role !== 'TECHNICIAN' || !this.canEdit(member)) return;
+    if (member.role !== 'TECHNICIAN' || !this.session.hasRole('ADMIN') || !this.canEdit(member))
+      return;
     forkJoin([this.categories.listAll(), this.workspace.specialties(member.id)]).subscribe({
       next: ([categories, { data }]) => {
         this.specialties.set(categories);

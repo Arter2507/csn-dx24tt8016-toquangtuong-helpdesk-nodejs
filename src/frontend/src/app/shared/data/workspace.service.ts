@@ -4,14 +4,22 @@ import { inject, Injectable } from '@angular/core';
 import { EMPTY, expand, map, reduce } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
 import { Session } from '../../core/auth/session';
-import { Resource, Row, TicketComment, TicketDetails, Value } from './workspace.types';
+import {
+  Resource,
+  Row,
+  TechnicianOption,
+  TicketAudit,
+  TicketComment,
+  TicketDetails,
+  Value,
+} from './workspace.types';
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
 
-  list(resource: Resource, query: Record<string, string | number>) {
+  list(resource: Resource | 'reports/tickets', query: Record<string, string | number>) {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(query)) {
       if (value !== '') params = params.set(key, value);
@@ -19,8 +27,8 @@ export class WorkspaceService {
     return this.http.get<ApiResponse<Row[]>>('/api/v1/' + resource, { params });
   }
 
-  listAll(resource: Resource) {
-    if (resource === 'users' && !this.session.allows('ADMIN')) {
+  listAll(resource: Resource | 'reports/tickets') {
+    if (resource === 'users' && !this.session.can('member:list')) {
       return this.http
         .get<ApiResponse<Row[]>>('/api/v1/directory')
         .pipe(map((response) => response.data));
@@ -65,7 +73,7 @@ export class WorkspaceService {
   ticketAction(
     id: number,
     version: number,
-    action: 'transitions' | 'assignee' | 'priority',
+    action: 'transitions' | 'assignee' | 'priority' | 'triage' | 'sla-hold',
     changes: Record<string, Value>,
   ) {
     const url = `/api/v1/tickets/${id}/${action}`;
@@ -76,11 +84,7 @@ export class WorkspaceService {
   }
 
   ticketHistory(id: number) {
-    return this.http.get<
-      ApiResponse<
-        { id: number; type: string; note: string | null; actorName: string; createdAt: string }[]
-      >
-    >(`/api/v1/tickets/${id}/history`);
+    return this.http.get<ApiResponse<TicketAudit[]>>(`/api/v1/tickets/${id}/history`);
   }
 
   previewTicketNumber(categoryId: number) {
@@ -96,12 +100,26 @@ export class WorkspaceService {
     });
   }
 
+  supplement(id: number, version: number, body: string, files: File[]) {
+    const data = new FormData();
+    data.append('ticket', JSON.stringify({ body, version }));
+    for (const file of files) data.append('attachments', file, file.name);
+    return this.http.post<ApiResponse<TicketComment>>(
+      '/api/v1/tickets/' + id + '/supplement',
+      data,
+    );
+  }
+
+  feedback(id: number, helpful: boolean, note: string) {
+    return this.http.post('/api/v1/tickets/' + id + '/feedback', { helpful, note });
+  }
+
   archiveTickets(ids: number[]) {
     return this.http.post<ApiResponse<{ count: number }>>('/api/v1/tickets/archive', { ids });
   }
 
   assignableTechnicians(categoryId: number, ticketId?: number) {
-    return this.http.get<ApiResponse<{ id: number; fullName: string }[]>>(
+    return this.http.get<ApiResponse<TechnicianOption[]>>(
       ticketId ? '/api/v1/tickets/' + ticketId + '/assignee' : '/api/v1/tickets/technicians',
       {
         params: { categoryId },

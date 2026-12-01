@@ -1,0 +1,187 @@
+<header class="page-heading">
+  <div>
+    <h1>{{ (transcript() ? 'live_support_transcript' : 'live_support') | t }}</h1>
+    @if (!transcript()) {
+      <p>{{ (dispatch() ? 'live_support_dispatch_intro' : 'live_support_intro') | t }}</p>
+    }
+  </div>
+  @if (ready() && session.can('chat:create') && !dispatch() && !transcript()) {
+    <button class="primary" type="button" (click)="start()" [disabled]="busy()">
+      {{ 'live_support_start' | t }}
+    </button>
+  }
+</header>
+@if (error()) {
+  <p class="notice error" role="alert">{{ error() | t }}</p>
+}
+@if (!ready()) {
+  <p class="panel">{{ 'live_support_mysql' | t }}</p>
+} @else {
+  <div class="live-chat-layout" [class.transcript]="transcript()">
+    @if (!transcript()) {
+      <nav class="panel live-chat-list" [attr.aria-label]="'live_support_recent' | t">
+        <h2>{{ (dispatch() ? 'live_support_queue' : 'live_support_recent') | t }}</h2>
+        @for (chat of records(); track chat.id) {
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="!session.can('chat:view')"
+            (click)="select(chat.id)"
+            [attr.aria-pressed]="selected() === chat.id"
+          >
+            <strong>{{ dispatch() ? chat.requesterName : '#' + chat.id }}</strong>
+            <small>{{ 'live_support_state_' + chat.state | t }}</small>
+          </button>
+        } @empty {
+          @if (!loading()) {
+            <p class="muted">{{ 'live_support_empty' | t }}</p>
+          }
+        }
+      </nav>
+    }
+    <section class="panel live-conversation" [attr.aria-label]="'live_support_transcript' | t">
+      @if (current(); as chat) {
+        <div class="live-chat-title">
+          <div>
+            <h2>
+              {{ dispatch() ? chat.requesterName : chat.dispatcherName || ('live_support' | t) }}
+            </h2>
+            <p class="muted">{{ 'live_support_state_' + chat.state | t }}</p>
+          </div>
+          @if (!transcript() && chat.ticketId) {
+            <a class="secondary" [routerLink]="[ticketPath(), chat.ticketId, 'view']">
+              {{ chat.ticketCode || ('details' | t) }}
+            </a>
+          }
+        </div>
+        @if (dispatch() && session.can('chat:claim') && chat.state === 'WAITING') {
+          <button class="primary" type="button" [disabled]="busy()" (click)="action('claim')">
+            {{ 'live_support_claim' | t }}
+          </button>
+        }
+        @if (detail(); as conversation) {
+          @if (before()) {
+            <button class="secondary" type="button" (click)="older()" [disabled]="busy()">
+              {{ 'live_support_older' | t }}
+            </button>
+          }
+          <ol class="live-messages" role="log">
+            @for (message of earlier().concat(conversation.messages); track message.id) {
+              <li [attr.data-sender]="message.sender">
+                <strong>{{
+                  message.sender === 'REQUESTER'
+                    ? chat.requesterName
+                    : message.sender === 'DISPATCHER'
+                      ? chat.dispatcherName
+                      : ('live_support_sender_' + message.sender | t)
+                }}</strong>
+                <time [attr.datetime]="message.createdAt">{{
+                  message.createdAt | date: 'HH:mm'
+                }}</time>
+                <p>{{ message.body }}</p>
+              </li>
+            }
+          </ol>
+          @if (!transcript() && chat.state !== 'CLOSED') {
+            @if (idleWarning()) {
+              <p class="notice" role="status">{{ 'live_support_idle_warning' | t }}</p>
+            }
+            @if (session.can('chat:edit')) {
+              <form class="live-send" (ngSubmit)="action('messages', { body: body.trim() })">
+                <label class="field">
+                  {{ 'live_support_message' | t }}
+                  <textarea
+                    name="body"
+                    rows="2"
+                    [(ngModel)]="body"
+                    required
+                    maxlength="2000"
+                  ></textarea>
+                </label>
+                <button class="primary" type="submit" [disabled]="busy() || !body.trim()">
+                  {{ 'live_support_send' | t }}
+                </button>
+              </form>
+              @if (!dispatch() && chat.state === 'BOT') {
+                <button
+                  class="secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="action('handoff')"
+                >
+                  {{ 'live_support_handoff' | t }}
+                </button>
+              }
+            }
+            @if (dispatch() && session.can('chat:convert') && chat.state === 'HUMAN') {
+              <details class="live-convert">
+                <summary>{{ 'live_support_convert' | t }}</summary>
+                <form (ngSubmit)="action('convert', { title: title.trim(), categoryId })">
+                  <label class="field"
+                    >{{ 'title' | t }}
+                    <input name="title" [(ngModel)]="title" required maxlength="200" />
+                  </label>
+                  <label class="field"
+                    >{{ 'category' | t }}
+                    <select name="category" [(ngModel)]="categoryId">
+                      <option [ngValue]="0">{{ 'choose_a_category' | t }}</option>
+                      @for (category of categories(); track category.id) {
+                        <option [ngValue]="category.id">{{ category.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <button
+                    class="primary"
+                    type="submit"
+                    [disabled]="busy() || !title.trim() || !categoryId"
+                  >
+                    {{ 'live_support_convert' | t }}
+                  </button>
+                </form>
+              </details>
+            }
+            @if (dispatch() && session.can('chat:close') && chat.state === 'HUMAN') {
+              <details class="live-convert">
+                <summary>{{ 'live_support_close' | t }}</summary>
+                <button
+                  class="secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="action('close')"
+                >
+                  {{ 'live_support_confirm_close' | t }}
+                </button>
+              </details>
+            }
+          } @else if (!transcript()) {
+            <p class="notice" role="status">{{ 'live_support_closed_' + chat.closeReason | t }}</p>
+            @if (
+              !dispatch() && session.can('chat:edit') && chat.rating === null && !idleWarning()
+            ) {
+              <div class="live-rating" role="group" [attr.aria-label]="'live_support_rate' | t">
+                <strong>{{ 'live_support_rate' | t }}</strong>
+                @for (rating of [1, 2, 3, 4, 5]; track rating) {
+                  <button
+                    class="secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'live_support_stars' | t: { number: rating }"
+                    (click)="action('rate', { rating })"
+                  >
+                    {{ rating }} <i class="bi bi-star" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+            } @else if (!dispatch() && chat.rating) {
+              <p>{{ 'live_support_stars' | t: { number: chat.rating } }}</p>
+            }
+          }
+        }
+      } @else if (loading()) {
+        <p role="status">{{ 'loading' | t }}</p>
+      } @else if (!error()) {
+        <p class="muted">{{ 'live_support_empty' | t }}</p>
+      }
+    </section>
+  </div>
+}

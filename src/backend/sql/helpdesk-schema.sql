@@ -1,4 +1,4 @@
--- Trạm Mèo / Helpdesk — schema MySQL đầy đủ (InnoDB, utf8mb4)
+-- Trạm Hỗ Trợ / Helpdesk — schema MySQL đầy đủ (InnoDB, utf8mb4)
 -- Dùng để import bằng DBeaver hoặc Navicat cho đồ án 2 người.
 -- Nguồn thiết kế: documents/markdown/database-demo.md
 --
@@ -51,6 +51,8 @@ CREATE TABLE users (
   username VARCHAR(32) NULL,
   password_hash VARCHAR(255) NULL,
   activation_token_hash CHAR(64) NULL,
+  password_reset_token_hash CHAR(64) NULL,
+  password_reset_expires_at DATETIME(3) NULL,
   activation_expires_at DATETIME(3) NULL,
   full_name VARCHAR(150) NOT NULL,
   phone VARCHAR(30) NULL,
@@ -60,10 +62,12 @@ CREATE TABLE users (
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email),
   UNIQUE KEY uq_users_username (username),
-  UNIQUE KEY uq_users_activation_token_hash (activation_token_hash)
+  UNIQUE KEY uq_users_activation_token_hash (activation_token_hash),
+  UNIQUE KEY uq_users_password_reset_token_hash (password_reset_token_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE organizations (
+  employee_number_rule JSON NULL,
   id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
   name VARCHAR(150) NOT NULL,
   code VARCHAR(30) NOT NULL UNIQUE,
@@ -78,6 +82,9 @@ CREATE TABLE organization_units (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   organization_id TINYINT UNSIGNED NOT NULL,
   parent_id BIGINT UNSIGNED NULL,
+  work_location VARCHAR(200) NOT NULL DEFAULT '',
+  can_process_tickets BOOLEAN NOT NULL DEFAULT TRUE,
+  scope_categories JSON NULL,
   code VARCHAR(30) NOT NULL,
   name VARCHAR(100) NOT NULL,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -97,7 +104,7 @@ CREATE TABLE organization_members (
   unit_id BIGINT UNSIGNED NULL,
   position VARCHAR(100) NOT NULL DEFAULT '',
   customer_tier ENUM('STANDARD', 'VIP') NOT NULL DEFAULT 'STANDARD',
-  role ENUM('OWNER', 'ADMIN', 'TECHNICIAN', 'USER') NOT NULL,
+  role ENUM('OWNER', 'ADMIN', 'TECHNICIAN', 'USER', 'DISPATCHER') NOT NULL,
   joined_at DATETIME(3) NOT NULL,
   UNIQUE KEY uq_members_employee_code (organization_id, employee_code),
   KEY idx_members_org_role (organization_id, role),
@@ -196,6 +203,7 @@ CREATE TABLE knowledge_articles (
   category_id BIGINT UNSIGNED NULL,
   title VARCHAR(200) NOT NULL,
   body TEXT NOT NULL,
+  images JSON NULL,
   visibility ENUM('PUBLIC','INTERNAL') NOT NULL DEFAULT 'INTERNAL',
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   archived_at DATETIME(3) NULL,
@@ -221,6 +229,15 @@ CREATE TABLE tickets (
   first_response_at DATETIME(3) NULL,
   response_warning_due_at DATETIME(3) NULL,
   resolution_warning_due_at DATETIME(3) NULL,
+  assignment_warning_at DATETIME(3) NULL,
+  sla_plan JSON NULL,
+  sla_hold_at DATETIME(3) NULL,
+  sla_hold_reason VARCHAR(24) NULL,
+  sla_excluded_ms BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  response_risk_at DATETIME(3) NULL,
+  resolution_risk_at DATETIME(3) NULL,
+  response_breached_due_at DATETIME(3) NULL,
+  resolution_breached_due_at DATETIME(3) NULL,
   closed_at DATETIME(3) NULL,
   archived_at DATETIME(3) NULL,
   created_at DATETIME(3) NOT NULL,
@@ -269,6 +286,7 @@ CREATE TABLE ticket_comments (
   author_id BIGINT UNSIGNED NOT NULL,
   body TEXT NOT NULL,
   is_internal BOOLEAN NOT NULL DEFAULT FALSE,
+  is_system BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME(3) NOT NULL,
   PRIMARY KEY (id),
   KEY idx_ticket_comments_ticket_created (ticket_id, created_at, id),
@@ -287,6 +305,7 @@ CREATE TABLE ticket_attachments (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_id BIGINT UNSIGNED NOT NULL,
   uploader_id BIGINT UNSIGNED NOT NULL,
+  comment_id BIGINT UNSIGNED NULL,
   original_name VARCHAR(255) NOT NULL,
   storage_key VARCHAR(255) NOT NULL,
   archived_at DATETIME(3) NULL,
@@ -296,6 +315,8 @@ CREATE TABLE ticket_attachments (
   PRIMARY KEY (id),
   UNIQUE KEY uq_ticket_attachments_storage_key (storage_key),
   KEY idx_ticket_attachments_ticket_created (ticket_id, created_at, id),
+  KEY idx_ticket_attachment_comment (comment_id),
+  CONSTRAINT fk_ticket_attachment_comment FOREIGN KEY (comment_id) REFERENCES ticket_comments(id) ON DELETE RESTRICT,
   CONSTRAINT fk_ticket_attachments_ticket
     FOREIGN KEY (ticket_id) REFERENCES tickets (id)
     ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -310,7 +331,7 @@ CREATE TABLE ticket_attachments (
 CREATE TABLE ticket_events (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_id BIGINT UNSIGNED NOT NULL,
-  actor_id BIGINT UNSIGNED NOT NULL,
+  actor_id BIGINT UNSIGNED NULL,
   event_type VARCHAR(30) NOT NULL,
   old_value JSON NULL,
   new_value JSON NULL,
@@ -332,8 +353,10 @@ CREATE TABLE ticket_events (
       'CATEGORY_CHANGED',
       'PRIORITY_CHANGED',
       'DETAILS_CHANGED',
+      'CONTENT_CHANGED',
       'MERGED_INTO',
-      'MERGED_TICKET'
+      'MERGED_TICKET',
+      'FEEDBACK_GIVEN', 'SLA_PAUSED', 'SLA_RESUMED'
     ))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -377,7 +400,9 @@ CREATE TABLE notifications (
     FOREIGN KEY (ticket_id) REFERENCES tickets (id)
     ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT chk_notifications_type
-    CHECK (type IN ('TICKET_CREATED', 'ASSIGNED', 'RESOLVED', 'REOPENED'))
+    CHECK (type IN ('TICKET_CREATED', 'ASSIGNED', 'RESOLVED', 'REOPENED',
+      'ASSIGNEE_CHANGED', 'STATUS_CHANGED', 'COMMENT_ADDED', 'SLA_RESPONSE_DUE', 'SLA_RESOLUTION_DUE', 'SLA_RESPONSE_BREACHED', 'SLA_RESOLUTION_BREACHED',
+      'INFO_REQUESTED', 'INFO_RECEIVED', 'ASSIGNMENT_DUE', 'LIVE_SUPPORT_QUEUED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -414,7 +439,7 @@ INSERT INTO user_roles (user_id, role_id, created_at) VALUES
   (3, 3, @now);
 
 INSERT INTO organizations (id, name, code, owner_id, created_at)
-VALUES (1, 'Trạm Mèo', 'TRAM-MEO', 3, @now);
+VALUES (1, 'Trạm Hỗ Trợ', 'TRAM-MEO', 3, @now);
 INSERT INTO organization_members (user_id, organization_id, role, joined_at) VALUES
   (1, 1, 'USER', @now), (2, 1, 'TECHNICIAN', @now), (3, 1, 'OWNER', @now);
 
@@ -446,3 +471,67 @@ CREATE TABLE IF NOT EXISTS task_items (
   CONSTRAINT task_items_assignee_fk FOREIGN KEY (assignee_id) REFERENCES users(id),
   CONSTRAINT task_items_creator_fk FOREIGN KEY (created_by) REFERENCES users(id)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE task_ticket_links (
+  task_id BIGINT UNSIGNED NOT NULL,
+  ticket_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (task_id, ticket_id),
+  KEY idx_task_ticket_ticket (ticket_id),
+  CONSTRAINT fk_task_ticket_task FOREIGN KEY (task_id) REFERENCES task_items(id) ON DELETE CASCADE,
+  CONSTRAINT fk_task_ticket_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE live_support_sessions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  organization_id TINYINT UNSIGNED NOT NULL,
+  requester_id BIGINT UNSIGNED NOT NULL,
+  dispatcher_id BIGINT UNSIGNED NULL,
+  ticket_id BIGINT UNSIGNED NULL,
+  language ENUM('vi', 'en') NOT NULL,
+  state ENUM('BOT', 'WAITING', 'HUMAN', 'CLOSED') NOT NULL,
+  last_activity_at DATETIME(3) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  closed_at DATETIME(3) NULL,
+  close_reason ENUM('IDLE', 'DISPATCHER', 'CONVERTED') NULL,
+  rating TINYINT UNSIGNED NULL,
+  UNIQUE KEY uq_live_support_ticket (ticket_id),
+  KEY idx_live_support_expiry (state, last_activity_at),
+  KEY idx_live_support_queue (organization_id, state, dispatcher_id, id),
+  KEY idx_live_support_requester (requester_id, id),
+  CONSTRAINT fk_live_support_org FOREIGN KEY (organization_id) REFERENCES organizations(id),
+  CONSTRAINT fk_live_support_requester FOREIGN KEY (requester_id) REFERENCES users(id),
+  CONSTRAINT fk_live_support_dispatcher FOREIGN KEY (dispatcher_id) REFERENCES users(id),
+  CONSTRAINT fk_live_support_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL,
+  CONSTRAINT chk_live_support_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE live_support_messages (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  session_id BIGINT UNSIGNED NOT NULL,
+  sender ENUM('REQUESTER', 'DISPATCHER', 'BOT', 'SYSTEM') NOT NULL,
+  body VARCHAR(2000) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  KEY idx_live_support_message (session_id, id),
+  CONSTRAINT fk_live_support_message_session
+    FOREIGN KEY (session_id) REFERENCES live_support_sessions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE access_roles (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  organization_id TINYINT UNSIGNED NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  base_role ENUM('OWNER','ADMIN','DISPATCHER','TECHNICIAN','USER') NOT NULL,
+  permissions JSON NOT NULL,
+  archived_at DATETIME(3) NULL,
+  UNIQUE KEY uq_access_roles_name (organization_id, name),
+  UNIQUE KEY uq_access_roles_id (organization_id, id),
+  CONSTRAINT fk_access_roles_org FOREIGN KEY (organization_id) REFERENCES organizations(id)
+);
+
+ALTER TABLE organization_members
+  ADD COLUMN access_role_id BIGINT UNSIGNED NULL,
+  ADD KEY idx_members_access_role (organization_id, access_role_id),
+  ADD CONSTRAINT fk_members_access_role FOREIGN KEY (organization_id, access_role_id)
+    REFERENCES access_roles(organization_id, id);
+
+ALTER TABLE organization_units ADD COLUMN updated_at DATETIME(3) NULL;

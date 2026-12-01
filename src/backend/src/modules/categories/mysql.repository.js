@@ -2,7 +2,7 @@ import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
 import { assertCategoryTree } from './hierarchy.js';
 const columns = { id: 'id', code: 'code', name: 'name' };
-const select = 'SELECT id, code, name, parent_id AS parentId, is_active AS isActive FROM categories';
+const select = 'SELECT id, code, name, parent_id AS parentId, is_active AS isActive, updated_at AS updatedAt FROM categories';
 const normalize = row => row && ({
   ...row, id: Number(row.id), parentId: row.parentId == null ? null : Number(row.parentId), isActive: Boolean(row.isActive),
 });
@@ -66,7 +66,8 @@ export const mysqlRepository = {
         'UPDATE categories SET name = ?, parent_id = ?, is_active = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
         [row.name, row.parentId, row.isActive, id],
       );
-      return row;
+      const [[saved]] = await connection.execute(select + ' WHERE id = ?', [id]);
+      return normalize(saved);
     });
   },
 };

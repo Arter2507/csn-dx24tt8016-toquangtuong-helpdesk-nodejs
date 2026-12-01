@@ -1,4 +1,4 @@
-// Trạm Mèo — Prisma schema map 1-1 với sql/helpdesk-schema.sql
+// Trạm Hỗ Trợ — Prisma schema map 1-1 với sql/helpdesk-schema.sql
 // Runtime API hiện vẫn dùng mysql2; Prisma phục vụ migrate/seed/B1.
 
 generator client {
@@ -17,6 +17,8 @@ model User {
   passwordHash String?   @map("password_hash") @db.VarChar(255)
   activationTokenHash String? @unique(map: "uq_users_activation_token_hash") @map("activation_token_hash") @db.Char(64)
   activationExpiresAt DateTime? @map("activation_expires_at") @db.DateTime(3)
+  passwordResetTokenHash String? @unique(map: "uq_users_password_reset_token_hash") @map("password_reset_token_hash") @db.Char(64)
+  passwordResetExpiresAt DateTime? @map("password_reset_expires_at") @db.DateTime(3)
   fullName     String    @map("full_name") @db.VarChar(150)
   phone        String?   @db.VarChar(30)
   isActive     Boolean   @default(true) @map("is_active")
@@ -38,6 +40,8 @@ model User {
   ownedOrganization Organization? @relation("OrganizationOwner")
   tasksAssigned TaskItem[] @relation("TaskAssignee")
   tasksCreated TaskItem[] @relation("TaskCreator")
+  chatsRequested LiveSupportSession[] @relation("LiveSupportRequester")
+  chatsDispatched LiveSupportSession[] @relation("LiveSupportDispatcher")
 
   @@map("users")
 }
@@ -47,6 +51,7 @@ enum MemberRole {
   ADMIN
   TECHNICIAN
   USER
+  DISPATCHER
 }
 
 model Organization {
@@ -60,9 +65,13 @@ model Organization {
   owner       User?    @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   members     OrganizationMember[]
   units       OrganizationUnit[]
+  accessRoles AccessRole[]
   slaSettings SlaSettings?
+  liveSupport LiveSupportSession[]
 
   @@map("organizations")
+  employeeNumberRule Json? @map("employee_number_rule")
+
 }
 
 model OrganizationUnit {
@@ -73,6 +82,10 @@ model OrganizationUnit {
   name           String  @db.VarChar(100)
   isActive       Boolean @default(true) @map("is_active")
   deletedAt      DateTime? @map("deleted_at") @db.DateTime(3)
+  updatedAt      DateTime? @map("updated_at") @db.DateTime(3)
+  workLocation   String @default("") @map("work_location") @db.VarChar(200)
+  canProcessTickets Boolean @default(true) @map("can_process_tickets")
+  scopeCategories Json? @map("scope_categories")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_org_units_org")
   parent OrganizationUnit? @relation("UnitTree", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_org_units_parent")
@@ -85,6 +98,21 @@ model OrganizationUnit {
   @@map("organization_units")
 }
 
+model AccessRole {
+  id             BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  name           String @db.VarChar(80)
+  baseRole       MemberRole @map("base_role")
+  permissions    Json
+  archivedAt     DateTime? @map("archived_at") @db.DateTime(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_access_roles_org")
+  members        OrganizationMember[]
+
+  @@unique([organizationId, name], map: "uq_access_roles_name")
+  @@unique([organizationId, id], map: "uq_access_roles_id")
+  @@map("access_roles")
+}
+
 model OrganizationMember {
   userId         BigInt     @id @map("user_id") @db.UnsignedBigInt
   organizationId Int       @map("organization_id") @db.UnsignedTinyInt
@@ -94,12 +122,16 @@ model OrganizationMember {
   position       String     @default("") @db.VarChar(100)
   customerTier   CustomerTier @default(STANDARD) @map("customer_tier")
   role           MemberRole
+  accessRoleId   BigInt? @map("access_role_id") @db.UnsignedBigInt
   joinedAt       DateTime   @map("joined_at") @db.DateTime(3)
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   unit OrganizationUnit? @relation(fields: [organizationId, unitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_members_unit")
 
+  accessRole AccessRole? @relation(fields: [organizationId, accessRoleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_members_access_role")
+
+  @@index([organizationId, accessRoleId], map: "idx_members_access_role")
   @@unique([organizationId, employeeCode], map: "uq_members_employee_code")
   @@index([organizationId, role], map: "idx_members_org_role")
   @@index([organizationId, unitId], map: "idx_members_unit")
@@ -108,7 +140,7 @@ model OrganizationMember {
 
 enum CustomerTier {
   STANDARD
-  VIP
+  PRIORITY
 }
 
 model SlaSettings {
@@ -181,6 +213,7 @@ model KnowledgeArticle {
   categoryId BigInt? @map("category_id") @db.UnsignedBigInt
   title String @db.VarChar(200)
   body String @db.Text
+  images Json?
   visibility KnowledgeVisibility @default(INTERNAL)
   updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)
   archivedAt DateTime? @map("archived_at") @db.DateTime(3)
@@ -210,6 +243,8 @@ model TechnicianCategory {
 }
 
 model Ticket {
+  taskLinks TaskTicketLink[]
+  liveSupport LiveSupportSession?
   id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
   displayCode String    @unique(map: "uq_tickets_display_code") @map("display_code") @db.VarChar(40)
   requesterId BigInt    @map("requester_id") @db.UnsignedBigInt
@@ -226,6 +261,15 @@ model Ticket {
   firstResponseAt DateTime? @map("first_response_at") @db.DateTime(3)
   responseWarningDueAt DateTime? @map("response_warning_due_at") @db.DateTime(3)
   resolutionWarningDueAt DateTime? @map("resolution_warning_due_at") @db.DateTime(3)
+  slaPlan Json? @map("sla_plan")
+  slaHoldAt DateTime? @map("sla_hold_at") @db.DateTime(3)
+  slaHoldReason String? @map("sla_hold_reason") @db.VarChar(24)
+  slaExcludedMs BigInt @default(0) @map("sla_excluded_ms") @db.UnsignedBigInt
+  responseRiskAt DateTime? @map("response_risk_at") @db.DateTime(3)
+  resolutionRiskAt DateTime? @map("resolution_risk_at") @db.DateTime(3)
+  responseBreachedDueAt DateTime? @map("response_breached_due_at") @db.DateTime(3)
+  resolutionBreachedDueAt DateTime? @map("resolution_breached_due_at") @db.DateTime(3)
+  assignmentWarningAt DateTime? @map("assignment_warning_at") @db.DateTime(3)
   closedAt    DateTime? @map("closed_at") @db.DateTime(3)
   archivedAt  DateTime? @map("archived_at") @db.DateTime(3)
   createdAt   DateTime  @map("created_at") @db.DateTime(3)
@@ -264,10 +308,12 @@ model TicketComment {
   authorId  BigInt   @map("author_id") @db.UnsignedBigInt
   body      String   @db.Text
   isInternal Boolean @default(false) @map("is_internal")
+  isSystem Boolean @default(false) @map("is_system")
   createdAt DateTime @map("created_at") @db.DateTime(3)
 
   ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   author User   @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attachments TicketAttachment[]
 
   @@index([ticketId, createdAt, id], map: "idx_ticket_comments_ticket_created")
   @@map("ticket_comments")
@@ -282,11 +328,14 @@ model TicketAttachment {
   archivedAt   DateTime? @map("archived_at") @db.DateTime(3)
   mimeType     String   @map("mime_type") @db.VarChar(100)
   sizeBytes    BigInt   @map("size_bytes") @db.UnsignedBigInt
+  commentId    BigInt? @map("comment_id") @db.UnsignedBigInt
   createdAt    DateTime @map("created_at") @db.DateTime(3)
 
   ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   uploader User   @relation(fields: [uploaderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  comment TicketComment? @relation(fields: [commentId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_ticket_attachment_comment")
 
+  @@index([commentId], map: "idx_ticket_attachment_comment")
   @@index([ticketId, createdAt, id], map: "idx_ticket_attachments_ticket_created")
   @@map("ticket_attachments")
 }
@@ -294,7 +343,7 @@ model TicketAttachment {
 model TicketEvent {
   id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
   ticketId  BigInt   @map("ticket_id") @db.UnsignedBigInt
-  actorId   BigInt   @map("actor_id") @db.UnsignedBigInt
+  actorId   BigInt?  @map("actor_id") @db.UnsignedBigInt
   eventType String   @map("event_type") @db.VarChar(30)
   oldValue  Json?    @map("old_value")
   newValue  Json?    @map("new_value")
@@ -302,10 +351,74 @@ model TicketEvent {
   createdAt DateTime @map("created_at") @db.DateTime(3)
 
   ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  actor  User   @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor  User?  @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([ticketId, createdAt, id], map: "idx_ticket_events_ticket_created")
   @@map("ticket_events")
+}
+
+enum LiveSupportLanguage {
+  vi
+  en
+}
+
+enum LiveSupportState {
+  BOT
+  WAITING
+  HUMAN
+  CLOSED
+}
+
+enum LiveSupportCloseReason {
+  IDLE
+  DISPATCHER
+  CONVERTED
+}
+
+enum LiveSupportSender {
+  REQUESTER
+  DISPATCHER
+  BOT
+  SYSTEM
+}
+
+model LiveSupportSession {
+  id             BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  requesterId    BigInt @map("requester_id") @db.UnsignedBigInt
+  dispatcherId   BigInt? @map("dispatcher_id") @db.UnsignedBigInt
+  ticketId       BigInt? @unique(map: "uq_live_support_ticket") @map("ticket_id") @db.UnsignedBigInt
+  language       LiveSupportLanguage
+  state          LiveSupportState
+  lastActivityAt DateTime @map("last_activity_at") @db.DateTime(3)
+  createdAt      DateTime @map("created_at") @db.DateTime(3)
+  closedAt       DateTime? @map("closed_at") @db.DateTime(3)
+  closeReason    LiveSupportCloseReason? @map("close_reason")
+  rating         Int? @db.UnsignedTinyInt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_live_support_org")
+  requester      User @relation("LiveSupportRequester", fields: [requesterId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_live_support_requester")
+  dispatcher     User? @relation("LiveSupportDispatcher", fields: [dispatcherId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_live_support_dispatcher")
+  ticket         Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_live_support_ticket")
+  messages       LiveSupportMessage[]
+
+  @@index([state, lastActivityAt], map: "idx_live_support_expiry")
+  @@index([organizationId, state, dispatcherId, id], map: "idx_live_support_queue")
+  @@index([requesterId, id], map: "idx_live_support_requester")
+  @@map("live_support_sessions")
+}
+
+model LiveSupportMessage {
+  id         BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  sessionId  BigInt @map("session_id") @db.UnsignedBigInt
+  sender     LiveSupportSender
+  body       String @db.VarChar(2000)
+  createdAt  DateTime @map("created_at") @db.DateTime(3)
+
+  session LiveSupportSession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_live_support_message_session")
+
+  @@index([sessionId, id], map: "idx_live_support_message")
+  @@map("live_support_messages")
 }
 
 model TicketStatusMail {
@@ -358,6 +471,7 @@ model UserProfile {
 }
 
 model TaskItem {
+  ticketLinks TaskTicketLink[]
   id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   title String @db.VarChar(160)
   description String @db.Text
@@ -371,4 +485,15 @@ model TaskItem {
   @@index([assigneeId], map: "task_items_assignee_idx")
   @@index([createdBy], map: "task_items_creator_idx")
   @@map("task_items")
+}
+
+model TaskTicketLink {
+  taskId BigInt @map("task_id") @db.UnsignedBigInt
+  ticketId BigInt @map("ticket_id") @db.UnsignedBigInt
+  task TaskItem @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_task_ticket_task")
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_task_ticket_ticket")
+
+  @@id([taskId, ticketId])
+  @@index([ticketId], map: "idx_task_ticket_ticket")
+  @@map("task_ticket_links")
 }

@@ -1,7 +1,8 @@
 import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
+import { allocateEmployeeCode } from './employee-numbering.js';
 import { issueInvitation } from './activation.js';
-import { canManage, forbidden, isAdmin } from './permissions.js';
+import { canManage, forbidden, hasPermission, isAdmin } from './permissions.js';
 
 const statusSql = `CASE
   WHEN u.is_active = 0 THEN 'DISABLED'
@@ -9,16 +10,17 @@ const statusSql = `CASE
   ELSE 'ACTIVE'
 END`;
 const memberFrom = `FROM organization_members m JOIN users u ON u.id = m.user_id
-  LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id`;
+  LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
+  LEFT JOIN access_roles r ON r.organization_id = m.organization_id AND r.id = m.access_role_id AND r.archived_at IS NULL`;
 const memberSelect = `SELECT u.id, u.email, u.full_name AS fullName, COALESCE(u.phone,'') AS phone,
   m.employee_code AS employeeCode, COALESCE(unit.name, m.department) AS department,
-  m.unit_id AS unitId, m.position, m.customer_tier AS customerTier, m.role, m.joined_at AS joinedAt,
+  m.access_role_id AS accessRoleId, r.name AS accessRoleName, r.permissions, m.unit_id AS unitId, m.position, m.customer_tier AS customerTier, m.role, m.joined_at AS joinedAt, u.updated_at AS updatedAt,
   ${statusSql} AS status, u.activation_expires_at AS invitationExpiresAt,
   EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar IS NOT NULL) AS hasAvatar
   ${memberFrom}`;
 
 function view(row) {
-  return { ...row, id: Number(row.id), unitId: row.unitId == null ? null : Number(row.unitId), isActive: row.status === 'ACTIVE', hasAvatar: Boolean(row.hasAvatar) };
+  return { ...row, accessRoleId: row.accessRoleId == null ? null : Number(row.accessRoleId), id: Number(row.id), unitId: row.unitId == null ? null : Number(row.unitId), isActive: row.status === 'ACTIVE', hasAvatar: Boolean(row.hasAvatar) };
 }
 
 async function findMember(connection, id, organizationId) {
@@ -27,14 +29,14 @@ async function findMember(connection, id, organizationId) {
 }
 
 // Serialize staff mutations and recheck the actor under the same lock as the target.
-export async function manageOrganization(account, action) {
+export async function manageOrganization(account, action, permission) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const [[organization]] = await conn.execute('SELECT id, owner_id AS ownerId FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
     if (!organization) throw forbidden();
     const actor = await findMember(conn, account.id, organization.id);
-    if (actor?.status !== 'ACTIVE' || !isAdmin(actor)) throw forbidden();
+    if (actor?.status !== 'ACTIVE' || !(permission ? hasPermission(actor, permission) : isAdmin(actor))) throw forbidden();
     const result = await action(conn, actor, organization);
     await conn.commit();
     return result;
@@ -50,7 +52,7 @@ export async function manageOrganization(account, action) {
 export async function manageableMember(connection, actor, id, organizationId) {
   const member = await findMember(connection, id, organizationId);
   if (!member) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy nhân sự');
-  if (!canManage(actor, member.role)) throw forbidden();
+  if (actor.id === member.id || !canManage(actor, member.role) || (!isAdmin(actor) && member.accessRoleId != null)) throw forbidden();
   return member;
 }
 
@@ -72,6 +74,23 @@ async function assignedUnit(connection, organizationId, data, previous = null) {
   return data.unitId;
 }
 
+async function assignedRole(connection, actor, organizationId, input, previous) {
+  const accessRoleId = input.accessRoleId === undefined ? previous?.accessRoleId ?? null : input.accessRoleId;
+  let role = input.role ?? previous?.role;
+  if (accessRoleId !== (previous?.accessRoleId ?? null) || previous?.role !== role && previous) {
+    if (!hasPermission(actor, 'roles:manage')) throw forbidden();
+  }
+  if (accessRoleId != null) {
+    const [[custom]] = await connection.execute(
+      'SELECT base_role AS baseRole FROM access_roles WHERE organization_id = ? AND id = ? AND archived_at IS NULL',
+      [organizationId, accessRoleId],
+    );
+    if (!custom) throw new AppError(422, 'ACCESS_ROLE_INVALID');
+    role = custom.baseRole;
+  }
+  return { role, accessRoleId };
+}
+
 export const members = {
   batchState(ids, enabled, account) {
     return manageOrganization(account, async (conn, actor, organization) => {
@@ -83,12 +102,13 @@ export const members = {
         if (enabled === (member.status !== 'DISABLED')) continue;
         await conn.execute(
           `UPDATE users SET is_active = ?, activation_token_hash = NULL, activation_expires_at = NULL,
+           password_reset_token_hash = NULL, password_reset_expires_at = NULL,
            updated_at = UTC_TIMESTAMP(3) WHERE id = ?`, [enabled, member.id],
         );
         if (!enabled) await revokeSessions(conn, member.id);
       }
       return selected.length;
-    });
+    }, 'member:edit');
   },
   async list(query, account) {
     const clauses = ['m.organization_id = ?'];
@@ -120,12 +140,14 @@ export const members = {
   },
   create(data, files, account) {
     return manageOrganization(account, async (conn, actor, organization) => {
-      if (!canManage(actor, data.role)) throw forbidden();
+      const { role, accessRoleId } = await assignedRole(conn, actor, organization.id, data);
+      if (!canManage(actor, role) || (!isAdmin(actor) && role !== 'USER')) throw forbidden();
       const unitId = await assignedUnit(conn, organization.id, data);
       const [[existing]] = await conn.execute('SELECT id, is_active AS isActive, password_hash IS NOT NULL AS activated FROM users WHERE email = ? FOR UPDATE', [data.email]);
       let id = existing?.id;
       if (existing) {
-        if (await findMember(conn, id, organization.id) || !existing.isActive || !existing.activated) {
+        const [[membership]] = await conn.execute('SELECT user_id FROM organization_members WHERE user_id = ?', [id]);
+        if (membership || !existing.isActive || !existing.activated) {
           throw new AppError(409, 'MEMBER_DUPLICATE', 'Email đã được dùng trong tổ chức');
         }
         await conn.execute('UPDATE users SET full_name = ?, phone = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?', [data.fullName, data.phone || null, id]);
@@ -138,19 +160,21 @@ export const members = {
         );
         id = result.insertId;
       }
+      const employeeCode = await allocateEmployeeCode(conn, organization.id, unitId);
       await conn.execute(
-        `INSERT INTO organization_members (organization_id, user_id, employee_code, department, unit_id, position, role, customer_tier, joined_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
-        [organization.id, id, data.employeeCode || null, data.department, unitId, data.position, data.role, data.customerTier ?? 'STANDARD'],
+        `INSERT INTO organization_members (organization_id, user_id, employee_code, department, unit_id, position, role, access_role_id, customer_tier, joined_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
+        [organization.id, id, employeeCode, data.department, unitId, data.position, role, accessRoleId, data.customerTier ?? 'STANDARD'],
       );
       const invitation = existing ? null : await issueInvitation(conn, id);
       return { ...(await findMember(conn, id, organization.id)), invitation };
-    });
+    }, 'member:create');
   },
   update(id, changes, files, account) {
     return manageOrganization(account, async (conn, actor, organization) => {
       const member = await manageableMember(conn, actor, id, organization.id);
-      const next = { ...member, ...changes };
+      const next = { ...member, ...changes, ...await assignedRole(conn, actor, organization.id, changes, member) };
+      if (next.email !== member.email && !isAdmin(actor)) throw forbidden();
       if (!canManage(actor, next.role)) throw forbidden();
       const unitId = await assignedUnit(conn, organization.id, changes, member.unitId);
       const department = changes.department ?? (changes.unitId === null ? '' : next.department);
@@ -160,23 +184,25 @@ export const members = {
       await conn.execute(
         `UPDATE users SET email = ?, full_name = ?, phone = ?, is_active = ?,
           activation_token_hash = IF(?, NULL, activation_token_hash),
-          activation_expires_at = IF(?, NULL, activation_expires_at), updated_at = UTC_TIMESTAMP(3)
+          activation_expires_at = IF(?, NULL, activation_expires_at),
+          password_reset_token_hash = IF(?, NULL, password_reset_token_hash),
+          password_reset_expires_at = IF(?, NULL, password_reset_expires_at), updated_at = UTC_TIMESTAMP(3)
          WHERE id = ?`,
-        [next.email, next.fullName, next.phone || null, enabled, revokeInvitation, revokeInvitation, id],
+        [next.email, next.fullName, next.phone || null, enabled, revokeInvitation, revokeInvitation, revokeInvitation, revokeInvitation, id],
       );
       await conn.execute(
-        'UPDATE organization_members SET employee_code = ?, department = ?, unit_id = ?, position = ?, role = ?, customer_tier = ? WHERE user_id = ? AND organization_id = ?',
-        [next.employeeCode || null, department, unitId, next.position, next.role, next.customerTier, id, organization.id],
+        'UPDATE organization_members SET employee_code = ?, department = ?, unit_id = ?, position = ?, role = ?, access_role_id = ?, customer_tier = ? WHERE user_id = ? AND organization_id = ?',
+        [member.employeeCode, department, unitId, next.position, next.role, next.accessRoleId, next.customerTier, id, organization.id],
       );
-      if (emailChanged || !enabled || next.role !== member.role) await revokeSessions(conn, id);
+      if (emailChanged || !enabled || next.role !== member.role || next.accessRoleId !== member.accessRoleId) await revokeSessions(conn, id);
       return findMember(conn, id, organization.id);
-    });
+    }, 'member:edit');
   },
   invite(id, account) {
     return manageOrganization(account, async (conn, actor, organization) => {
       const member = await manageableMember(conn, actor, id, organization.id);
       if (member.status !== 'PENDING_ACTIVATION') throw new AppError(409, 'INVITATION_UNAVAILABLE', 'Nhân sự không ở trạng thái chờ kích hoạt');
       return issueInvitation(conn, id);
-    });
+    }, 'member:edit');
   },
 };

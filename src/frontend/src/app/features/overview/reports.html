@@ -3,9 +3,6 @@
     <h1>{{ 'reports_insights' | t }}</h1>
     <p>{{ 'see_requests_by_category_date_and_status' | t }}</p>
   </div>
-  <button type="button" class="secondary" (click)="load()">
-    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
-  </button>
 </div>
 @if (error()) {
   <div class="notice error" role="alert">
@@ -17,7 +14,7 @@
     <form class="panel toolbar report-toolbar" (ngSubmit)="apply()">
       <label class="field"
         >{{ 'time_period' | t }}
-        <select name="days" [(ngModel)]="days">
+        <select name="days" [ngModel]="days" (ngModelChange)="days = $event; apply()">
           @for (option of periods; track option.value) {
             <option [ngValue]="option.value">{{ option.label | t }}</option>
           }
@@ -25,7 +22,11 @@
       </label>
       <label class="field"
         >{{ 'request_category' | t }}
-        <select name="categoryId" [(ngModel)]="categoryId">
+        <select
+          name="categoryId"
+          [ngModel]="categoryId"
+          (ngModelChange)="categoryId = $event; apply()"
+        >
           <option [ngValue]="0">{{ 'all_categories' | t }}</option>
           @for (item of categories(); track item.id) {
             <option [ngValue]="item.id">{{ i18n.category(item) }}</option>
@@ -34,7 +35,7 @@
       </label>
       <label class="field"
         >{{ 'status' | t }}
-        <select name="status" [(ngModel)]="status">
+        <select name="status" [ngModel]="status" (ngModelChange)="status = $event; apply()">
           <option value="">{{ 'all_statuses' | t }}</option>
           @for (item of statuses; track item.value) {
             <option [value]="item.value">{{ item.label | t }}</option>
@@ -42,6 +43,15 @@
         </select>
       </label>
       <div class="toolbar-actions">
+        <button
+          type="button"
+          [attr.aria-label]="'refresh_data' | t"
+          [attr.title]="'refresh_data' | t"
+          class="icon-button refresh-icon"
+          (click)="load()"
+        >
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
         <button class="primary" type="submit">
           <i class="bi bi-funnel" aria-hidden="true"></i> {{ 'apply' | t }}
         </button>
@@ -59,6 +69,7 @@
       </div>
     </form>
     <helpdesk-stat-cards [tickets]="filtered()" [report]="true" />
+    <helpdesk-sla-metrics [tickets]="filtered()" />
     <div class="charts">
       <section class="panel">
         <h2>{{ 'requests_by_category' | t }}</h2>
@@ -98,7 +109,7 @@
           [attr.aria-label]="'category_summary' | t"
           tabindex="0"
         >
-          <table>
+          <table appDataTable="report-categories">
             <thead>
               <tr>
                 <th scope="col">{{ 'request_category' | t }}</th>

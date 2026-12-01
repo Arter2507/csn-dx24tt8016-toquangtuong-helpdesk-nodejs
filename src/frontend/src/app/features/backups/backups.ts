@@ -1,3 +1,4 @@
+import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import {
@@ -32,7 +33,7 @@ interface BackupIndex {
 }
 
 @Component({
-  imports: [DatePipe, DecimalPipe, FormsModule, Translate],
+  imports: [DataTable, DatePipe, DecimalPipe, FormsModule, Translate],
   templateUrl: './backups.html',
 })
 export class BackupPage {

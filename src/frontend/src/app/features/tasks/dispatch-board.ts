@@ -1,23 +1,32 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { auditTime, finalize, forkJoin, merge, timer } from 'rxjs';
 import { Translate, errorKey } from '../../core/i18n/i18n';
 import { WorkspaceService } from '../../shared/data/workspace.service';
-import { ticketReference, ticketStatuses } from '../../shared/data/workspace-labels';
-import { Row } from '../../shared/data/workspace.types';
+import { ticketReference, ticketStatus } from '../../shared/data/workspace-labels';
+import { Row, TicketDetails } from '../../shared/data/workspace.types';
 import { Notifications } from '../notifications/notifications';
 import { QuickTicket } from '../workspace/quick-ticket';
+import { AssignmentCountdown } from '../../shared/ui/assignment-countdown';
+import type { LinkedTicket } from './tasks';
 
 @Component({
   selector: 'app-dispatch-board',
-  imports: [DatePipe, Translate, QuickTicket],
+  imports: [DatePipe, Translate, QuickTicket, AssignmentCountdown],
   template: `
     <section aria-labelledby="dispatch-title">
       <div class="section-heading">
         <h2 id="dispatch-title">{{ 'tasks_dispatch' | t }}</h2>
-        <button type="button" class="secondary" [disabled]="busy()" (click)="load()">
-          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
+        <button
+          type="button"
+          [attr.aria-label]="'refresh_data' | t"
+          [attr.title]="'refresh_data' | t"
+          class="icon-button refresh-icon"
+          [disabled]="busy()"
+          (click)="load()"
+        >
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
         </button>
       </div>
       @if (error()) {
@@ -35,20 +44,38 @@ import { QuickTicket } from '../workspace/quick-ticket';
               <span class="badge">{{ column.rows.length }}</span>
             </header>
             @for (row of column.rows; track row.id) {
-              <button class="task-card dispatch-card" type="button" (click)="preview.open(row.id)">
-                <small class="ticket-code">{{ reference(row) }}</small>
-                <strong>{{ row['title'] }}</strong>
-                <small
-                  >{{ status(row) | t }} ·
-                  {{ names().get(+(row['assigneeId'] ?? 0)) ?? ('unassigned' | t) }}</small
+              <article class="task-card">
+                <button
+                  class="dispatch-card task-card-title"
+                  type="button"
+                  (click)="preview.open(row.id)"
                 >
-                @if (row['resolutionDueAt'] && row['status'] !== 'CLOSED') {
+                  <small class="ticket-code">{{ reference(row) }}</small>
+                  <strong>{{ row['title'] }}</strong>
+                  <app-assignment-countdown [at]="row['autoAssignAt']?.toString() ?? null" />
                   <small
-                    >{{ 'sla_resolution_due' | t }}
-                    {{ '' + row['resolutionDueAt'] | date: 'dd/MM HH:mm' : '+0700' }}</small
+                    >{{ status(row) | t }} ·
+                    {{
+                      row['assigneeName'] ??
+                        names().get(+(row['assigneeId'] ?? 0)) ??
+                        ('unassigned' | t)
+                    }}</small
                   >
+                  @if (row.sla?.resolution?.state === 'paused') {
+                    <small class="badge" data-tone="info">{{ 'sla_paused' | t }}</small>
+                  } @else if (row['resolutionDueAt'] && row['status'] !== 'CLOSED') {
+                    <small
+                      >{{ 'sla_resolution_due' | t }}
+                      {{ '' + row['resolutionDueAt'] | date: 'dd/MM HH:mm' : '+0700' }}</small
+                    >
+                  }
+                </button>
+                @if (allowTaskCreation()) {
+                  <button class="text-button" type="button" (click)="createTask.emit(link(row))">
+                    <i class="bi bi-plus-circle" aria-hidden="true"></i> {{ 'tasks_new' | t }}
+                  </button>
                 }
-              </button>
+              </article>
             } @empty {
               <p class="muted">{{ 'no_matching_results' | t }}</p>
             }
@@ -59,10 +86,12 @@ import { QuickTicket } from '../workspace/quick-ticket';
   `,
 })
 export class DispatchBoard {
+  readonly allowTaskCreation = input(true);
+  readonly createTask = output<LinkedTicket>();
   private readonly workspace = inject(WorkspaceService);
   private readonly destroy = inject(DestroyRef);
   private readonly notifications = inject(Notifications);
-  readonly rows = signal<Row[]>([]);
+  readonly rows = signal<(Row & TicketDetails)[]>([]);
   readonly names = signal(new Map<number, string>());
   readonly busy = signal(false);
   readonly error = signal('');
@@ -104,7 +133,16 @@ export class DispatchBoard {
   }
 
   status(row: Row) {
-    return ticketStatuses.find((item) => item.value === row['status'])?.label ?? '';
+    return ticketStatus(row)?.label ?? '';
+  }
+
+  link(row: Row): LinkedTicket {
+    return {
+      id: row.id,
+      code: String(row['code'] ?? row.id),
+      title: String(row['title']),
+      status: String(row['status']),
+    };
   }
 
   replace(row: Row) {

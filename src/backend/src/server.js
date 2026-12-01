@@ -1,8 +1,10 @@
 import { app } from './app.js';
 import { config } from './configs/env.js';
-import { warnUpcomingSla } from './modules/notifications/sla-warnings.js';
+import { warnUpcomingAssignment, warnUpcomingSla } from './modules/notifications/sla-warnings.js';
 import { deliverStatusMail } from './modules/notifications/outgoing-mail.js';
 import { runBackgroundWrite } from './modules/backups/maintenance.js';
+import { expireLiveSupport } from './modules/live-support/live-support.service.js';
+import { autoAssignTickets } from './modules/tickets/auto-assignment.js';
 if (!['demo', 'mysql'].includes(config.dataSource)) throw new Error('DATA_SOURCE phải là demo hoặc mysql');
 if (process.env.NODE_ENV === 'production') {
   const origin = new URL(config.auth.origin);
@@ -16,7 +18,7 @@ server.once('listening', () => {
   console.log('Helpdesk API đang chạy tại cổng ' + config.port);
   process.send?.('ready');
   if (config.dataSource === 'mysql') {
-    for (const job of [warnUpcomingSla, deliverStatusMail]) {
+    for (const job of [warnUpcomingSla, warnUpcomingAssignment, deliverStatusMail, expireLiveSupport, autoAssignTickets]) {
       let running = false;
       const run = async () => {
         if (running) return;

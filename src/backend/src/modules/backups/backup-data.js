@@ -27,6 +27,9 @@ const selects = {
   notifications: 'SELECT * FROM notifications ORDER BY id',
   user_profiles: 'SELECT p.user_id, p.details, TO_BASE64(p.avatar) AS avatar, p.avatar_mime FROM user_profiles p JOIN organization_members m ON m.user_id = p.user_id ORDER BY p.user_id',
   task_items: "SELECT id, title, description, status, DATE_FORMAT(due_date, '%Y-%m-%d') AS due_date, assignee_id, created_by, version FROM task_items ORDER BY id",
+  task_ticket_links: 'SELECT task_id, ticket_id FROM task_ticket_links ORDER BY task_id, ticket_id',
+  live_support_sessions: 'SELECT * FROM live_support_sessions ORDER BY id',
+  live_support_messages: 'SELECT * FROM live_support_messages ORDER BY id',
 };
 
 async function mysqlSnapshot() {

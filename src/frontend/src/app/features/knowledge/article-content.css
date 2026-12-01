@@ -1,0 +1,66 @@
+.article-doc {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.article-doc :is(p, ul, ol, pre, blockquote) {
+  margin-block: 0 0.7rem;
+}
+
+.article-doc :is(h2, h3, h4) {
+  margin-block: 1rem 0.45rem;
+}
+
+.article-doc > :first-child {
+  margin-block-start: 0;
+}
+
+.article-doc ul {
+  list-style: disc;
+}
+
+.article-doc ol {
+  list-style: decimal;
+}
+
+.article-doc :is(ul, ol) {
+  padding-inline-start: 1.5rem;
+}
+
+.article-doc blockquote {
+  border-inline-start: 3px solid var(--ds-primary);
+  padding-inline-start: 0.8rem;
+  color: var(--ds-text-muted);
+}
+
+.article-doc :is(code, pre) {
+  border-radius: 0.3rem;
+  background: var(--ds-surface-soft);
+  padding: 0.1rem 0.25rem;
+}
+
+.article-doc pre {
+  white-space: pre-wrap;
+  padding: 0.6rem;
+}
+
+.article-doc a {
+  color: var(--ds-primary);
+  text-decoration: underline;
+}
+
+.article-doc img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block: 0.6rem;
+  border-radius: 0.4rem;
+}
+
+.article-doc .article-align-center {
+  text-align: center;
+}
+
+.article-doc .article-align-right {
+  text-align: right;
+}

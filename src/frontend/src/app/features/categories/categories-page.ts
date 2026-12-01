@@ -1,3 +1,6 @@
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { RightDrawer } from '../../shared/ui/right-drawer';
+import { DataTable } from '../../shared/ui/data-table';
 import { RowMenu } from '../../shared/ui/row-menu';
 import { BatchStateActions, RowSelection } from '../../shared/ui/batch-state-actions';
 import { Loading } from '../../shared/ui/loading';
@@ -11,6 +14,7 @@ import {
   input,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,7 +25,18 @@ import { Router, RouterLink } from '@angular/router';
 import { catalogPaths } from './catalog';
 @Component({
   selector: 'app-categories',
-  imports: [Translate, Loading, RowMenu, FormsModule, RouterLink, BatchStateActions],
+  imports: [
+    DataTable,
+    Translate,
+    Loading,
+    RowMenu,
+    FormsModule,
+    RouterLink,
+    BatchStateActions,
+    NgTemplateOutlet,
+    DatePipe,
+    RightDrawer,
+  ],
   templateUrl: './categories-page.html',
 })
 export class CategoriesPage implements OnInit {
@@ -32,6 +47,19 @@ export class CategoriesPage implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly mode = input<'list' | 'create' | 'edit'>('list');
   readonly id = input<string>();
+  readonly categoryDrawer = viewChild<ElementRef<HTMLDialogElement>>('categoryDrawer');
+  readonly preview = signal<Category | null>(null);
+  readonly editing = signal(false);
+  readonly dirty = () => {
+    const row = this.preview();
+    return (
+      this.editing() &&
+      !!row &&
+      (this.name !== row.name ||
+        this.active !== row.isActive ||
+        this.parentId !== (row.parentId ?? null))
+    );
+  };
   categories: Category[] = [];
   readonly catalog = signal<Category[]>([]);
   catalogError = '';
@@ -184,6 +212,19 @@ export class CategoriesPage implements OnInit {
     this.sortOrder = 'asc';
     this.filter();
   }
+  openCategory(id: number, edit = false) {
+    const row =
+      this.categories.find((item) => item.id === id) ??
+      this.catalog().find((item) => item.id === id);
+    if (!row) return;
+    this.error = '';
+    this.notice = '';
+    this.preview.set(row);
+    this.edit(row);
+    this.editing.set(edit);
+    this.categoryDrawer()?.nativeElement.showModal();
+  }
+
   edit(row: Category) {
     this.editingId = row.id;
     this.code = row.code;
@@ -209,10 +250,20 @@ export class CategoriesPage implements OnInit {
             parentId: this.parentId,
           });
     request.subscribe({
-      next: () => {
+      next: ({ data }) => {
         this.saving = false;
         const notice = this.editingId === null ? 'category_added' : 'category_updated';
-        void this.router.navigateByUrl('/categories/ticket-types', { info: { notice } });
+        if (this.mode() === 'list') {
+          this.preview.set(data);
+          this.catalog.update((rows) => rows.map((row) => (row.id === data.id ? data : row)));
+          this.editing.set(false);
+          this.notice = notice;
+          this.load();
+          this.view.markForCheck();
+        } else
+          void this.router.navigateByUrl('/admin-management/categories/ticket-types', {
+            info: { notice },
+          });
       },
       error: (err) => {
         this.saving = false;

@@ -1,0 +1,60 @@
+{
+  "greeting": {
+    "vi": "Chào bạn. Hãy mô tả điều bạn cần hỗ trợ. Bạn cũng có thể chọn Gặp tổng đài viên.",
+    "en": "Hi. Tell me what you need help with, or choose Talk to an agent."
+  },
+  "handoff": {
+    "vi": "Yêu cầu đã được chuyển đến tổng đài viên. Bạn có thể bổ sung thông tin trong lúc chờ.",
+    "en": "Your conversation has been sent to an agent. You can add details while you wait."
+  },
+  "scenarios": [
+    {
+      "patterns": [
+        "quen mat khau",
+        "reset mat khau",
+        "forgot password",
+        "reset password"
+      ],
+      "responses": {
+        "vi": "Chọn Quên mật khẩu trên màn hình đăng nhập và làm theo email hướng dẫn. Nếu bạn không nhận được email, hãy chọn Gặp tổng đài viên.",
+        "en": "Choose Forgot password on the sign-in page and follow the instructions in your email. If it does not arrive, choose Talk to an agent."
+      }
+    },
+    {
+      "patterns": [
+        "wifi",
+        "wi fi",
+        "mat mang",
+        "lost connection",
+        "network disconnected"
+      ],
+      "responses": {
+        "vi": "Kiểm tra chế độ máy bay rồi thử ngắt và kết nối lại Wi-Fi. Nếu nhiều máy gặp cùng một lỗi, hãy ghi tên mạng và vị trí để tổng đài viên tiếp nhận.",
+        "en": "Check airplane mode, then disconnect and reconnect to Wi-Fi. If multiple devices are affected, tell the agent the network name and location."
+      }
+    },
+    {
+      "patterns": [
+        "tao phieu",
+        "gui yeu cau",
+        "create ticket",
+        "submit a request"
+      ],
+      "responses": {
+        "vi": "Tại Trung tâm hỗ trợ, chọn Gửi yêu cầu, điền mô tả và chọn loại phiếu. Bạn có thể theo dõi ở mục Yêu cầu của tôi.",
+        "en": "In the Help Center, choose Submit a request, enter a description, and choose a category. Check My requests for progress."
+      }
+    },
+    {
+      "patterns": [
+        "may in ket giay",
+        "ket giay",
+        "paper jam"
+      ],
+      "responses": {
+        "vi": "Dừng lệnh in và kiểm tra thông báo trên máy in. Ghi mã thiết bị và vị trí kẹt giấy nếu bạn cần nhân viên hỗ trợ.",
+        "en": "Pause printing and check the printer display. Note the device ID and jam location if you need help from an agent."
+      }
+    }
+  ]
+}

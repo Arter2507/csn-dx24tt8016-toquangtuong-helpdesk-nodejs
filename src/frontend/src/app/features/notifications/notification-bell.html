@@ -67,9 +67,16 @@
             @if (item.ticketId) {
               <a
                 class="notification-open"
-                [routerLink]="['/tickets', item.ticketId, item.assigned ? 'edit' : 'view']"
+                [routerLink]="['/tickets', item.ticketId, 'view']"
                 [queryParams]="inbox.ticketQuery(item)"
                 (click)="inbox.markRead([item.id]); panel.hidePopover()"
+                >{{ item.title }}</a
+              >
+            } @else if (item.type === 'LIVE_SUPPORT_QUEUED') {
+              <a
+                class="notification-open"
+                routerLink="/admin-management/live-support"
+                (click)="inbox.markRead([item.id.toString()]); panel.hidePopover()"
                 >{{ item.title }}</a
               >
             } @else {
@@ -101,7 +108,7 @@
   <footer>
     <a
       class="text-button"
-      routerLink="/notifications"
+      [routerLink]="basePath() + '/notifications'"
       [queryParams]="inbox.demoScope() ? { account: inbox.demoScope() } : null"
       (click)="panel.hidePopover()"
       >{{ 'view_all_notifications' | t }} <i class="bi bi-arrow-right" aria-hidden="true"></i
@@ -131,8 +138,15 @@
         @if (toast.ticketId) {
           <a
             class="notification-open"
-            [routerLink]="['/tickets', toast.ticketId, toast.assigned ? 'edit' : 'view']"
+            [routerLink]="['/tickets', toast.ticketId, 'view']"
             [queryParams]="inbox.ticketQuery(toast)"
+            (click)="inbox.markRead([toast.id.toString()]); inbox.dismissToast(toast.id)"
+            >{{ toast.title }}</a
+          >
+        } @else if (toast.type === 'LIVE_SUPPORT_QUEUED') {
+          <a
+            class="notification-open"
+            routerLink="/admin-management/live-support"
             (click)="inbox.markRead([toast.id.toString()]); inbox.dismissToast(toast.id)"
             >{{ toast.title }}</a
           >

@@ -47,13 +47,13 @@
     <section class="panel portal-card profile-summary">
       <h2>{{ user.fullName }}</h2>
       <p>{{ user.email }}</p>
-      @if (user.details.jobTitle || user.details.department) {
+      @if (user.work.jobTitle || user.work.department) {
         <p class="muted">
-          {{ user.details.jobTitle }}
-          @if (user.details.jobTitle && user.details.department) {
+          {{ user.work.jobTitle }}
+          @if (user.work.jobTitle && user.work.department) {
             ·
           }
-          {{ user.details.department }}
+          {{ user.work.department }}
         </p>
       }
       <div class="portal-choices">
@@ -120,17 +120,6 @@
           <label class="field"
             >{{ 'profile_birth' | t }}<input type="date" name="birth" [(ngModel)]="draft.birthDate"
           /></label>
-          <label class="field"
-            >{{ 'profile_department' | t
-            }}<input name="department" [(ngModel)]="draft.department" maxlength="100"
-          /></label>
-          <label class="field"
-            >{{ 'profile_job' | t }}<input name="job" [(ngModel)]="draft.jobTitle" maxlength="100"
-          /></label>
-          <label class="field wide"
-            >{{ 'profile_location' | t
-            }}<input name="location" [(ngModel)]="draft.location" maxlength="200"
-          /></label>
           <label class="field wide"
             >{{ 'profile_bio' | t
             }}<textarea name="bio" [(ngModel)]="draft.bio" maxlength="1000"></textarea>
@@ -144,6 +133,20 @@
       }
       @case ('roles') {
         <h2>{{ 'profile_tab_roles' | t }}</h2>
+        <dl class="iam-fields iam-metadata">
+          <div>
+            <dt>{{ 'profile_department' | t }}</dt>
+            <dd>{{ user.work.department || '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'profile_job' | t }}</dt>
+            <dd>{{ user.work.jobTitle || '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'profile_location' | t }}</dt>
+            <dd>{{ user.work.location || '—' }}</dd>
+          </div>
+        </dl>
         <ul class="portal-updates">
           @for (role of user.roleCodes; track role) {
             <li>

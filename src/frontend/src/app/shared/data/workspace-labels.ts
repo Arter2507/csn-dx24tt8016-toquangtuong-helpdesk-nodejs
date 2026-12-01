@@ -34,6 +34,19 @@ export const ticketStatuses = [
   { value: 'CLOSED', label: 'closed', tone: 'success', color: 'closed', icon: 'bi-check-lg' },
 ] as const;
 
+export const assignedStatus = {
+  value: 'ASSIGNED',
+  label: 'dispatch_assigned',
+  tone: 'info',
+  icon: 'bi-person-check',
+} as const;
+
+export function ticketStatus(row: Row) {
+  return row['status'] === 'NEW' && row['assigneeId']
+    ? assignedStatus
+    : ticketStatuses.find((entry) => entry.value === row['status']);
+}
+
 export const ticketPriorities = [
   { value: 'LOW', label: 'low', tone: 'success', icon: 'bi-chevron-double-down' },
   { value: 'MEDIUM', label: 'medium', tone: 'warning', icon: 'bi-dash-lg' },

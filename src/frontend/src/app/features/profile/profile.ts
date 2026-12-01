@@ -5,21 +5,19 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
-import { userRoles } from '../../shared/data/workspace-labels';
+import { memberRoleLabel, memberRoles } from '../../shared/data/iam';
 import { errorKey, Translate } from '../../core/i18n/i18n';
 import { Preferences } from '../../core/preferences/preferences';
 import { Account, Session } from '../../core/auth/session';
 
 type Tab = 'details' | 'roles' | 'security';
 type Details = {
-  department: string;
-  jobTitle: string;
-  location: string;
   birthDate: string;
   bio: string;
 };
 interface Profile extends Account {
   phone: string;
+  work: { department: string; jobTitle: string; location: string };
   details: Partial<Details>;
   avatarMime: string | null;
 }
@@ -47,9 +45,6 @@ export class ProfilePage {
     fullName: '',
     username: '',
     phone: '',
-    department: '',
-    jobTitle: '',
-    location: '',
     birthDate: '',
     bio: '',
   };
@@ -72,12 +67,8 @@ export class ProfilePage {
       fullName: profile.fullName,
       username: profile.username ?? '',
       phone: profile.phone,
-      department: '',
-      jobTitle: '',
-      location: '',
-      birthDate: '',
-      bio: '',
-      ...profile.details,
+      birthDate: profile.details.birthDate ?? '',
+      bio: profile.details.bio ?? '',
     });
   }
 
@@ -101,8 +92,8 @@ export class ProfilePage {
   }
 
   roleLabel(role: string) {
-    if (role === 'OWNER') return 'member_role_owner';
-    return userRoles.find((item) => item.value === role)?.label ?? role;
+    const memberRole = memberRoles.find((value) => value === role);
+    return memberRole ? memberRoleLabel(memberRole) : role;
   }
 
   avatarUrl(download = false) {
@@ -171,6 +162,10 @@ export class ProfilePage {
             profile ? { ...profile, avatarMime: file.type } : profile,
           );
           this.imageRevision.update((revision) => revision + 1);
+          this.session.avatarRevision.update((revision) => revision + 1);
+          this.session.account.update((account) =>
+            account ? { ...account, hasAvatar: true } : null,
+          );
           this.feedback.set('profile_avatar_saved');
         },
         error: (error) => this.error.set(errorKey(error)),

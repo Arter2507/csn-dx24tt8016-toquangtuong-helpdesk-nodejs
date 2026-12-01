@@ -6,6 +6,8 @@ import { AppError } from '../../shared/errors.js';
 import { users } from '../users/users.js';
 import { idSchema } from '../categories/category.validator.js';
 import { isAdmin, isTechnician } from '../organizations/permissions.js';
+import { tickets } from '../tickets/tickets.js';
+import { ticketParticipantScope } from '../tickets/unit-scope.js';
 
 export const demoTasks = [];
 const id = z.number().int().positive().safe();
@@ -15,6 +17,7 @@ const task = z.object({
   status: z.enum(['TODO', 'DOING', 'DONE']),
   assigneeId: id.nullable(),
   dueDate: z.iso.date().nullable(),
+  ticketIds: z.array(id).max(20).refine(ids => new Set(ids).size === ids.length).optional(),
 }).strict();
 
 const select = `SELECT id, title, description, status, assignee_id AS assigneeId,
@@ -24,7 +27,7 @@ const missing = () => new AppError(404, 'NOT_FOUND');
 const conflict = () => new AppError(409, 'CONFLICT', 'Nhiệm vụ vừa được cập nhật');
 
 function staff(req, res, next) {
-  if (req.account && !isAdmin(req.account) && !isTechnician(req.account)) return next(forbidden());
+  if (req.account && (req.account.accessRoleId || (!isAdmin(req.account) && !isTechnician(req.account)))) return next(forbidden());
   next();
 }
 
@@ -40,14 +43,81 @@ async function members(req) {
   return rows;
 }
 
-async function find(req, taskId) {
+async function find(req, taskId, db = pool) {
   if (!req.account) return demoTasks.find(item => item.id === taskId);
-  const [rows] = await pool.execute(select + ' WHERE id = ?', [taskId]);
+  const [rows] = await db.execute(select + ' WHERE id = ? AND created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?)', [taskId, req.account.organizationId]);
   return rows[0];
 }
 const canEdit = (req, row) => !req.account || isAdmin(req.account) ||
   req.account.id === row.createdBy || req.account.id === row.assigneeId;
 const taskView = (req, row) => ({ ...row, canEdit: canEdit(req, row) });
+
+function ticketScope(req) {
+  const scope = isAdmin(req.account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(req.account, 't');
+  return {
+    where: `t.archived_at IS NULL AND t.requester_id IN
+      (SELECT user_id FROM organization_members WHERE organization_id = ?)
+      AND ${scope.sql}`,
+    values: [req.account.organizationId, ...scope.args],
+  };
+}
+
+const reference = 't.id, t.display_code AS code, t.title, t.status';
+
+async function taskViews(req, rows, db = pool) {
+  if (!rows.length) return [];
+  if (!req.account) return rows.map(row => ({
+    ...taskView(req, row),
+    tickets: tickets.filter(ticket => !ticket.archivedAt && row.ticketIds?.includes(ticket.id))
+      .map(({ id, code, title, status }) => ({ id, code, title, status })),
+  }));
+  const { where, values } = ticketScope(req);
+  const [links] = await db.query(
+    `SELECT l.task_id AS taskId, ${reference}
+     FROM task_ticket_links l JOIN tickets t ON t.id = l.ticket_id
+     WHERE l.task_id IN (?) AND ${where} ORDER BY l.ticket_id`, [rows.map(row => row.id), ...values],
+  );
+  const byTask = Map.groupBy(links, row => row.taskId);
+  return rows.map(row => ({ ...taskView(req, row), tickets: byTask.get(row.id) ?? [] }));
+}
+
+async function linkTickets(req, conn, taskId, ids) {
+  if (ids === undefined) return;
+  const { where, values } = ticketScope(req);
+  if (ids.length) {
+    const [rows] = await conn.query(`SELECT t.id FROM tickets t WHERE t.id IN (?) AND ${where} FOR UPDATE`, [ids, ...values]);
+    if (rows.length !== ids.length) throw new AppError(422, 'TASK_TICKET_INVALID');
+  }
+  const [existing] = await conn.execute(
+    `SELECT t.id FROM task_ticket_links l JOIN tickets t ON t.id = l.ticket_id
+      WHERE l.task_id = ? AND ${where}`, [taskId, ...values],
+  );
+  if (existing.length) {
+    await conn.query('DELETE FROM task_ticket_links WHERE task_id = ? AND ticket_id IN (?)', [taskId, existing.map(row => row.id)]);
+  }
+  if (ids.length) await conn.query('INSERT INTO task_ticket_links (task_id, ticket_id) VALUES ?', [ids.map(id => [taskId, id])]);
+}
+
+async function transaction(operation) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await operation(conn);
+    await conn.commit();
+    return result;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+function checkDemoLinks(ids) {
+  if (ids?.some(id => !tickets.some(ticket => ticket.id === id && !ticket.archivedAt))) {
+    throw new AppError(422, 'TASK_TICKET_INVALID');
+  }
+}
 
 async function validateAssignee(req, assigneeId) {
   if (assigneeId !== null && !(await members(req)).some(member => member.id === assigneeId)) {
@@ -57,9 +127,25 @@ async function validateAssignee(req, assigneeId) {
 
 export const taskRoutes = Router();
 taskRoutes.use(staff);
+taskRoutes.get('/tickets', validate(z.object({ q: z.string().trim().max(100).default('') }), 'query'), async (req, res) => {
+  const { q } = req.validated.query;
+  const term = q.replace(/^#/, '');
+  let rows;
+  if (req.account) {
+    const { where, values } = ticketScope(req);
+    [rows] = await pool.execute(`SELECT ${reference} FROM tickets t WHERE ${where}
+      AND (? = '' OR LOCATE(?, t.display_code) > 0 OR LOCATE(?, t.title) > 0)
+      ORDER BY t.id DESC LIMIT 12`, [...values, term, term, term]);
+  } else {
+    rows = tickets.filter(ticket => !ticket.archivedAt && (String(ticket.code).toLowerCase().includes(term.toLowerCase()) ||
+      ticket.title.toLowerCase().includes(term.toLowerCase()))).slice(-12)
+      .map(({ id, code, title, status }) => ({ id, code, title, status }));
+  }
+  res.json({ success: true, data: rows, meta: null });
+});
 taskRoutes.get('/', async (req, res) => {
-  const rows = req.account ? (await pool.query(select + ' ORDER BY id DESC'))[0] : [...demoTasks].reverse();
-  res.json({ success: true, data: { tasks: rows.map(row => taskView(req, row)), members: await members(req) }, meta: null });
+  const rows = req.account ? (await pool.execute(select + ' WHERE created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?) ORDER BY id DESC', [req.account.organizationId]))[0] : [...demoTasks].reverse();
+  res.json({ success: true, data: { tasks: await taskViews(req, rows), members: await members(req) }, meta: null });
 });
 taskRoutes.post('/', validate(task, 'body'), async (req, res) => {
   const fields = req.validated.body;
@@ -67,22 +153,26 @@ taskRoutes.post('/', validate(task, 'body'), async (req, res) => {
   const { title, description, status, dueDate, assigneeId } = fields;
   let row;
   if (req.account) {
-    const [result] = await pool.execute(
-      'INSERT INTO task_items (title, description, status, due_date, assignee_id, created_by, version) VALUES (?, ?, ?, ?, ?, ?, 1)',
-      [title, description, status, dueDate, assigneeId, req.account.id],
-    );
-    row = await find(req, result.insertId);
+    row = await transaction(async conn => {
+      const [result] = await conn.execute(
+        'INSERT INTO task_items (title, description, status, due_date, assignee_id, created_by, version) VALUES (?, ?, ?, ?, ?, ?, 1)',
+        [title, description, status, dueDate, assigneeId, req.account.id],
+      );
+      await linkTickets(req, conn, result.insertId, fields.ticketIds);
+      return find(req, result.insertId, conn);
+    });
   } else {
+    checkDemoLinks(fields.ticketIds);
     row = { ...fields, id: demoTasks.reduce((max, item) => Math.max(max, item.id), 0) + 1, version: 1, createdBy: 3 };
     demoTasks.push(row);
   }
-  res.status(201).json({ success: true, data: taskView(req, row), meta: null });
+  res.status(201).json({ success: true, data: (await taskViews(req, [row]))[0], meta: null });
 });
 taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
   task.partial().extend({ version: id }).strict(), 'body',
 ), async (req, res) => {
   const { id: taskId } = req.validated.params;
-  const { version, ...changes } = req.validated.body;
+  const { version, ticketIds, ...changes } = req.validated.body;
   const previous = await find(req, taskId);
   if (!previous) throw missing();
   if (!canEdit(req, previous)) throw forbidden();
@@ -90,14 +180,19 @@ taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
   const next = { ...previous, ...changes, version: version + 1 };
   if (next.assigneeId !== previous.assigneeId) await validateAssignee(req, next.assigneeId);
   if (req.account) {
-    const [result] = await pool.execute(
-      'UPDATE task_items SET title=?, description=?, status=?, due_date=?, assignee_id=?, version=version+1 WHERE id=? AND version=?',
-      [next.title, next.description, next.status, next.dueDate, next.assigneeId, taskId, version],
-    );
-    if (!result.affectedRows) throw conflict();
+    await transaction(async conn => {
+      const [result] = await conn.execute(
+        'UPDATE task_items SET title=?, description=?, status=?, due_date=?, assignee_id=?, version=version+1 WHERE id=? AND version=?',
+        [next.title, next.description, next.status, next.dueDate, next.assigneeId, taskId, version],
+      );
+      if (!result.affectedRows) throw conflict();
+      await linkTickets(req, conn, taskId, ticketIds);
+    });
   } else {
     if (previous.version !== version) throw conflict();
+    checkDemoLinks(ticketIds);
     Object.assign(previous, next);
+    if (ticketIds !== undefined) previous.ticketIds = ticketIds;
   }
-  res.json({ success: true, data: taskView(req, next), meta: null });
+  res.json({ success: true, data: (await taskViews(req, [req.account ? next : previous]))[0], meta: null });
 });

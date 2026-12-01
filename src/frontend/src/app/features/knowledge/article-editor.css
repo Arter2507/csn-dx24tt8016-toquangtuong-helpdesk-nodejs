@@ -1,0 +1,83 @@
+.article-editor {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.4rem;
+}
+
+.article-tools,
+.article-tool-group,
+.article-link-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.article-tools {
+  padding: 0.35rem;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-input);
+  background: var(--ds-surface-soft);
+}
+
+.article-tools .article-tool-group {
+  padding-inline: 0.25rem;
+  border-inline-start: 1px solid var(--ds-border);
+}
+
+.article-tools .icon-button {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.article-tools .icon-button[aria-pressed='true'] {
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+}
+
+.article-editor .article-block-select {
+  inline-size: auto;
+  min-block-size: 2.25rem;
+  font-size: 0.88rem;
+}
+
+.article-link-editor input {
+  flex: 1 1 14rem;
+}
+
+.article-edit-container {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-input);
+  background: var(--ds-surface);
+}
+
+.article-editable {
+  min-block-size: 15rem;
+  padding: 0.85rem;
+  border-radius: inherit;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.article-editable:focus {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: -2px;
+}
+
+.article-editable [data-resize-handle] {
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid var(--ds-surface);
+  border-radius: 50%;
+  background: var(--ds-primary);
+}
+
+.article-editable [data-resize-container] {
+  max-inline-size: 100%;
+}
+
+.article-preview .article-doc {
+  margin-block-start: 0.65rem;
+}

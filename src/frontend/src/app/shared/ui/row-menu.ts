@@ -1,4 +1,12 @@
-import { Component, input } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { Translate } from '../../core/i18n/i18n';
 
 @Component({
@@ -6,6 +14,7 @@ import { Translate } from '../../core/i18n/i18n';
   imports: [Translate],
   template: `
     <button
+      #trigger
       class="secondary row-menu-trigger"
       type="button"
       [attr.popovertarget]="menuId()"
@@ -34,10 +43,30 @@ import { Translate } from '../../core/i18n/i18n';
     </div>
   `,
 })
-export class RowMenu {
+export class RowMenu implements AfterViewInit {
   readonly menuId = input.required<string>();
   readonly compact = input(false);
   readonly rowName = input.required<string>();
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroy = inject(DestroyRef);
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+
+  ngAfterViewInit() {
+    const host = this.host.nativeElement;
+    const row = host.closest('tr, [data-row-actions]');
+    if (!row) return;
+    const open = (event: MouseEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select'))
+        return;
+      event.preventDefault();
+      const panel = this.panel().nativeElement;
+      panel.showPopover({ source: this.trigger().nativeElement });
+      panel.querySelector<HTMLElement>('a, button:not(:disabled)')?.focus();
+    };
+    row.addEventListener('contextmenu', open);
+    this.destroy.onDestroy(() => row.removeEventListener('contextmenu', open));
+  }
 
   dismissAfterAction(panel: HTMLElement, event: MouseEvent) {
     if (event.target instanceof Element && event.target.closest('a, button:not(:disabled)')) {

@@ -33,43 +33,39 @@ import { RowMenu } from '../../shared/ui/row-menu';
         @if (selected().length === 1) {
           <a
             class="secondary"
-            [routerLink]="[
-              '/tickets',
-              selected()[0].id,
-              selected()[0]['status'] === 'CLOSED' ? 'view' : 'edit',
-            ]"
+            [routerLink]="['/tickets', selected()[0].id, 'view']"
             [queryParams]="scope()"
           >
-            <i
-              class="bi"
-              [class]="selected()[0]['status'] === 'CLOSED' ? 'bi-eye' : 'bi-pencil'"
-              aria-hidden="true"
-            ></i>
-            {{ (selected()[0]['status'] === 'CLOSED' ? 'view_action' : 'edit') | t }}
+            <i class="bi bi-eye" aria-hidden="true"></i>
+            {{ 'view_action' | t }}
           </a>
-        } @else if (batchEnabled()) {
-          <button
-            type="button"
-            class="secondary"
-            [disabled]="!sameCategory() || hasClosed() || busy()"
-            (click)="openBatch('assign')"
-          >
-            <i class="bi bi-person-check" aria-hidden="true"></i>{{ 'batch_assign' | t }}
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            [disabled]="!canMerge() || busy()"
-            (click)="openBatch('merge')"
-          >
-            <i class="bi bi-intersect" aria-hidden="true"></i>{{ 'batch_merge' | t }}
-          </button>
+        } @else {
+          @if (canAssign()) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="!sameCategory() || hasConcluded() || busy()"
+              (click)="openBatch('assign')"
+            >
+              <i class="bi bi-person-check" aria-hidden="true"></i>{{ 'batch_assign' | t }}
+            </button>
+          }
+          @if (canMergeTickets()) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="!canMerge() || busy()"
+              (click)="openBatch('merge')"
+            >
+              <i class="bi bi-intersect" aria-hidden="true"></i>{{ 'batch_merge' | t }}
+            </button>
+          }
         }
-        @if (selected().length === 1) {
+        @if (canArchive() && selected().length === 1) {
           <button type="button" class="secondary" [disabled]="busy()" (click)="ask()">
             <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
           </button>
-        } @else {
+        } @else if (canArchive()) {
           <app-row-menu
             menuId="ticket-batch-menu"
             [rowName]="'selected_count' | t: { count: selected().length }"
@@ -86,13 +82,13 @@ import { RowMenu } from '../../shared/ui/row-menu';
         }
       </div>
     }
-    @if (batchEnabled() && selected().length >= 2) {
+    @if ((canAssign() || canMergeTickets()) && selected().length >= 2) {
       @if (!sameCategory()) {
         <p class="muted batch-hint">{{ 'api_BATCH_CATEGORY' | t }}</p>
-      } @else if (!sameRequester()) {
+      } @else if (canMergeTickets() && !sameRequester()) {
         <p class="muted batch-hint">{{ 'api_BATCH_REQUESTER' | t }}</p>
       }
-      @if (hasClosed()) {
+      @if (canAssign() && hasConcluded()) {
         <p class="muted batch-hint">{{ 'api_BATCH_CLOSED' | t }}</p>
       }
     }
@@ -175,7 +171,9 @@ import { RowMenu } from '../../shared/ui/row-menu';
 export class BulkActions {
   readonly selection = input.required<RowSelection>();
   readonly rows = input.required<Row[]>();
-  readonly batchEnabled = input(false);
+  readonly canAssign = input(false);
+  readonly canMergeTickets = input(false);
+  readonly canArchive = input(false);
   readonly scope = input<Record<string, string | null>>({});
   readonly selected = computed(() =>
     this.rows().filter((row) => this.selection().ids().has(row.id)),
@@ -188,7 +186,9 @@ export class BulkActions {
   readonly sameRequester = computed(() =>
     this.selected().every((row) => row['requesterId'] === this.selected()[0]['requesterId']),
   );
-  readonly hasClosed = computed(() => this.selected().some((row) => row['status'] === 'CLOSED'));
+  readonly hasConcluded = computed(() =>
+    this.selected().some((row) => ['RESOLVED', 'CLOSED'].includes(String(row['status']))),
+  );
   readonly canMerge = computed(
     () =>
       this.sameCategory() &&

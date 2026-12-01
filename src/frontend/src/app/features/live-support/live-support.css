@@ -1,0 +1,101 @@
+.live-chat-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.live-chat-layout.transcript {
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-chat-list,
+.live-conversation {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+.live-chat-list h2,
+.live-chat-title p,
+.live-chat-title h2 {
+  margin: 0;
+}
+.live-chat-list button {
+  text-align: start;
+  display: grid;
+  gap: 0.15rem;
+  justify-content: start;
+}
+.live-chat-list button[aria-pressed='true'] {
+  background: var(--ds-surface-soft);
+  border-color: var(--ds-primary);
+}
+.live-chat-title,
+.live-rating {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.live-messages {
+  padding: 0.6rem 0;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+  overflow: auto;
+  max-block-size: 55vh;
+  overflow-anchor: auto;
+}
+.live-messages li {
+  width: fit-content;
+  max-inline-size: min(100%, 42rem);
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface-soft);
+  overflow-wrap: anywhere;
+}
+.live-messages li[data-sender='REQUESTER'] {
+  justify-self: end;
+}
+.live-messages time {
+  margin-inline-start: 0.55rem;
+  color: var(--ds-text-muted);
+  font-size: 0.85em;
+}
+.live-messages p {
+  white-space: pre-wrap;
+  margin: 0.3rem 0 0;
+}
+.live-send,
+.live-convert form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem;
+  margin-block-start: 0.5rem;
+}
+.live-send .field,
+.live-convert form .field {
+  flex: 1 1 10rem;
+}
+.live-convert summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.live-rating {
+  justify-content: flex-start;
+}
+.live-rating strong {
+  inline-size: 100%;
+}
+@media (max-width: 700px) {
+  .live-chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-chat-list {
+    max-block-size: 12rem;
+    overflow: auto;
+  }
+}

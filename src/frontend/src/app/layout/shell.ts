@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { httpResource } from '@angular/common/http';
 import { Translate, I18n } from '../core/i18n/i18n';
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
@@ -9,10 +11,19 @@ import { Notifications } from '../features/notifications/notifications';
 import { NetworkProgress } from '../core/http/network-progress';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ApiResponse } from '../core/http/api-response';
+import { memberRoleLabel } from '../shared/data/iam';
 
 @Component({
   selector: 'app-root',
-  imports: [Translate, RouterLink, RouterLinkActive, RouterOutlet, NotificationBell],
+  imports: [
+    Translate,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    NotificationBell,
+    NgTemplateOutlet,
+  ],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -23,10 +34,40 @@ export class Shell {
   readonly collapsed = signal(localStorage.getItem('helpdesk.sidebar') === 'collapsed');
   readonly preferences = inject(Preferences);
   readonly session = inject(Session);
-  private readonly workspaceRoute = signal(false);
+  readonly portal = signal<'help' | 'management' | null>(null);
+  readonly portalBase = computed(() =>
+    this.portal() === 'help' ? '/help-center' : '/admin-management',
+  );
+  readonly staffAccess = computed(() => this.session.home.startsWith('/admin-management'));
+  readonly accountName = computed(
+    () => this.session.account()?.fullName ?? this.i18n.text('demo_workspace'),
+  );
+  readonly accountPosition = computed(() => {
+    const account = this.session.account();
+    if (!account?.role) return '';
+    if (account.accessRoleName) return account.accessRoleName;
+    if (account.role === 'OWNER' || account.role === 'ADMIN')
+      return this.i18n.text('administration');
+    if (account.role === 'USER' && account.position?.trim()) return account.position;
+    return this.i18n.text(memberRoleLabel(account.role));
+  });
+  readonly initials = computed(() => {
+    const name = this.session.account()?.fullName.trim();
+    if (!name) return 'HT';
+    const [first, ...rest] = name.split(/\s+/);
+    const last = rest.at(-1);
+    return (last ? first.charAt(0) + last.charAt(0) : first.slice(0, 2)).toUpperCase();
+  });
+  readonly avatarUrl = computed(() => {
+    const account = this.session.account();
+    return account?.hasAvatar
+      ? `/api/v1/profile/avatar?user=${account.id}&revision=${this.session.avatarRevision()}`
+      : '';
+  });
+  readonly failedAvatar = signal('');
   readonly workspaceVisible = computed(
     () =>
-      this.workspaceRoute() &&
+      this.portal() === 'management' &&
       (this.session.mode() === 'demo' || !!this.session.account()?.organizationId),
   );
   readonly signOutError = signal(false);
@@ -41,83 +82,108 @@ export class Shell {
     {
       label: 'workspace',
       links: [
-        { path: '/', label: 'overview', icon: 'bi-grid-1x2' },
-        { path: '/dashboard/technician', label: 'technician', icon: 'bi-tools' },
-        { path: '/dashboard/user', label: 'requester_workspace', icon: 'bi-person' },
-        { path: '/tickets', label: 'support_requests', icon: 'bi-ticket-perforated' },
-        { path: '/knowledge', label: 'knowledge', icon: 'bi-book' },
-        { path: '/tasks', label: 'team_tasks', icon: 'bi-kanban' },
-        { path: '/notifications', label: 'notifications', icon: 'bi-bell' },
+        { path: '/admin-management', label: 'overview', icon: 'bi-grid-1x2' },
+        { path: '/admin-management/dashboard/technician', label: 'technician', icon: 'bi-tools' },
+        { path: '/admin-management/tickets/folders', label: 'ticket_folders', icon: 'bi-folder2' },
+        {
+          path: '/admin-management/tickets',
+          label: 'support_requests',
+          icon: 'bi-ticket-perforated',
+        },
+        { path: '/admin-management/live-support', label: 'live_support', icon: 'bi-chat-dots' },
+        { path: '/admin-management/knowledge', label: 'knowledge', icon: 'bi-book' },
+        { path: '/admin-management/tasks', label: 'team_tasks', icon: 'bi-kanban' },
+        { path: '/admin-management/notifications', label: 'notifications', icon: 'bi-bell' },
       ],
     },
     {
       label: 'administration',
       links: [
-        { path: '/categories', label: 'categories', icon: 'bi-tags' },
-        { path: '/reports', label: 'reports', icon: 'bi-bar-chart' },
-        { path: '/backup', label: 'backups_2', icon: 'bi-database' },
-        { path: '/settings', label: 'settings', icon: 'bi-gear' },
+        { path: '/admin-management/categories', label: 'categories', icon: 'bi-tags' },
+        { path: '/admin-management/reports', label: 'reports', icon: 'bi-bar-chart' },
+        { path: '/admin-management/backup', label: 'backups_2', icon: 'bi-database' },
+        { path: '/admin-management/settings', label: 'settings', icon: 'bi-gear' },
       ],
     },
   ];
 
+  readonly visibleGroups = computed(() =>
+    this.groups.flatMap((group) => {
+      const links = group.links.filter(({ path }) => this.visibleLink(path));
+      return links.length ? [{ ...group, links }] : [];
+    }),
+  );
+
   readonly crumbs = signal<{ label: string; path?: string }[]>([]);
-  private currentPath = '';
+  private readonly currentPath = signal('');
+  readonly searchOpen = signal(false);
+  private readonly searchQuery = signal('');
+  private readonly searchTerm = signal('');
+  private readonly ticketHints = httpResource<
+    ApiResponse<{ id: number; code: string; title: string }[]>
+  >(() =>
+    this.workspaceVisible() && this.searchOpen() && this.searchTerm()
+      ? { url: '/api/v1/tickets', params: { search: this.searchTerm(), pageSize: 5 } }
+      : undefined,
+  );
+  readonly suggestions = computed(() =>
+    this.searchTerm() === this.searchQuery() && this.ticketHints.hasValue()
+      ? this.ticketHints.value().data
+      : [],
+  );
 
   constructor() {
     inject(BackupScheduler);
+    effect((onCleanup) => {
+      const query = this.searchQuery();
+      const timer = setTimeout(() => this.searchTerm.set(query.length >= 2 ? query : ''), 220);
+      onCleanup(() => clearTimeout(timer));
+    });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
+      this.searchOpen.set(false);
       const path = event.urlAfterRedirects.split(/[?#]/)[0];
-      this.workspaceRoute.set(
-        !['/login', '/register', '/activate', '/pending-assignment'].includes(path),
-      );
-      if (path !== this.currentPath) {
-        this.currentPath = path;
+      const route = this.router.routerState.snapshot.root.firstChild;
+      const portal = route?.data['portal'];
+      this.portal.set(portal === 'help' || portal === 'management' ? portal : null);
+      const base = portal === 'help' ? '/help-center' : '/admin-management';
+      if (path !== this.currentPath()) {
+        this.currentPath.set(path);
         this.content()?.nativeElement.scrollTo(0, 0);
         if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0);
       }
-      const route = this.router.routerState.snapshot.root.firstChild;
-      const directoryResource = route?.url[0]?.path;
-      const section =
-        directoryResource === 'users'
-          ? { path: '/users', label: 'members' }
-          : directoryResource === 'categories' && path !== '/categories'
-            ? { path: '/categories/ticket-types', label: 'ticket_types' }
-            : this.groups
-                .flatMap((group) => group.links)
-                .find((link) => link.path === '/' + route?.url[0]?.path);
+      const section = route?.url[1]?.path;
       const account = Number(
         route?.queryParamMap.get('account') ??
           route?.queryParamMap.get('requesterId') ??
           route?.queryParamMap.get('assigneeId') ??
-          (route?.data['role'] === 'technician' ? 2 : route?.data['role'] === 'user' ? 1 : 0),
+          (route?.data['role'] === 'technician' ? 2 : 0),
       );
       this.accountParams.set(account > 0 ? { account } : null);
       this.inbox.demoScope.set(account > 0 ? account : null);
       const mode = route?.data['mode'];
-      let current = route?.data['crumb'] ?? section?.label ?? route?.data['title'] ?? 'overview';
+      const rootLabel = portal === 'help' ? 'help_center' : 'overview';
+      const ticketLabel = portal === 'help' ? 'my_support_requests' : 'support_requests';
+      const sectionLabel =
+        section === 'tickets'
+          ? ticketLabel
+          : this.groups
+              .flatMap((group) => group.links)
+              .find((link) => link.path === base + '/' + section)?.label;
+      let current = route?.data['crumb'] ?? sectionLabel ?? route?.data['title'] ?? rootLabel;
       if (mode === 'create')
         current =
-          section?.path === '/tickets'
-            ? 'new_request'
-            : section?.path === '/users'
-              ? 'add_user'
-              : 'add_category';
+          section === 'tickets' ? 'new_request' : section === 'users' ? 'add_user' : 'add_category';
       if (mode === 'edit') current = 'edit_2';
       if (mode === 'view') current = 'details';
       this.pageLabel.set(current);
       this.crumbs.set(
-        path === '/'
-          ? [{ label: 'overview' }]
+        path === base
+          ? [{ label: rootLabel }]
           : [
-              { label: 'overview', path: '/' },
-              ...(directoryResource === 'users' ||
-              (directoryResource === 'categories' && path !== '/categories')
-                ? [{ label: 'categories', path: '/categories' }]
-                : []),
-              ...(section && (mode === 'create' || mode === 'edit' || mode === 'view')
-                ? [section]
+              { label: rootLabel, path: base },
+              ...(section === 'tickets' && mode && mode !== 'list'
+                ? [{ label: ticketLabel, path: base + '/tickets' }]
                 : []),
               { label: current },
             ],
@@ -139,17 +205,43 @@ export class Shell {
   }
 
   visibleLink(path: string) {
-    if (path === '/backup') return this.session.allows('OWNER');
-    if (path === '/tasks') return this.session.allows('ADMIN') || this.session.allows('TECHNICIAN');
-    if (path === '/dashboard/technician') return this.session.allows('TECHNICIAN');
-    if (path === '/dashboard/user') return this.session.allows('USER');
-    if (path === '/knowledge') return this.session.mode() === 'mysql';
-    return (
-      !['/', '/users', '/categories', '/reports'].includes(path) || this.session.allows('ADMIN')
-    );
+    const access = {
+      '/admin-management/categories': [
+        'member:list',
+        'department:list',
+        'category:manage',
+        'roles:manage',
+        'settings:numbering',
+      ],
+      '/admin-management/tickets': ['ticket:list'],
+      '/admin-management/tickets/folders': ['ticket:list'],
+      '/admin-management/live-support': ['chat:queue'],
+      '/admin-management/reports': ['report:list'],
+    }[path];
+    if (access)
+      return (
+        this.session.can(...access) &&
+        (path !== '/admin-management/tickets/folders' || !this.session.hasRole('USER'))
+      );
+    if (path === '/admin-management' && this.session.account()?.accessRoleId) return false;
+    if (path === '/admin-management/backup') return this.session.allows('ADMIN');
+    if (path === '/admin-management/tasks')
+      return this.staffAccess() && !this.session.account()?.accessRoleId;
+    if (path === '/admin-management/dashboard/technician') return this.session.allows('TECHNICIAN');
+    if (path === '/admin-management/knowledge')
+      return this.session.mode() === 'mysql' && !this.session.hasRole('DISPATCHER');
+    return true;
+  }
+
+  activeLink(link: string) {
+    const path = this.currentPath();
+    if (link === '/admin-management/tickets' && path === '/admin-management/tickets/folders')
+      return false;
+    return path === link || (link !== '/admin-management' && path.startsWith(link + '/'));
   }
 
   search(value: string) {
+    this.searchOpen.set(false);
     this.menuOpen.set(false);
     const route = this.router.routerState.snapshot.root.firstChild;
     const queryParams: Record<string, string | number | null> = { q: value.trim() || null };
@@ -161,6 +253,17 @@ export class Shell {
     for (const key of ['assigneeId', 'requesterId']) {
       if (route?.queryParamMap.has(key)) queryParams[key] = route.queryParamMap.get(key);
     }
-    void this.router.navigate(['/tickets'], { queryParams });
+    void this.router.navigate(['/admin-management/tickets'], { queryParams });
+  }
+
+  suggestTickets(value: string) {
+    this.searchQuery.set(value.trim());
+    this.searchOpen.set(true);
+  }
+
+  hideSuggestions(event: FocusEvent) {
+    if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
+      this.searchOpen.set(false);
+    }
   }
 }

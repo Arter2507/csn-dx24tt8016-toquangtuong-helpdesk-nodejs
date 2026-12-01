@@ -15,6 +15,8 @@ export function asyncResourceRoutes({
   queryFields = {},
   receive = (req, res, next) => next(),
   prepareCreate = (body) => body,
+  authorize = {},
+  listOnly = false,
 }) {
   const router = Router();
   const querySchema = listSchema
@@ -25,9 +27,9 @@ export function asyncResourceRoutes({
     .omit({ isActive: true })
     .extend(queryFields);
 
-  if (archive) archiveRoute(router, (ids) => repository.archive(ids));
+  if (archive) archiveRoute(router, (ids, account) => repository.archive(ids, account));
 
-  router.get('/', validate(querySchema, 'query'), async (req, res, next) => {
+  router.get('/', ...(authorize.list ? [authorize.list] : []), validate(querySchema, 'query'), async (req, res, next) => {
     try {
       const query = req.validated.query;
       const { items, total } = await repository.list({
@@ -49,7 +51,9 @@ export function asyncResourceRoutes({
     }
   });
 
-  router.get('/:id', validate(idSchema, 'params'), async (req, res, next) => {
+  if (listOnly) return router;
+
+  router.get('/:id', ...(authorize.view ? [authorize.view] : []), validate(idSchema, 'params'), async (req, res, next) => {
     try {
       const data = await repository.find(req.validated.params.id, req.account);
       if (!data) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu');
@@ -59,7 +63,7 @@ export function asyncResourceRoutes({
     }
   });
 
-  router.post('/', receive, (req, res, next) => {
+  router.post('/', ...(authorize.create ? [authorize.create] : []), receive, (req, res, next) => {
     req.body = prepareCreate(req.body, req.account);
     next();
   }, validate(input, 'body'), async (req, res, next) => {
@@ -71,7 +75,7 @@ export function asyncResourceRoutes({
     }
   });
 
-  router.patch('/:id', validate(idSchema, 'params'), receive, validate(updateInput, 'body'), async (req, res, next) => {
+  if (updateInput) router.patch('/:id', ...(authorize.edit ? [authorize.edit] : []), validate(idSchema, 'params'), receive, validate(updateInput, 'body'), async (req, res, next) => {
     try {
       const data = await repository.update(req.validated.params.id, req.validated.body, req.files, req.account);
       if (!data) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu');

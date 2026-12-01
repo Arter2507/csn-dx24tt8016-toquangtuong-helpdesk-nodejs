@@ -4,6 +4,7 @@ export interface Category {
   name: string;
   parentId?: number | null;
   isActive: boolean;
+  updatedAt?: string;
 }
 export interface CategoryInput {
   code: string;

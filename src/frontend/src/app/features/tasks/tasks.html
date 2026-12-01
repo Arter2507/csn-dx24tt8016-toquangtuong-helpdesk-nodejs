@@ -1,12 +1,21 @@
 <header class="page-heading">
   <div>
-    <h1>{{ 'team_tasks' | t }}</h1>
-    <p>{{ 'tasks_intro' | t }}</p>
+    <h1>{{ (dispatcher ? 'tasks_dispatch' : 'team_tasks') | t }}</h1>
+    @if (!dispatcher) {
+      <p>{{ 'tasks_intro' | t }}</p>
+    }
   </div>
-  @if (view() !== 'dispatch') {
+  @if (!dispatcher) {
     <div class="heading-actions">
-      <button class="secondary" type="button" (click)="load()" [disabled]="loading()">
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
+      <button
+        class="icon-button refresh-icon"
+        type="button"
+        [attr.aria-label]="'refresh_data' | t"
+        [attr.title]="'refresh_data' | t"
+        (click)="load()"
+        [disabled]="loading()"
+      >
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
       </button>
       <button class="primary" type="button" (click)="open()" [disabled]="loading()">
         <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
@@ -19,15 +28,17 @@
     {{ error() | t }} <button class="text-button" (click)="load()">{{ 'try_again' | t }}</button>
   </p>
 }
-<div class="bookmark-tabs" role="group" [attr.aria-label]="'tasks_views' | t">
-  @for (mode of views(); track mode) {
-    <button type="button" [attr.aria-pressed]="view() === mode" (click)="view.set(mode)">
-      {{ 'tasks_' + mode | t }}
-    </button>
-  }
-</div>
+@if (!dispatcher) {
+  <div class="bookmark-tabs" role="group" [attr.aria-label]="'tasks_views' | t">
+    @for (mode of views; track mode) {
+      <button type="button" [attr.aria-pressed]="view() === mode" (click)="view.set(mode)">
+        {{ 'tasks_' + mode | t }}
+      </button>
+    }
+  </div>
+}
 @if (view() === 'dispatch') {
-  <app-dispatch-board />
+  <app-dispatch-board [allowTaskCreation]="!dispatcher" (createTask)="openForTicket($event)" />
 } @else if (loading()) {
   <p role="status">{{ 'loading' | t }}</p>
 } @else {
@@ -68,6 +79,16 @@
                 @if (task.description) {
                   <p>{{ task.description }}</p>
                 }
+                <div class="task-ticket-tags">
+                  @for (ticket of task.tickets; track ticket.id) {
+                    <a
+                      class="badge"
+                      [routerLink]="['/admin-management/tickets', ticket.id, 'view']"
+                      [title]="ticket.title"
+                      >{{ formatCode(ticket.code) }}</a
+                    >
+                  }
+                </div>
                 <div class="task-meta">
                   <span
                     ><i class="bi bi-person" aria-hidden="true"></i>
@@ -148,6 +169,14 @@
                   >
                     <strong>{{ task.title }}</strong>
                     <small>{{ 'tasks_status_' + task.status | t }}</small>
+                    @if (task.tickets.length) {
+                      <small
+                        >{{ formatCode(task.tickets[0].code) }}
+                        @if (task.tickets.length > 1) {
+                          +{{ task.tickets.length - 1 }}
+                        }
+                      </small>
+                    }
                   </button>
                 }
               </div>
@@ -163,7 +192,7 @@
         tabindex="0"
         [attr.aria-label]="'tasks_table' | t"
       >
-        <table>
+        <table appDataTable="tasks-list">
           <thead>
             <tr>
               <th scope="col">{{ 'tasks_status_DONE' | t }}</th>
@@ -171,6 +200,7 @@
               <th scope="col">{{ 'tasks_assignee' | t }}</th>
               <th scope="col">{{ 'tasks_due' | t }}</th>
               <th scope="col">{{ 'status' | t }}</th>
+              <th scope="col">{{ 'linked_tickets' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -195,10 +225,22 @@
                 <td>
                   <span class="badge">{{ 'tasks_status_' + task.status | t }}</span>
                 </td>
+                <td>
+                  <div class="task-ticket-tags">
+                    @for (ticket of task.tickets; track ticket.id) {
+                      <a
+                        class="badge"
+                        [routerLink]="['/admin-management/tickets', ticket.id, 'view']"
+                        [title]="ticket.title"
+                        >{{ formatCode(ticket.code) }}</a
+                      >
+                    }
+                  </div>
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5">{{ 'tasks_empty_column' | t }}</td>
+                <td colspan="6">{{ 'tasks_empty_column' | t }}</td>
               </tr>
             }
           </tbody>
@@ -254,7 +296,61 @@
           }
         </select>
       </label>
+      @if (pickerOpen()) {
+        <label class="field wide">
+          {{ 'linked_tickets' | t }}
+          <input
+            type="search"
+            maxlength="100"
+            [value]="ticketSearch()"
+            (input)="ticketSearch.set($any($event.target).value)"
+            [placeholder]="'find_a_request' | t"
+          />
+        </label>
+        @if (ticketSuggestions.hasValue()) {
+          <div class="task-ticket-picker wide" [attr.aria-label]="'ticket_suggestions' | t">
+            @for (ticket of ticketSuggestions.value().data; track ticket.id) {
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="links().length >= 20"
+                (click)="addTicket(ticket)"
+              >
+                {{ formatCode(ticket.code) }} · {{ ticket.title }}
+              </button>
+            } @empty {
+              <p class="muted">{{ 'no_matching_results' | t }}</p>
+            }
+          </div>
+        }
+      }
     </fieldset>
+    @if (links().length) {
+      <div class="task-ticket-tags wide">
+        @for (ticket of links(); track ticket.id) {
+          <div class="badge">
+            <a
+              [routerLink]="['/admin-management/tickets', ticket.id, 'view']"
+              (click)="close()"
+              [title]="ticket.title"
+              >{{ formatCode(ticket.code) }}</a
+            >
+            <span>{{ statusLabel(ticket.status) | t }}</span>
+            @if (editing()?.canEdit !== false) {
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="pending()"
+                [attr.aria-label]="('remove' | t) + ' ' + formatCode(ticket.code)"
+                (click)="removeTicket(ticket.id)"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
     <div class="form-actions wide">
       <button class="secondary" type="button" (click)="close()">{{ 'close' | t }}</button>
       @if (editing()?.canEdit !== false) {

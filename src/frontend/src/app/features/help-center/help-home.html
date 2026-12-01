@@ -1,0 +1,110 @@
+<div class="help-home">
+  <section class="help-hero">
+    <div>
+      <h1>{{ 'help_home_heading' | t }}</h1>
+      <p>{{ 'help_home_intro' | t }}</p>
+      <form
+        class="help-search"
+        role="search"
+        (submit)="$event.preventDefault(); search(query.value)"
+        (focusin)="searchFocused.set(true)"
+        (focusout)="searchFocused.set($any($event.currentTarget).contains($event.relatedTarget))"
+      >
+        <input
+          #query
+          type="search"
+          maxlength="200"
+          [attr.aria-label]="'knowledge_search' | t"
+          [placeholder]="'help_search_hint' | t"
+          (input)="searchTerm.set(query.value)"
+        />
+        <button class="primary" type="submit">
+          <i class="bi bi-search" aria-hidden="true"></i> {{ 'search' | t }}
+        </button>
+        @if (searchFocused() && searchTerm().trim().length >= 3) {
+          <div class="help-search-suggestions">
+            <app-knowledge-links mode="suggestions" [title]="searchTerm()" />
+          </div>
+        }
+      </form>
+    </div>
+  </section>
+
+  <div class="help-shortcuts">
+    <a class="panel" routerLink="/help-center/knowledge">
+      <span class="stat-icon"><i class="bi bi-book" aria-hidden="true"></i></span>
+      <strong>{{ 'knowledge' | t }}</strong>
+      <small>{{ 'help_home_guides' | t }}</small>
+    </a>
+    @if (session.can('ticket:list')) {
+      <a class="panel" routerLink="/help-center/tickets">
+        <span class="stat-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span>
+        <strong>{{ 'my_support_requests' | t }}</strong
+        ><small>{{ 'help_track_hint' | t }}</small>
+      </a>
+    }
+    <a class="panel" routerLink="/help-center/faq">
+      <span class="stat-icon"><i class="bi bi-question-circle" aria-hidden="true"></i></span>
+      <strong>{{ 'frequently_asked' | t }}</strong
+      ><small>{{ 'help_faq_hint' | t }}</small>
+    </a>
+  </div>
+
+  <div class="help-columns">
+    @if (session.can('ticket:list')) {
+      <section class="panel">
+        <div class="section-heading">
+          <h2>{{ 'recent_requests' | t }}</h2>
+          <a class="text-button" routerLink="/help-center/tickets">{{ 'see_all' | t }}</a>
+        </div>
+        @if (ticketsFailed()) {
+          <p role="alert">{{ 'we_couldnt_load_your_data' | t }}</p>
+          <button type="button" class="secondary" (click)="loadTickets()">
+            {{ 'try_again' | t }}
+          </button>
+        } @else if (tickets(); as rows) {
+          <ul class="role-ticket-list">
+            @for (row of rows; track row.id) {
+              <li>
+                @if (session.can('ticket:view')) {
+                  <a [routerLink]="['/help-center/tickets', row.id, 'view']">
+                    <span class="ticket-reference">{{ ticketReference(row) }}</span>
+                    <strong>{{ row['title'] }}</strong>
+                  </a>
+                } @else {
+                  <div>
+                    <span class="ticket-reference">{{ ticketReference(row) }}</span>
+                    <strong>{{ row['title'] }}</strong>
+                  </div>
+                }
+                <span class="badge" [attr.data-tone]="status(row['status'])?.tone">{{
+                  status(row['status'])?.label | t
+                }}</span>
+              </li>
+            } @empty {
+              <li>{{ 'you_havent_sent_any_support_requests_yet' | t }}</li>
+            }
+          </ul>
+        } @else {
+          <app-loading />
+        }
+      </section>
+    }
+    <section class="panel">
+      <div class="section-heading">
+        <h2>{{ 'help_home_common_guides' | t }}</h2>
+        <a class="text-button" routerLink="/help-center/knowledge">{{ 'see_all' | t }}</a>
+      </div>
+      @if (knowledgeFailed()) {
+        <p role="alert">{{ 'we_couldnt_load_your_data' | t }}</p>
+        <button type="button" class="secondary" (click)="loadArticles()">
+          {{ 'try_again' | t }}
+        </button>
+      } @else if (articles(); as rows) {
+        <app-help-articles [articles]="rows" />
+      } @else {
+        <app-loading />
+      }
+    </section>
+  </div>
+</div>

@@ -12,9 +12,17 @@ export interface Article {
   updatedAt: string;
   excerpt?: string;
   body?: string;
+  images?: ArticleImage[] | null;
 }
 
-export type ArticleForm = Pick<Article, 'title' | 'categoryId' | 'visibility'> & { body: string };
+export interface ArticleImage {
+  id: string;
+  src: string;
+}
+export type ArticleForm = Pick<Article, 'title' | 'categoryId' | 'visibility'> & {
+  body: string;
+  images: ArticleImage[];
+};
 
 @Injectable({ providedIn: 'root' })
 export class KnowledgeService {
@@ -49,8 +57,9 @@ export class KnowledgeService {
     return this.http.get<ApiResponse<{ id: number; name: string }[]>>(this.url + '/categories');
   }
 
-  find(id: string) {
-    return this.http.get<ApiResponse<Article>>(this.url + '/' + encodeURIComponent(id));
+  find(id: string, publicOnly = false) {
+    const params = publicOnly ? new HttpParams().set('publicOnly', 'true') : undefined;
+    return this.http.get<ApiResponse<Article>>(this.url + '/' + encodeURIComponent(id), { params });
   }
 
   save(form: ArticleForm, id?: number) {

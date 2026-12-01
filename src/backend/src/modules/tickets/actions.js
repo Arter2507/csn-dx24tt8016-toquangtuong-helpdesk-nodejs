@@ -1,12 +1,17 @@
 import { z } from 'zod';
+import { hasPermission, requirePermission } from '../organizations/permissions.js';
 import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
 import { validate } from '../../middlewares/validate.js';
 import { idSchema } from '../categories/category.validator.js';
-import { requireAdmin } from '../auth/auth.routes.js';
-import { ticketsMysql } from './mysql.repository.js';
+import { insertEvent, ticketsMysql } from './mysql.repository.js';
 import { statuses } from './tickets.js';
-import { canHandle } from './ticket-access.js';
+import { canHandle, canMonitorTickets, isAdmin, isDispatcher, isTechnician } from './ticket-access.js';
+import { causeCodes, resolutionCodes } from './resolution.js';
+import { assignmentDueAt, awaitingAssignment } from './assignment-policy.js';
+import { externalHoldReasons, pauseResolution, resumeResolution, slaColumns } from '../sla/clock.js';
+import { unitCanProcess } from './unit-scope.js';
+import { publishTickets } from '../notifications/inbox.js';
 
 const id = z.number().int().positive().safe();
 const version = { version: id };
@@ -18,18 +23,19 @@ async function visibleTicket(req) {
   return ticket;
 }
 
-function update(schema, toChanges, requiresHandler = false) {
+function requireDispatcher(req, res, next) {
+  if (!isDispatcher(req.account)) return next(new AppError(403, 'FORBIDDEN'));
+  next();
+}
+
+function update(schema, toChanges) {
   return [
     validate(idSchema, 'params'),
     validate(schema.strict(), 'body'),
     async (req, res) => {
+      if (!hasPermission(req.account, 'ticket:view')) throw new AppError(403, 'FORBIDDEN');
       const current = await visibleTicket(req);
-      if (requiresHandler && !canHandle(req.account, current)) throw new AppError(403, 'FORBIDDEN');
-      const { title, description, priority, categoryId, assigneeId, status } = current;
-      const requested = toChanges(req.validated.body);
-      const data = await ticketsMysql.update(current.id, {
-        title, description, priority, categoryId, assigneeId, status, ...requested,
-      }, [], req.account, false);
+      const data = await ticketsMysql.update(current, toChanges(req.validated.body), req.account);
       if (!data) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy yêu cầu');
       res.json({ success: true, data, meta: null });
     },
@@ -37,48 +43,129 @@ function update(schema, toChanges, requiresHandler = false) {
 }
 
 export function registerTicketActions(app) {
-  app.get('/api/v1/tickets/technicians', requireAdmin,
+  app.get('/api/v1/tickets/dispatch-overview', requirePermission('ticket:list'), requirePermission('chat:queue'), requireDispatcher, async (req, res) => {
+    const org = req.account.organizationId;
+    const scope = 'archived_at IS NULL AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)';
+    const [[[counts]], [tickets], [chats]] = await Promise.all([
+      pool.execute(`SELECT COUNT(CASE WHEN ${awaitingAssignment} THEN 1 END) AS unassigned,
+        COUNT(CASE WHEN ${awaitingAssignment} AND ${assignmentDueAt} > UTC_TIMESTAMP(3) AND ${assignmentDueAt} < TIMESTAMPADD(MINUTE, 3, UTC_TIMESTAMP(3)) THEN 1 END) AS dueSoon,
+        COUNT(CASE WHEN status = 'PENDING_CUSTOMER' THEN 1 END) AS waiting FROM tickets WHERE ${scope}`, [org]),
+      pool.execute(`SELECT id, display_code AS code, title, priority, ${assignmentDueAt} AS autoAssignAt
+        FROM tickets WHERE ${scope} AND ${awaitingAssignment} ORDER BY autoAssignAt, id LIMIT 12`, [org]),
+      pool.execute(`SELECT s.id, s.state, u.full_name AS requesterName, COUNT(*) OVER () AS total
+        FROM live_support_sessions s JOIN users u ON u.id = s.requester_id
+        WHERE s.organization_id = ? AND s.state IN ('WAITING', 'HUMAN')
+          AND s.last_activity_at > TIMESTAMPADD(MINUTE, -10, UTC_TIMESTAMP(3))
+        ORDER BY s.state = 'WAITING' DESC, s.last_activity_at, s.id LIMIT 12`, [org]),
+    ]);
+    res.json({ success: true, data: { ...counts, activeChats: Number(chats[0]?.total ?? 0), tickets, chats }, meta: null });
+  });
+  app.get('/api/v1/tickets/folders', requirePermission('ticket:list'), async (req, res) => {
+    if (!canMonitorTickets(req.account) && !isTechnician(req.account)) throw new AppError(403, 'FORBIDDEN');
+    const data = await ticketsMysql.folders(req.account);
+    res.json({ success: true, data, meta: null });
+  });
+  app.get('/api/v1/tickets/technicians', requirePermission('ticket:assign'), requireDispatcher,
     validate(z.object({ categoryId: z.coerce.number().int().positive().safe() }), 'query'),
     async (req, res) => {
-      const data = await ticketsMysql.technicians(req.validated.query.categoryId);
+      const data = await ticketsMysql.technicians(req.validated.query.categoryId, req.account.organizationId);
       res.json({ success: true, data, meta: null });
     });
   const selection = z.array(z.object({ id, ...version }).strict()).min(2).max(100)
     .refine(rows => new Set(rows.map(row => row.id)).size === rows.length);
-  app.post('/api/v1/tickets/batch', requireAdmin, validate(z.object({
+  app.post('/api/v1/tickets/batch', validate(z.object({
     selection,
     update: z.union([z.object({ assigneeId: id }).strict(), z.object({ targetId: id }).strict()]),
   }).strict(), 'body'), async (req, res) => {
     const { selection, update } = req.validated.body;
+    if (!hasPermission(req.account, 'targetId' in update ? 'ticket:merge' : 'ticket:assign')) {
+      throw new AppError(403, 'FORBIDDEN');
+    }
     const data = await ticketsMysql.batch(selection, update, req.account);
     res.json({ success: true, data, meta: null });
   });
   const route = '/api/v1/tickets/:id/';
-  app.get(route + 'assignee', validate(idSchema, 'params'), async (req, res) => {
+  app.get(route + 'assignee', requirePermission('ticket:assign'), requireDispatcher, validate(idSchema, 'params'), async (req, res) => {
     const ticket = await visibleTicket(req);
-    if (!canHandle(req.account, ticket)) throw new AppError(403, 'FORBIDDEN');
-    const data = await ticketsMysql.technicians(ticket.categoryId);
+    const data = await ticketsMysql.technicians(ticket.categoryId, req.account.organizationId);
     res.json({ success: true, data, meta: null });
   });
-  app.put(route + 'assignee',
-    ...update(z.object({ ...version, assigneeId: id.nullable() }), body => body, true));
-  app.put(route + 'priority', requireAdmin,
+  app.put(route + 'assignee', requirePermission('ticket:assign'), requireDispatcher,
+    ...update(z.object({ ...version, assigneeId: id.nullable() }), body => body));
+  app.put(route + 'priority', requirePermission('ticket:priority'), requireDispatcher,
     ...update(z.object({ ...version, priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']) }), body => body));
-  app.put(route + 'classification', requireAdmin,
-    ...update(z.object({ ...version, categoryId: id, assigneeId: id }), body => body));
-  app.post(route + 'transitions', ...update(z.object({
+  app.put(route + 'triage', requirePermission('ticket:assign'), requirePermission('ticket:priority'), requireDispatcher,
+    ...update(z.object({ ...version, priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']), assigneeId: id.nullable() }),
+      body => body));
+  app.put(route + 'classification', (_req, _res, next) => next(new AppError(403, 'TICKET_IMMUTABLE')));
+  app.post(route + 'transitions', requirePermission('ticket:edit', 'ticket:close'), ...update(z.object({
     ...version, toStatus: z.enum(statuses), note, cause: z.string().trim().max(800).optional(),
-  }).refine(body => body.toStatus !== 'RESOLVED' || Boolean(body.cause && body.note)),
-  ({ toStatus, cause, note, ...body }) => ({
-    ...body, status: toStatus,
-    note: cause && toStatus === 'RESOLVED' ? `Nguyên nhân: ${cause}\nGiải pháp: ${note}` : note,
-  })));
-  app.get(route + 'history', validate(idSchema, 'params'), async (req, res) => {
+    causeCode: z.enum(causeCodes).optional(), resolutionCode: z.enum(resolutionCodes).optional(), firstContact: z.boolean().optional(),
+  }).refine(body => body.toStatus === 'RESOLVED' || !body.cause && !body.causeCode && !body.resolutionCode && body.firstContact === undefined),
+  ({ toStatus, ...body }) => ({ ...body, status: toStatus })));
+  app.put(route + 'sla-hold', requirePermission('ticket:edit', 'settings:sla'), validate(idSchema, 'params'), validate(z.object({
+    ...version,
+    reason: z.enum(externalHoldReasons).nullable(),
+    note: z.string().trim().min(1).max(2000),
+  }).strict(), 'body'), async (req, res) => {
+    const ticket = await visibleTicket(req);
+    const account = req.account;
+    if (!isAdmin(account) && !canHandle(account, ticket)) throw new AppError(403, 'FORBIDDEN');
+    const { version: expected, reason, note } = req.validated.body;
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      if (!isAdmin(account)) {
+        await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
+        if (!await unitCanProcess(account, ticket.categoryId, conn)) throw new AppError(403, 'FORBIDDEN');
+      }
+      const [[current]] = await conn.execute(`SELECT version, status, ${slaColumns}
+        FROM tickets WHERE id = ? AND archived_at IS NULL FOR UPDATE`, [ticket.id]);
+      if (Number(current?.version) !== expected) throw new AppError(409, 'CONFLICT');
+      if (!current.resolutionDueAt || current.status !== 'IN_PROGRESS' || Boolean(current.slaHoldAt) === Boolean(reason)) {
+        throw new AppError(409, 'SLA_HOLD_UNAVAILABLE');
+      }
+      const now = new Date();
+      if (reason) await pauseResolution(conn, ticket.id, reason, now);
+      else await resumeResolution(conn, ticket.id, current, now);
+      await insertEvent(conn, ticket.id, account.id, reason ? 'SLA_PAUSED' : 'SLA_RESUMED',
+        { reason: current.slaHoldReason }, { reason }, note);
+      await conn.execute('UPDATE tickets SET version = version + 1, updated_at = ? WHERE id = ?', [now, ticket.id]);
+      await conn.commit();
+      publishTickets(account.organizationId);
+      res.json({ success: true, data: await ticketsMysql.find(ticket.id, account), meta: null });
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally { conn.release(); }
+  });
+  app.post(route + 'feedback', requirePermission('ticket:close'), validate(idSchema, 'params'), validate(z.object({
+    helpful: z.boolean(), note: z.string().trim().max(500).optional(),
+  }).strict(), 'body'), async (req, res) => {
+    const ticket = await visibleTicket(req);
+    if (ticket.requesterId !== req.account.id) throw new AppError(403, 'FORBIDDEN');
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [[current]] = await conn.execute('SELECT status FROM tickets WHERE id = ? AND archived_at IS NULL FOR UPDATE', [ticket.id]);
+      const [[given]] = await conn.execute("SELECT id FROM ticket_events WHERE ticket_id = ? AND event_type = 'FEEDBACK_GIVEN' LIMIT 1", [ticket.id]);
+      if (current?.status !== 'CLOSED' || given) throw new AppError(409, 'CONFLICT');
+      const { helpful, note } = req.validated.body;
+      await insertEvent(conn, ticket.id, req.account.id, 'FEEDBACK_GIVEN', null, { helpful }, note);
+      await conn.commit();
+      publishTickets(req.account.organizationId);
+      res.json({ success: true, data: { helpful }, meta: null });
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally { conn.release(); }
+  });
+  app.get(route + 'history', requirePermission('ticket:view'), validate(idSchema, 'params'), async (req, res) => {
     const ticket = await visibleTicket(req);
     const [rows] = await pool.execute(
       `SELECT e.id, e.event_type AS type, e.old_value AS oldValue, e.new_value AS newValue,
          e.note, e.created_at AS createdAt, u.full_name AS actorName
-       FROM ticket_events e JOIN users u ON u.id = e.actor_id
+       FROM ticket_events e LEFT JOIN users u ON u.id = e.actor_id
        WHERE e.ticket_id = ? ORDER BY e.created_at DESC, e.id DESC LIMIT 100`, [ticket.id],
     );
     res.json({ success: true, data: rows.reverse().map(row => ({ ...row, id: Number(row.id) })), meta: null });

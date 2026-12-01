@@ -12,13 +12,13 @@ import { SettingsNav } from './settings-nav';
 
 type Targets = Record<
   (typeof ticketPriorities)[number]['value'],
-  { response: number; resolution: number }
+  { response: number; resolution: number; calendar?: 'BUSINESS' | 'CONTINUOUS' | 'EXTENDED' }
 >;
 interface Policy {
   enabled: boolean;
   week: { start: string; end: string }[][];
   holidays: { date: string; name: string }[];
-  rules: { STANDARD: Targets; VIP: Targets | null };
+  rules: { STANDARD: Targets; PRIORITY: Targets | null };
 }
 
 @Component({
@@ -30,6 +30,7 @@ export class SlaSettings {
   private readonly url = '/api/v1/settings/sla';
   readonly days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   readonly priorities = ticketPriorities;
+  readonly calendars = ['BUSINESS', 'CONTINUOUS', 'EXTENDED'];
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly saved = signal(false);
@@ -52,8 +53,8 @@ export class SlaSettings {
       });
   }
 
-  toggleVip(policy: Policy, enabled: boolean) {
-    policy.rules.VIP = enabled ? structuredClone(policy.rules.STANDARD) : null;
+  togglePriority(policy: Policy, enabled: boolean) {
+    policy.rules.PRIORITY = enabled ? structuredClone(policy.rules.STANDARD) : null;
   }
 
   save() {

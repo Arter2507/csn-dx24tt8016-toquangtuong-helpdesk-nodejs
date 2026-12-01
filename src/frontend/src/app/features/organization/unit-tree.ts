@@ -1,5 +1,6 @@
+import { DataTable } from '../../shared/ui/data-table';
 import { HttpClient } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -23,6 +24,8 @@ import {
 } from '../../shared/data/iam';
 import { Session } from '../../core/auth/session';
 import { RowMenu } from '../../shared/ui/row-menu';
+import { RightDrawer } from '../../shared/ui/right-drawer';
+import { ApiResponse } from '../../core/http/api-response';
 import { OrgCanvas } from './org-canvas';
 
 export interface TreeMember {
@@ -48,7 +51,15 @@ interface TreeNode {
 const url = '/api/v1/organizations/units';
 const normalize = (text: string) =>
   text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
-const empty = { name: '', code: '', parentId: null as number | null, isActive: true };
+const empty = {
+  name: '',
+  code: '',
+  parentId: null as number | null,
+  isActive: true,
+  workLocation: '',
+  canProcessTickets: true,
+  scopeCategories: null as number[] | null,
+};
 
 function byParent<T>(rows: T[], parent: (row: T) => number | null) {
   const grouped = new Map<number | null, T[]>();
@@ -63,7 +74,16 @@ function byParent<T>(rows: T[], parent: (row: T) => number | null) {
 
 @Component({
   selector: 'app-unit-tree',
-  imports: [FormsModule, NgTemplateOutlet, RowMenu, Translate, OrgCanvas],
+  imports: [
+    DatePipe,
+    DataTable,
+    FormsModule,
+    NgTemplateOutlet,
+    RowMenu,
+    Translate,
+    OrgCanvas,
+    RightDrawer,
+  ],
   templateUrl: './unit-tree.html',
 })
 export class UnitTree {
@@ -73,6 +93,9 @@ export class UnitTree {
     ownerName: string | null;
   }>();
   readonly chart = input(false);
+  readonly departmentsOnly = input(false);
+  readonly editUnits = input(true);
+  readonly categories = input<{ id: number; name: string }[]>([]);
   readonly units = input.required<OrganizationUnit[]>();
   readonly members = input.required<TreeMember[]>();
   readonly memberActions =
@@ -85,11 +108,20 @@ export class UnitTree {
   readonly statusLabel = memberStatusLabel;
   readonly search = signal('');
   readonly status = signal('');
+  readonly appliedStatus = computed(() => {
+    const status = this.status();
+    return this.departmentsOnly() && status === 'PENDING_ACTIVATION' ? '' : status;
+  });
   readonly collapsed = signal(new Set<string>());
   readonly editing = signal<number | null | undefined>(undefined);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly saved = signal('');
+  readonly detail = viewChild.required<ElementRef<HTMLDialogElement>>('unitDrawer');
+  readonly previewUnit = signal<OrganizationUnit | null>(null);
+  private baseline = '';
+  readonly dirty = () =>
+    this.editing() !== undefined && this.baseline !== JSON.stringify(this.form);
   readonly editor = viewChild<ElementRef<HTMLFormElement>>('unitEditor');
   readonly removeDialog = viewChild.required<ElementRef<HTMLDialogElement>>('removeDialog');
   readonly pendingRemoval = signal<OrganizationUnit | null>(null);
@@ -97,7 +129,10 @@ export class UnitTree {
 
   readonly tree = computed(() => {
     const unitsByParent = byParent(this.units(), (unit) => unit.parentId);
-    const membersByUnit = byParent(this.members(), (member) => member.unitId);
+    const membersByUnit = byParent(
+      this.departmentsOnly() ? [] : this.members(),
+      (member) => member.unitId,
+    );
     const byUnit = (id: number | null): TreeNode[] =>
       (membersByUnit.get(id) ?? []).map((member) => ({
         key: 'member-' + member.id,
@@ -137,7 +172,7 @@ export class UnitTree {
       ],
     };
     const term = normalize(this.search().trim());
-    const status = this.status();
+    const status = this.appliedStatus();
     const filter = (node: TreeNode, ancestorMatches = false): TreeNode | null => {
       const matchesText =
         ancestorMatches || normalize(node.name + ' ' + (node.code ?? '')).includes(term);
@@ -160,7 +195,11 @@ export class UnitTree {
       }
     };
     const filtered = this.tree();
-    if (filtered) flatten(filtered);
+    if (filtered) {
+      if (this.departmentsOnly()) {
+        for (const unit of filtered.children) flatten(unit, filtered.name, 1);
+      } else flatten(filtered);
+    }
     return rows;
   });
 
@@ -191,15 +230,48 @@ export class UnitTree {
     this.collapsed.set(next);
   }
 
+  openUnit(id: number) {
+    const unit = this.units().find((item) => item.id === id);
+    if (!unit) return;
+    this.previewUnit.set(unit);
+    this.editing.set(undefined);
+    this.error.set('');
+    this.saved.set('');
+    this.detail().nativeElement.showModal();
+  }
+
+  memberCount(unitId: number) {
+    return this.members().filter((member) => member.unitId === unitId).length;
+  }
+
+  parentName(unit: OrganizationUnit) {
+    return (
+      this.units().find((parent) => parent.id === unit.parentId)?.name ?? this.organization().name
+    );
+  }
+
   edit(unit?: OrganizationUnit) {
+    if (!this.editUnits() || !this.session.can(unit ? 'department:edit' : 'department:create'))
+      return;
+    this.previewUnit.set(unit ?? null);
     this.editing.set(unit?.id ?? null);
     this.form = { ...empty };
     if (unit) {
       const { code, name, parentId, isActive } = unit;
-      this.form = { code, name, parentId, isActive };
+      this.form = {
+        code,
+        name,
+        parentId,
+        isActive,
+        workLocation: unit.workLocation ?? '',
+        canProcessTickets: unit.canProcessTickets ?? true,
+        scopeCategories: unit.scopeCategories ?? null,
+      };
     }
+    this.baseline = JSON.stringify(this.form);
     this.error.set('');
     this.saved.set('');
+    if (!this.detail().nativeElement.open) this.detail().nativeElement.showModal();
     requestAnimationFrame(() => {
       this.editor()?.nativeElement.querySelector('input')?.focus();
     });
@@ -208,8 +280,28 @@ export class UnitTree {
   save() {
     if (this.busy()) return;
     const id = this.editing();
-    const request = id ? this.http.put(url + '/' + id, this.form) : this.http.post(url, this.form);
-    this.write(request, 'unit_saved');
+    const request = id
+      ? this.http.put<ApiResponse<OrganizationUnit>>(url + '/' + id, this.form)
+      : this.http.post<ApiResponse<OrganizationUnit>>(url, this.form);
+    this.busy.set(true);
+    this.error.set('');
+    this.saved.set('');
+    request.pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: ({ data }) => {
+        this.previewUnit.set(data);
+        this.editing.set(undefined);
+        this.saved.set('unit_saved');
+        this.changed.emit();
+      },
+      error: (error) => this.error.set(errorKey(error)),
+    });
+  }
+
+  selectScope(id: number, enabled: boolean) {
+    const selected = new Set(this.form.scopeCategories ?? []);
+    if (enabled) selected.add(id);
+    else selected.delete(id);
+    this.form.scopeCategories = [...selected];
   }
 
   askRemove(unit: OrganizationUnit) {

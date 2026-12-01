@@ -1,4 +1,248 @@
 {
+  "ticket_attachment_move_earlier": {
+    "vi": "Đưa {name} về trước",
+    "en": "Move {name} earlier"
+  },
+  "ticket_attachment_move_later": {
+    "vi": "Đưa {name} về sau",
+    "en": "Move {name} later"
+  },
+  "ticket_assignment_transfer": {
+    "vi": "Chuyển từ {from} sang {to}",
+    "en": "Reassigned from {from} to {to}"
+  },
+  "ticket_assignment_start": {
+    "vi": "Đã phân công cho {to}",
+    "en": "Assigned to {to}"
+  },
+  "ticket_assignment_removed": {
+    "vi": "Đã thu hồi phân công của {name}",
+    "en": "Assignment removed from {name}"
+  },
+  "ticket_assignment_automatic": {
+    "vi": "Hệ thống tự động phân công",
+    "en": "Automatically assigned"
+  },
+  "ticket_resolution_action": {
+    "vi": "Cách xử lý",
+    "en": "Resolution action"
+  },
+  "ticket_resolution_macros": {
+    "vi": "Mẫu ghi chú nhanh",
+    "en": "Quick note templates"
+  },
+  "ticket_root_cause_details": {
+    "vi": "Mô tả nguyên nhân gốc",
+    "en": "Root cause details"
+  },
+  "api_TICKET_RESOLUTION_CODE_REQUIRED": {
+    "vi": "Vui lòng chọn cách xử lý.",
+    "en": "Choose a resolution action."
+  },
+  "api_TICKET_RESOLUTION_DETAILS_REQUIRED": {
+    "vi": "Phiếu ưu tiên cao hoặc khẩn cấp cần nguyên nhân gốc và chi tiết xử lý.",
+    "en": "High or urgent tickets require root cause and resolution details."
+  },
+  "ticket_cause_USER_ACTION": {
+    "vi": "Lỗi thao tác",
+    "en": "User error"
+  },
+  "ticket_cause_HARDWARE": {
+    "vi": "Lỗi phần cứng",
+    "en": "Hardware issue"
+  },
+  "ticket_cause_NETWORK": {
+    "vi": "Lỗi kết nối mạng",
+    "en": "Network issue"
+  },
+  "ticket_cause_SOFTWARE": {
+    "vi": "Lỗi phần mềm hoặc hệ thống",
+    "en": "Software or system issue"
+  },
+  "ticket_cause_CONFIGURATION": {
+    "vi": "Yêu cầu thay đổi cấu hình",
+    "en": "Configuration change"
+  },
+  "ticket_cause_OTHER": {
+    "vi": "Nguyên nhân khác",
+    "en": "Other cause"
+  },
+  "ticket_resolution_GUIDED": {
+    "vi": "Đã hướng dẫn",
+    "en": "Guidance provided"
+  },
+  "ticket_resolution_RESTARTED": {
+    "vi": "Đã khởi động lại",
+    "en": "Restarted"
+  },
+  "ticket_resolution_PERMISSION_GRANTED": {
+    "vi": "Đã cấp lại quyền",
+    "en": "Access restored"
+  },
+  "ticket_resolution_REPLACED": {
+    "vi": "Đã thay thế thiết bị",
+    "en": "Device replaced"
+  },
+  "ticket_resolution_PATCHED": {
+    "vi": "Đã vá lỗi",
+    "en": "Fix applied"
+  },
+  "ticket_resolution_CONFIGURED": {
+    "vi": "Đã cập nhật cấu hình",
+    "en": "Configuration updated"
+  },
+  "ticket_resolution_OTHER": {
+    "vi": "Cách xử lý khác",
+    "en": "Other resolution"
+  },
+  "ticket_macro_GUIDED": {
+    "vi": "Đã hướng dẫn người gửi thực hiện lại thao tác và kiểm tra kết quả.",
+    "en": "Guided the requester through the steps and checked the result."
+  },
+  "ticket_macro_RESTARTED": {
+    "vi": "Đã khởi động lại dịch vụ và kiểm tra hoạt động sau khi khởi động.",
+    "en": "Restarted the service and verified that it was working."
+  },
+  "ticket_macro_PERMISSION_GRANTED": {
+    "vi": "Đã cập nhật quyền truy cập và kiểm tra lại với người gửi.",
+    "en": "Updated the access permissions and confirmed with the requester."
+  },
+  "ticket_macro_REPLACED": {
+    "vi": "Đã thay thiết bị gặp sự cố và kiểm tra lại hoạt động.",
+    "en": "Replaced the failing device and tested it."
+  },
+  "ticket_macro_PATCHED": {
+    "vi": "Đã áp dụng bản sửa lỗi và kiểm tra lại chức năng liên quan.",
+    "en": "Applied a fix and retested the affected feature."
+  },
+  "ticket_macro_CONFIGURED": {
+    "vi": "Đã cập nhật cấu hình và xác nhận điều chỉnh có hiệu lực.",
+    "en": "Updated the configuration and confirmed that the change took effect."
+  },
+  "live_support": {
+    "vi": "Chat trực tiếp",
+    "en": "Live support"
+  },
+  "live_support_transcript": {
+    "vi": "Lịch sử chat hỗ trợ",
+    "en": "Support chat transcript"
+  },
+  "live_support_dispatch_intro": {
+    "vi": "Tiếp nhận cuộc trò chuyện đang chờ và chuyển thành phiếu khi cần chuyên viên kỹ thuật.",
+    "en": "Claim waiting conversations and create tickets when a specialist is needed."
+  },
+  "live_support_intro": {
+    "vi": "Nhận hướng dẫn nhanh hoặc trò chuyện với tổng đài viên.",
+    "en": "Get quick answers or talk to a support agent."
+  },
+  "live_support_start": {
+    "vi": "Bắt đầu chat",
+    "en": "Start a chat"
+  },
+  "live_support_mysql": {
+    "vi": "Chat trực tiếp cần kết nối với máy chủ MySQL.",
+    "en": "Live support requires the MySQL server."
+  },
+  "live_support_recent": {
+    "vi": "Cuộc trò chuyện gần đây",
+    "en": "Recent conversations"
+  },
+  "live_support_queue": {
+    "vi": "Hàng đợi hỗ trợ",
+    "en": "Support queue"
+  },
+  "live_support_state_BOT": {
+    "vi": "Đang được hướng dẫn",
+    "en": "Getting automated help"
+  },
+  "live_support_state_WAITING": {
+    "vi": "Chờ tổng đài viên",
+    "en": "Waiting for an agent"
+  },
+  "live_support_state_HUMAN": {
+    "vi": "Đang được hỗ trợ",
+    "en": "Agent connected"
+  },
+  "live_support_state_CLOSED": {
+    "vi": "Đã kết thúc",
+    "en": "Ended"
+  },
+  "live_support_empty": {
+    "vi": "Chưa có cuộc trò chuyện.",
+    "en": "No conversations yet."
+  },
+  "live_support_claim": {
+    "vi": "Tiếp nhận",
+    "en": "Claim conversation"
+  },
+  "live_support_older": {
+    "vi": "Xem tin nhắn cũ hơn",
+    "en": "Load older messages"
+  },
+  "live_support_sender_BOT": {
+    "vi": "Trợ lý tự động",
+    "en": "Automated assistant"
+  },
+  "live_support_sender_SYSTEM": {
+    "vi": "Hệ thống",
+    "en": "System"
+  },
+  "live_support_idle_warning": {
+    "vi": "Phiên sẽ kết thúc nếu không có tin nhắn mới trong 2 phút.",
+    "en": "This chat will close if no new messages are sent within two minutes."
+  },
+  "live_support_message": {
+    "vi": "Tin nhắn",
+    "en": "Message"
+  },
+  "live_support_send": {
+    "vi": "Gửi",
+    "en": "Send"
+  },
+  "live_support_handoff": {
+    "vi": "Gặp tổng đài viên",
+    "en": "Talk to an agent"
+  },
+  "live_support_convert": {
+    "vi": "Chuyển thành phiếu hỗ trợ",
+    "en": "Convert to support ticket"
+  },
+  "live_support_close": {
+    "vi": "Kết thúc cuộc trò chuyện",
+    "en": "End conversation"
+  },
+  "live_support_confirm_close": {
+    "vi": "Xác nhận kết thúc",
+    "en": "Confirm and end"
+  },
+  "live_support_closed_IDLE": {
+    "vi": "Phiên đã kết thúc sau 10 phút không có tin nhắn mới.",
+    "en": "Chat ended after 10 minutes of inactivity."
+  },
+  "live_support_closed_DISPATCHER": {
+    "vi": "Tổng đài viên đã kết thúc cuộc trò chuyện.",
+    "en": "The agent ended this chat."
+  },
+  "live_support_closed_CONVERTED": {
+    "vi": "Cuộc trò chuyện đã được chuyển thành phiếu hỗ trợ.",
+    "en": "This conversation was converted to a support ticket."
+  },
+  "live_support_rate": {
+    "vi": "Bạn hài lòng với lần hỗ trợ này đến mức nào?",
+    "en": "How satisfied are you with this support?"
+  },
+  "live_support_stars": {
+    "vi": "{number}/5 sao",
+    "en": "{number}/5 stars"
+  },
+  "api_LIVE_SUPPORT_CLOSED": {
+    "vi": "Cuộc trò chuyện đã kết thúc.",
+    "en": "This conversation has ended."
+  },
+  "api_LIVE_SUPPORT_UNAVAILABLE": {
+    "vi": "Cuộc trò chuyện đã được tiếp nhận hoặc thao tác không còn khả dụng.",
+    "en": "This chat is already assigned or the action is no longer available."
+  },
   "login_identifier": {
     "vi": "Email hoặc tên đăng nhập",
     "en": "Email or username"
@@ -92,12 +336,12 @@
     "en": "Visibility"
   },
   "knowledge_public": {
-    "vi": "Công khai",
-    "en": "Public"
+    "vi": "Mọi thành viên",
+    "en": "All members"
   },
   "knowledge_internal": {
-    "vi": "Nội bộ",
-    "en": "Internal"
+    "vi": "Quản trị và kỹ thuật",
+    "en": "Admins and technicians"
   },
   "knowledge_more": {
     "vi": "Xem thêm bài viết",
@@ -375,21 +619,13 @@
     "vi": "Mục tiêu theo độ ưu tiên",
     "en": "Targets by priority"
   },
-  "sla_separate_vip": {
-    "vi": "Dùng thời hạn riêng cho nhóm VIP",
-    "en": "Use separate VIP targets"
-  },
   "sla_standard": {
     "vi": "Tiêu chuẩn",
     "en": "Standard"
   },
-  "sla_vip": {
-    "vi": "VIP",
-    "en": "VIP"
-  },
   "sla_customer_group": {
-    "vi": "Nhóm thời hạn hỗ trợ",
-    "en": "Service target group"
+    "vi": "Cấp độ hỗ trợ",
+    "en": "Support tier"
   },
   "sla_response_minutes": {
     "vi": "Phản hồi (phút)",
@@ -498,6 +734,18 @@
   "unit_type": {
     "vi": "Đơn vị",
     "en": "Unit"
+  },
+  "org_departments": {
+    "vi": "Phòng ban",
+    "en": "Departments"
+  },
+  "org_department_status_active": {
+    "vi": "Đang sử dụng",
+    "en": "In use"
+  },
+  "org_department_status_inactive": {
+    "vi": "Ngưng sử dụng",
+    "en": "Inactive"
   },
   "unit_unassigned": {
     "vi": "Chưa gán đơn vị",
@@ -699,6 +947,10 @@
     "vi": "Chuyên viên kỹ thuật",
     "en": "Technician"
   },
+  "member_role_dispatcher": {
+    "vi": "Điều phối viên hỗ trợ",
+    "en": "Support dispatcher"
+  },
   "member_role_user": {
     "vi": "Người dùng nội bộ",
     "en": "Staff member"
@@ -708,8 +960,12 @@
     "en": "Manage the organization, settings, backups and all lower roles."
   },
   "member_role_admin_scope": {
-    "vi": "Quản lý chuyên viên và người dùng. Điều phối phiếu và công việc của tổ chức.",
-    "en": "Manage technicians and staff. Coordinate tickets and team tasks."
+    "vi": "Quản lý nhân sự cấp dưới, phòng ban và cấu hình. Theo dõi phiếu, phân công hoặc đổi người phụ trách.",
+    "en": "Manage subordinate accounts, departments and settings. Monitor and assign or reassign tickets."
+  },
+  "member_role_dispatcher_scope": {
+    "vi": "Xem phiếu, điều chỉnh mức ưu tiên, phân công chuyên viên và tiếp nhận chat hỗ trợ.",
+    "en": "View requests, adjust priority, assign technicians and handle live support chats."
   },
   "member_role_technician_scope": {
     "vi": "Xử lý phiếu được giao, xem thông tin cơ bản của người gửi và theo dõi phiếu của mình.",
@@ -2768,8 +3024,8 @@
     "en": "Details"
   },
   "profile_tab_roles": {
-    "vi": "Vai trò",
-    "en": "Roles"
+    "vi": "Thông tin làm việc",
+    "en": "Work information"
   },
   "profile_tab_security": {
     "vi": "Bảo mật",
@@ -2886,5 +3142,953 @@
   "close": {
     "vi": "Đóng",
     "en": "Close"
+  },
+  "help_center": {
+    "vi": "Trung tâm hỗ trợ",
+    "en": "Help Center"
+  },
+  "management_portal": {
+    "vi": "Cổng quản lý",
+    "en": "Management Portal"
+  },
+  "frequently_asked": {
+    "vi": "Câu hỏi thường gặp",
+    "en": "Frequently asked questions"
+  },
+  "help_home_heading": {
+    "vi": "Bạn cần hỗ trợ gì?",
+    "en": "How can we help?"
+  },
+  "help_home_intro": {
+    "vi": "Tìm hướng dẫn tự xử lý sự cố hoặc gửi yêu cầu đến đội ngũ kỹ thuật.",
+    "en": "Find a guide to resolve an issue or send a request to the support team."
+  },
+  "help_search_hint": {
+    "vi": "Ví dụ: không vào được Wi-Fi",
+    "en": "For example, Wi-Fi not connecting"
+  },
+  "help_request_hint": {
+    "vi": "Mô tả sự cố để đội kỹ thuật hỗ trợ.",
+    "en": "Describe the issue so our support team can help."
+  },
+  "help_track_hint": {
+    "vi": "Theo dõi tiến độ và phản hồi kết quả xử lý.",
+    "en": "Track progress and respond to the support team."
+  },
+  "help_faq_hint": {
+    "vi": "Xem cách xử lý những vấn đề thường gặp.",
+    "en": "Find answers to common questions."
+  },
+  "theme_settings": {
+    "vi": "Giao diện",
+    "en": "Appearance"
+  },
+  "theme_settings_intro": {
+    "vi": "Chọn bộ màu hoặc ảnh nền cho giao diện. Lựa chọn được lưu trên trình duyệt này.",
+    "en": "Choose a color palette or background. Your choices are saved in this browser."
+  },
+  "theme_none": {
+    "vi": "Mặc định",
+    "en": "Default"
+  },
+  "theme_navy": {
+    "vi": "Xanh navy",
+    "en": "Navy"
+  },
+  "theme_peach": {
+    "vi": "Cam đào",
+    "en": "Peach"
+  },
+  "theme_rose": {
+    "vi": "Hồng phấn",
+    "en": "Rose"
+  },
+  "theme_lavender": {
+    "vi": "Tím lavender",
+    "en": "Lavender"
+  },
+  "theme_sage": {
+    "vi": "Xanh lá dịu",
+    "en": "Sage"
+  },
+  "theme_honey": {
+    "vi": "Vàng mật ong",
+    "en": "Honey"
+  },
+  "theme_smoke": {
+    "vi": "Xám khói",
+    "en": "Smoke"
+  },
+  "theme_teal": {
+    "vi": "Xanh ngọc",
+    "en": "Teal"
+  },
+  "theme_glass": {
+    "vi": "Kính mờ",
+    "en": "Frosted glass"
+  },
+  "theme_sky_option": {
+    "vi": "Bầu trời {number}",
+    "en": "Sky {number}"
+  },
+  "ticket_folders": {
+    "vi": "Thư mục phiếu",
+    "en": "Ticket folders"
+  },
+  "ticket_folders_intro": {
+    "vi": "Duyệt phiếu theo loại, năm, tháng hoặc phòng ban của người gửi.",
+    "en": "Browse requests by type, year, month or the requester’s department."
+  },
+  "folder_by_category": {
+    "vi": "Theo loại phiếu",
+    "en": "By request type"
+  },
+  "folder_by_unit": {
+    "vi": "Theo phòng ban",
+    "en": "By department"
+  },
+  "folder_count": {
+    "vi": "{count} phiếu",
+    "en": "{count} requests"
+  },
+  "ticket_folder_scope": {
+    "vi": "Đang xem phiếu trong thư mục đã chọn.",
+    "en": "Viewing requests in the selected folder."
+  },
+  "org_unassigned_unit": {
+    "vi": "Chưa gán đơn vị",
+    "en": "No assigned unit"
+  },
+  "feedback_rating": {
+    "vi": "Đánh giá hỗ trợ",
+    "en": "Support rating"
+  },
+  "feedback_comment": {
+    "vi": "Góp ý thêm (không bắt buộc)",
+    "en": "Additional feedback (optional)"
+  },
+  "feedback_close": {
+    "vi": "Xác nhận đóng phiếu",
+    "en": "Confirm and close"
+  },
+  "feedback_saved": {
+    "vi": "Điểm hỗ trợ: {rating}/5",
+    "en": "Support rating: {rating}/5"
+  },
+  "feedback_skip_rating": {
+    "vi": "Bỏ qua đánh giá",
+    "en": "Skip rating"
+  },
+  "forgot_password": {
+    "vi": "Quên mật khẩu?",
+    "en": "Forgot password?"
+  },
+  "reset_password": {
+    "vi": "Đặt lại mật khẩu",
+    "en": "Reset password"
+  },
+  "recovery_complete": {
+    "vi": "Đã đặt lại mật khẩu. Bạn có thể đăng nhập bằng mật khẩu mới.",
+    "en": "Your password has been reset. You can now sign in with your new password."
+  },
+  "recovery_email_sent": {
+    "vi": "Nếu email thuộc tài khoản đang hoạt động, bạn sẽ nhận được liên kết đặt lại mật khẩu.",
+    "en": "If that email belongs to an active account, you will receive a reset link."
+  },
+  "send_recovery_email": {
+    "vi": "Gửi liên kết đặt lại",
+    "en": "Send reset link"
+  },
+  "api_PASSWORD_RECOVERY_UNAVAILABLE": {
+    "vi": "Hệ thống chưa gửi được email đặt lại mật khẩu. Vui lòng liên hệ quản trị viên.",
+    "en": "Password reset email is unavailable. Please contact your administrator."
+  },
+  "api_PASSWORD_RESET_INVALID": {
+    "vi": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+    "en": "This password reset link is invalid or expired."
+  },
+  "back_to_login": {
+    "vi": "Về trang đăng nhập",
+    "en": "Back to sign in"
+  },
+  "confirm_password": {
+    "vi": "Nhập lại mật khẩu",
+    "en": "Confirm password"
+  },
+  "help_home_nav": {
+    "vi": "Trang chủ",
+    "en": "Home"
+  },
+  "help_home_guides": {
+    "vi": "Tìm cách khắc phục theo chủ đề.",
+    "en": "Find troubleshooting guides by topic."
+  },
+  "help_home_common_guides": {
+    "vi": "Hướng dẫn thường dùng",
+    "en": "Common guides"
+  },
+  "help_open_guide": {
+    "vi": "Mở bài hướng dẫn",
+    "en": "Open full guide"
+  },
+  "folder_results": {
+    "vi": "Phiếu trong thư mục",
+    "en": "Requests in this folder"
+  },
+  "linked_tickets": {
+    "vi": "Phiếu liên kết",
+    "en": "Linked requests"
+  },
+  "api_TASK_TICKET_INVALID": {
+    "vi": "Có phiếu đã lưu trữ hoặc nằm ngoài quyền truy cập của bạn.",
+    "en": "A request was archived or is outside your access."
+  },
+  "article_format": {
+    "vi": "Định dạng bài viết",
+    "en": "Article formatting"
+  },
+  "article_bold": {
+    "vi": "In đậm",
+    "en": "Bold"
+  },
+  "article_italic": {
+    "vi": "In nghiêng",
+    "en": "Italic"
+  },
+  "article_heading": {
+    "vi": "Tiêu đề đoạn",
+    "en": "Heading"
+  },
+  "article_list": {
+    "vi": "Gạch đầu dòng",
+    "en": "Bullet point"
+  },
+  "article_add_image": {
+    "vi": "Chèn ảnh",
+    "en": "Insert images"
+  },
+  "article_remove_image": {
+    "vi": "Gỡ ảnh {number}",
+    "en": "Remove image {number}"
+  },
+  "article_preview": {
+    "vi": "Xem trước",
+    "en": "Preview"
+  },
+  "article_image_limit": {
+    "vi": "Có thể chèn tối đa 3 ảnh PNG, JPEG, GIF hoặc WebP, mỗi ảnh không quá 350 KB.",
+    "en": "Insert up to three PNG, JPEG, GIF or WebP images, up to 350 KB each."
+  },
+  "article_text_limit": {
+    "vi": "Nội dung vượt quá 12.000 ký tự.",
+    "en": "The article exceeds 12,000 characters."
+  },
+  "article_undo": {
+    "vi": "Hoàn tác",
+    "en": "Undo"
+  },
+  "article_redo": {
+    "vi": "Làm lại",
+    "en": "Redo"
+  },
+  "article_underline": {
+    "vi": "Gạch chân",
+    "en": "Underline"
+  },
+  "article_strike": {
+    "vi": "Gạch ngang",
+    "en": "Strikethrough"
+  },
+  "article_code": {
+    "vi": "Mã trong dòng",
+    "en": "Inline code"
+  },
+  "article_ordered_list": {
+    "vi": "Danh sách đánh số",
+    "en": "Numbered list"
+  },
+  "article_quote": {
+    "vi": "Trích dẫn",
+    "en": "Quote"
+  },
+  "article_code_block": {
+    "vi": "Khối mã",
+    "en": "Code block"
+  },
+  "article_rule": {
+    "vi": "Đường phân cách",
+    "en": "Divider"
+  },
+  "article_align_left": {
+    "vi": "Căn trái",
+    "en": "Align left"
+  },
+  "article_align_center": {
+    "vi": "Căn giữa",
+    "en": "Align center"
+  },
+  "article_align_right": {
+    "vi": "Căn phải",
+    "en": "Align right"
+  },
+  "article_clear_format": {
+    "vi": "Xóa định dạng",
+    "en": "Clear formatting"
+  },
+  "article_paragraph": {
+    "vi": "Đoạn văn",
+    "en": "Paragraph"
+  },
+  "article_section_title": {
+    "vi": "Tiêu đề mục",
+    "en": "Section heading"
+  },
+  "article_subheading": {
+    "vi": "Tiêu đề phụ",
+    "en": "Subheading"
+  },
+  "article_subheading_small": {
+    "vi": "Tiêu đề nhỏ",
+    "en": "Small heading"
+  },
+  "article_link": {
+    "vi": "Chèn hoặc sửa liên kết",
+    "en": "Add or edit a link"
+  },
+  "article_link_url": {
+    "vi": "Địa chỉ liên kết",
+    "en": "Link address"
+  },
+  "article_remove_link": {
+    "vi": "Gỡ liên kết",
+    "en": "Remove link"
+  },
+  "article_invalid_link": {
+    "vi": "Nhập một địa chỉ web, email hoặc đường dẫn hợp lệ.",
+    "en": "Enter a valid web address, email link, or site path."
+  },
+  "article_editor_error": {
+    "vi": "Chưa mở được trình soạn thảo. Hãy đóng biểu mẫu và thử lại.",
+    "en": "The editor could not load. Close the form and try again."
+  },
+  "article_format_hint": {
+    "vi": "Bôi đen đoạn cần định dạng rồi chọn nút tương ứng. Mở Xem trước để kiểm tra bố cục.",
+    "en": "Select text and choose a formatting control. Expand Preview to check the layout."
+  },
+  "ticket_classify_assign": {
+    "vi": "Phân loại và phân công",
+    "en": "Classify and assign"
+  },
+  "permission_process_ticket": {
+    "vi": "Tiếp nhận và cập nhật tiến độ phiếu",
+    "en": "Accept and update requests"
+  },
+  "permission_assigned_or_own": {
+    "vi": "Phiếu được giao và phiếu tự gửi",
+    "en": "Assigned and own requests"
+  },
+  "permission_assigned_only": {
+    "vi": "Phiếu đang phụ trách",
+    "en": "Assigned requests"
+  },
+  "permission_transfer_only": {
+    "vi": "Chuyển phiếu đang phụ trách",
+    "en": "Transfer an assigned request"
+  },
+  "permission_subordinates": {
+    "vi": "Theo cấp bậc tài khoản",
+    "en": "Subject to account hierarchy"
+  },
+  "permission_read_only": {
+    "vi": "Xem và dùng bài hướng dẫn",
+    "en": "Read and use guides"
+  },
+  "permission_owner_note": {
+    "vi": "Chủ sở hữu có quyền riêng với thiết lập tổ chức và quy tắc đánh số phiếu. Người gửi xác nhận đóng hoặc mở lại phiếu của mình.",
+    "en": "The owner controls organization settings and ticket numbering. Requesters confirm closure or reopen their own requests."
+  },
+  "allowed": {
+    "vi": "Có quyền",
+    "en": "Allowed"
+  },
+  "unsaved_drawer_changes": {
+    "vi": "Bạn có thay đổi chưa lưu. Bạn có chắc muốn đóng?",
+    "en": "You have unsaved changes. Close anyway?"
+  },
+  "auto_assign_countdown": {
+    "vi": "Tự động phân công sau {time}",
+    "en": "Auto-assignment in {time}"
+  },
+  "auto_assign_waiting": {
+    "vi": "Đã tới mốc tự phân công",
+    "en": "Auto-assignment deadline reached"
+  },
+  "ticket_triage": {
+    "vi": "Điều phối phiếu",
+    "en": "Triage request"
+  },
+  "technician_workload": {
+    "vi": "{name} ({state} · {count} phiếu đang xử lý)",
+    "en": "{name} ({state} · {count} open tickets)"
+  },
+  "staff_online": {
+    "vi": "Trực tuyến",
+    "en": "Online"
+  },
+  "staff_offline": {
+    "vi": "Ngoại tuyến",
+    "en": "Offline"
+  },
+  "ticket_suggestion_explanation": {
+    "vi": "Gợi ý theo chuyên môn và số phiếu đang xử lý",
+    "en": "Suggested by expertise and workload"
+  },
+  "binary_feedback": {
+    "vi": "Bạn có hài lòng với cách xử lý phiếu này?",
+    "en": "Were you satisfied with the support you received?"
+  },
+  "feedback_helpful": {
+    "vi": "Hữu ích",
+    "en": "Helpful"
+  },
+  "feedback_unhelpful": {
+    "vi": "Cần cải thiện",
+    "en": "Needs improvement"
+  },
+  "feedback_skip": {
+    "vi": "Bỏ qua",
+    "en": "Skip"
+  },
+  "audit_assignment": {
+    "vi": "Phân công cho {name}",
+    "en": "Assigned to {name}"
+  },
+  "audit_unassigned": {
+    "vi": "Bỏ phân công",
+    "en": "Unassigned"
+  },
+  "audit_priority": {
+    "vi": "Đổi mức ưu tiên từ {from} sang {to}",
+    "en": "Changed priority from {from} to {to}"
+  },
+  "ticket_event_feedback_given": {
+    "vi": "Đã gửi đánh giá",
+    "en": "Feedback submitted"
+  },
+  "supplement_title": {
+    "vi": "Bổ sung thông tin",
+    "en": "Add requested information"
+  },
+  "supplement_reply": {
+    "vi": "Thông tin bổ sung",
+    "en": "Additional information"
+  },
+  "notification_info_requested": {
+    "vi": "Cần bạn bổ sung thông tin",
+    "en": "Additional information requested"
+  },
+  "notification_info_received": {
+    "vi": "Người gửi đã bổ sung thông tin",
+    "en": "Requester added information"
+  },
+  "notification_assignment_due": {
+    "vi": "Sắp tới mốc tự phân công",
+    "en": "Auto-assignment due soon"
+  },
+  "notification_live_support": {
+    "vi": "Có phiên chat cần tiếp nhận",
+    "en": "Live chat waiting"
+  },
+  "request_range": {
+    "vi": "Hiển thị {start}–{end} trên {total} phiếu",
+    "en": "Showing {start}–{end} of {total} requests"
+  },
+  "dispatcher_overview": {
+    "vi": "Tổng quan điều phối",
+    "en": "Dispatch overview"
+  },
+  "dispatcher_overview_help": {
+    "vi": "Theo dõi phiếu cần phân công và các phiên hỗ trợ trực tuyến.",
+    "en": "Track requests waiting for assignment and live support sessions."
+  },
+  "dispatch_pending_tickets": {
+    "vi": "Phiếu cần điều phối",
+    "en": "Requests to dispatch"
+  },
+  "dispatch_due_soon": {
+    "vi": "Sắp tự phân công (dưới 3 phút)",
+    "en": "Auto-assignment due in under 3 minutes"
+  },
+  "dispatch_live_sessions": {
+    "vi": "Phiên chat đang chờ hoặc hoạt động",
+    "en": "Waiting or active chats"
+  },
+  "dispatch_waiting_info": {
+    "vi": "Chờ người gửi bổ sung",
+    "en": "Waiting for requester information"
+  },
+  "departments_scope_intro": {
+    "vi": "Quản lý đơn vị, địa điểm làm việc và các loại phiếu mà chuyên viên trong đơn vị được xử lý.",
+    "en": "Manage departments, work locations and request types their technicians can handle."
+  },
+  "department_permissions": {
+    "vi": "Quyền và phạm vi xử lý",
+    "en": "Permissions and request scope"
+  },
+  "department_allow_processing": {
+    "vi": "Cho phép chuyên viên xử lý phiếu",
+    "en": "Allow technicians to handle requests"
+  },
+  "department_restrict_categories": {
+    "vi": "Loại phiếu phụ trách",
+    "en": "Covered request types"
+  },
+  "api_TICKET_IMMUTABLE": {
+    "vi": "Thông tin gốc của phiếu được giữ nguyên sau khi gửi.",
+    "en": "The original request is kept unchanged after submission."
+  },
+  "api_SUPPLEMENT_REQUIRED": {
+    "vi": "Hãy dùng mục Bổ sung thông tin để phản hồi yêu cầu của chuyên viên.",
+    "en": "Use Add requested information to respond to the technician."
+  },
+  "table_customize_columns": {
+    "vi": "Tùy chỉnh cột",
+    "en": "Customize columns"
+  },
+  "table_restore_columns": {
+    "vi": "Khôi phục mặc định",
+    "en": "Reset columns"
+  },
+  "table_column_up": {
+    "vi": "Đưa lên",
+    "en": "Move up"
+  },
+  "table_column_down": {
+    "vi": "Đưa xuống",
+    "en": "Move down"
+  },
+  "table_sort_asc": {
+    "vi": "Sắp xếp A → Z",
+    "en": "Sort A → Z"
+  },
+  "table_sort_desc": {
+    "vi": "Sắp xếp Z → A",
+    "en": "Sort Z → A"
+  },
+  "table_filter_column": {
+    "vi": "Lọc cột trên trang này",
+    "en": "Filter column on this page"
+  },
+  "table_pin_left": {
+    "vi": "Ghim bên trái",
+    "en": "Pin left"
+  },
+  "table_pin_right": {
+    "vi": "Ghim bên phải",
+    "en": "Pin right"
+  },
+  "table_unpin": {
+    "vi": "Bỏ ghim",
+    "en": "Unpin"
+  },
+  "table_hide_column": {
+    "vi": "Ẩn cột",
+    "en": "Hide column"
+  },
+  "department": {
+    "vi": "Phòng ban",
+    "en": "Department"
+  },
+  "send": {
+    "vi": "Gửi",
+    "en": "Send"
+  },
+  "sla_near": {
+    "vi": "Sắp đến hạn",
+    "en": "At risk"
+  },
+  "sla_paused": {
+    "vi": "Đang tạm dừng",
+    "en": "Paused"
+  },
+  "sla_pause": {
+    "vi": "Tạm dừng hạn xử lý",
+    "en": "Pause resolution clock"
+  },
+  "sla_resume": {
+    "vi": "Tiếp tục tính hạn",
+    "en": "Resume resolution clock"
+  },
+  "sla_hold_reason": {
+    "vi": "Lý do tạm dừng",
+    "en": "Pause reason"
+  },
+  "sla_hold_note": {
+    "vi": "Ghi chú vào nhật ký phiếu",
+    "en": "Note for the ticket history"
+  },
+  "sla_hold_MAINTENANCE": {
+    "vi": "Bảo trì đã thông báo",
+    "en": "Announced maintenance"
+  },
+  "sla_hold_THIRD_PARTY": {
+    "vi": "Chờ xử lý từ bên thứ ba",
+    "en": "Waiting on a third party"
+  },
+  "sla_hold_CUSTOMER": {
+    "vi": "Chờ người gửi bổ sung thông tin",
+    "en": "Waiting for requester information"
+  },
+  "sla_coverage": {
+    "vi": "Khung giờ hỗ trợ",
+    "en": "Support hours"
+  },
+  "sla_calendar_BUSINESS": {
+    "vi": "Giờ hành chính theo lịch",
+    "en": "Configured business hours"
+  },
+  "sla_calendar_CONTINUOUS": {
+    "vi": "Liên tục 24/7",
+    "en": "24/7 coverage"
+  },
+  "sla_calendar_EXTENDED": {
+    "vi": "08:00–22:00 mỗi ngày",
+    "en": "08:00–22:00 daily"
+  },
+  "api_SLA_RESUME_REQUIRED": {
+    "vi": "Hãy tiếp tục tính hạn xử lý trước khi đổi trạng thái phiếu.",
+    "en": "Resume the resolution clock before changing the ticket status."
+  },
+  "api_SLA_HOLD_UNAVAILABLE": {
+    "vi": "Phiếu đã đổi trạng thái hoặc không thể thay đổi đồng hồ lúc này.",
+    "en": "The ticket changed or its clock cannot be updated right now."
+  },
+  "ticket_event_sla_paused": {
+    "vi": "Tạm dừng hạn xử lý",
+    "en": "Resolution clock paused"
+  },
+  "ticket_event_sla_resumed": {
+    "vi": "Tiếp tục tính hạn xử lý",
+    "en": "Resolution clock resumed"
+  },
+  "notification_sla_response_breached": {
+    "vi": "Đã quá hạn phản hồi",
+    "en": "First response is overdue"
+  },
+  "notification_sla_resolution_breached": {
+    "vi": "Đã quá hạn xử lý",
+    "en": "Resolution is overdue"
+  },
+  "sla_metrics": {
+    "vi": "Theo dõi cam kết hỗ trợ",
+    "en": "Service commitments"
+  },
+  "sla_avg_response": {
+    "vi": "Phản hồi đầu tiên trung bình",
+    "en": "Average first response"
+  },
+  "sla_avg_resolution": {
+    "vi": "Xử lý trung bình",
+    "en": "Average resolution"
+  },
+  "sla_compliance": {
+    "vi": "Tỷ lệ đạt cam kết",
+    "en": "SLA compliance"
+  },
+  "sla_csat": {
+    "vi": "Đánh giá hữu ích",
+    "en": "Helpful feedback"
+  },
+  "sla_minutes_value": {
+    "vi": "{minutes} phút",
+    "en": "{minutes} minutes"
+  },
+  "sla_first_contact_field": {
+    "vi": "Đã xử lý ngay lần hỗ trợ đầu tiên?",
+    "en": "Resolved on the first contact?"
+  },
+  "sla_first_contact_yes": {
+    "vi": "Có, xử lý ngay lần đầu",
+    "en": "Yes, resolved on first contact"
+  },
+  "sla_first_contact_no": {
+    "vi": "Không, cần hỗ trợ thêm",
+    "en": "No, further support was needed"
+  },
+  "sla_fcr": {
+    "vi": "Xử lý ngay lần đầu",
+    "en": "First contact resolution"
+  },
+  "table_clear_filter_sort": {
+    "vi": "Xóa lọc và sắp xếp",
+    "en": "Clear filters and sorting"
+  },
+  "sla_separate_priority": {
+    "vi": "Đặt thời hạn riêng cho nhóm ưu tiên phục vụ",
+    "en": "Set separate targets for priority service"
+  },
+  "sla_priority_group": {
+    "vi": "Ưu tiên phục vụ",
+    "en": "Priority service"
+  },
+  "support_tier_help": {
+    "vi": "Gán theo chức vụ hoặc vai trò công việc cần hỗ trợ sớm. Yêu cầu mới của nhóm ưu tiên phục vụ được xếp mức Cao trở lên.",
+    "en": "Use this tier for jobs that require faster support. New requests from the priority service group are set to High or above."
+  },
+  "directory_departments_description": {
+    "vi": "Quản lý cơ cấu, nhân sự theo đơn vị và phạm vi xử lý.",
+    "en": "Manage the organization chart, team members and ticket scope."
+  },
+  "employee_numbering": {
+    "vi": "Quy tắc đánh số mã nhân viên",
+    "en": "Employee numbering"
+  },
+  "employee_numbering_help": {
+    "vi": "Cấu hình mã nhân viên được cấp tự động khi lưu hồ sơ mới. Mã đã cấp được giữ nguyên.",
+    "en": "Set the format for codes assigned to new employee profiles. Existing codes are kept."
+  },
+  "employee_numbering_saved": {
+    "vi": "Đã lưu quy tắc mã nhân viên.",
+    "en": "Employee numbering saved."
+  },
+  "employee_prefix": {
+    "vi": "Tiền tố",
+    "en": "Prefix"
+  },
+  "employee_digits": {
+    "vi": "Số chữ số tối thiểu",
+    "en": "Minimum digits"
+  },
+  "employee_next_number": {
+    "vi": "Số bắt đầu hoặc số kế tiếp",
+    "en": "Starting or next number"
+  },
+  "employee_department_prefix": {
+    "vi": "Dùng mã phòng ban làm tiền tố",
+    "en": "Use department code as the prefix"
+  },
+  "employee_department_prefix_help": {
+    "vi": "Ví dụ IT-0001 cho phòng IT. Hồ sơ chưa gán phòng ban dùng tiền tố đã nhập.",
+    "en": "For example, IT-0001 for the IT department. Profiles without a department use the entered prefix."
+  },
+  "employee_auto_code": {
+    "vi": "Cấp tự động khi lưu",
+    "en": "Assigned when saved"
+  },
+  "member_joined_at": {
+    "vi": "Ngày vào tổ chức",
+    "en": "Joined the organization"
+  },
+  "avatar_select": {
+    "vi": "Chọn ảnh",
+    "en": "Choose image"
+  },
+  "avatar_drop_help": {
+    "vi": "Kéo ảnh vào đây hoặc chọn tệp PNG, JPEG, WebP tối đa 2 MB.",
+    "en": "Drop an image here or select a PNG, JPEG, or WebP file up to 2 MB."
+  },
+  "avatar_remove": {
+    "vi": "Bỏ ảnh",
+    "en": "Remove image"
+  },
+  "department_no_processing": {
+    "vi": "Đơn vị chưa được phép xử lý phiếu.",
+    "en": "This department cannot handle tickets."
+  },
+  "access_roles": {
+    "vi": "Vai trò và phân quyền",
+    "en": "Roles and permissions"
+  },
+  "access_roles_help": {
+    "vi": "Tạo vai trò theo công việc, chọn quyền và gán vai trò cho từng người trong Nhân sự.",
+    "en": "Create job roles, choose their permissions, and assign them under Personnel."
+  },
+  "access_roles_custom": {
+    "vi": "Vai trò tùy chỉnh",
+    "en": "Custom roles"
+  },
+  "access_roles_system": {
+    "vi": "Vai trò có sẵn",
+    "en": "Built-in roles"
+  },
+  "access_role_add": {
+    "vi": "Tạo vai trò",
+    "en": "Create role"
+  },
+  "access_roles_empty": {
+    "vi": "Chưa có vai trò tùy chỉnh.",
+    "en": "No custom roles yet."
+  },
+  "access_role_name": {
+    "vi": "Tên vai trò",
+    "en": "Role name"
+  },
+  "access_role_scope": {
+    "vi": "Phạm vi hồ sơ nghiệp vụ",
+    "en": "Record scope"
+  },
+  "access_role_scope_help": {
+    "vi": "Người dùng xem yêu cầu của mình. Chuyên viên xem phiếu được giao. Điều phối xem hàng đợi của tổ chức khi được cấp quyền. Chọn quyền dưới đây cho từng thao tác.",
+    "en": "Users see their own requests. Technicians see assigned tickets. Dispatchers can see the organization queue when granted access. Choose the allowed operations below."
+  },
+  "access_role_assignment": {
+    "vi": "Vai trò tùy chỉnh",
+    "en": "Custom role"
+  },
+  "access_role_system_option": {
+    "vi": "Dùng vai trò có sẵn",
+    "en": "Use a built-in role"
+  },
+  "access_role_members": {
+    "vi": "{count} nhân sự",
+    "en": "{count} members"
+  },
+  "access_role_saved": {
+    "vi": "Đã lưu vai trò.",
+    "en": "Role saved."
+  },
+  "access_role_archived": {
+    "vi": "Đã lưu trữ vai trò.",
+    "en": "Role archived."
+  },
+  "access_role_archive_confirm": {
+    "vi": "Lưu trữ vai trò này?",
+    "en": "Archive this role?"
+  },
+  "api_ACCESS_ROLE_IN_USE": {
+    "vi": "Hãy gỡ vai trò khỏi các hồ sơ đang sử dụng trước khi lưu trữ.",
+    "en": "Remove this role from its assigned members before archiving."
+  },
+  "api_ACCESS_ROLE_INVALID": {
+    "vi": "Vai trò đã chọn không khả dụng.",
+    "en": "The selected role is unavailable."
+  },
+  "api_ACCESS_ROLE_SCOPE_LOCKED": {
+    "vi": "Phạm vi của vai trò đã tạo được giữ cố định.",
+    "en": "An existing role keeps its original record scope."
+  },
+  "api_EMPLOYEE_NUMBER_EXHAUSTED": {
+    "vi": "Dãy mã đã hết số. Hãy cập nhật quy tắc đánh số.",
+    "en": "The number sequence is exhausted. Update the numbering rule."
+  },
+  "permission_group_ticket": {
+    "vi": "Phiếu yêu cầu",
+    "en": "Tickets"
+  },
+  "permission_group_chat": {
+    "vi": "Chat trực tiếp",
+    "en": "Live chat"
+  },
+  "permission_group_member": {
+    "vi": "Nhân sự",
+    "en": "Personnel"
+  },
+  "permission_group_department": {
+    "vi": "Phòng ban",
+    "en": "Departments"
+  },
+  "permission_group_report": {
+    "vi": "Báo cáo",
+    "en": "Reports"
+  },
+  "permission_group_settings": {
+    "vi": "Cấu hình",
+    "en": "Settings"
+  },
+  "permission_group_category": {
+    "vi": "Loại yêu cầu",
+    "en": "Ticket types"
+  },
+  "permission_group_roles": {
+    "vi": "Vai trò và phân quyền",
+    "en": "Roles and permissions"
+  },
+  "permission_list": {
+    "vi": "Xem danh sách",
+    "en": "View list"
+  },
+  "permission_view": {
+    "vi": "Xem chi tiết",
+    "en": "View details"
+  },
+  "permission_create": {
+    "vi": "Tạo mới",
+    "en": "Create"
+  },
+  "permission_edit": {
+    "vi": "Chỉnh sửa",
+    "en": "Edit"
+  },
+  "permission_comment": {
+    "vi": "Phản hồi",
+    "en": "Reply"
+  },
+  "permission_archive": {
+    "vi": "Lưu trữ",
+    "en": "Archive"
+  },
+  "permission_merge": {
+    "vi": "Gộp phiếu",
+    "en": "Merge tickets"
+  },
+  "permission_assign": {
+    "vi": "Phân công",
+    "en": "Assign"
+  },
+  "permission_priority": {
+    "vi": "Đổi mức ưu tiên",
+    "en": "Change priority"
+  },
+  "permission_close": {
+    "vi": "Đóng",
+    "en": "Close"
+  },
+  "permission_queue": {
+    "vi": "Xem hàng đợi điều phối",
+    "en": "View dispatch queue"
+  },
+  "permission_claim": {
+    "vi": "Tiếp nhận hội thoại",
+    "en": "Claim conversation"
+  },
+  "permission_convert": {
+    "vi": "Tạo phiếu từ hội thoại",
+    "en": "Convert chat to ticket"
+  },
+  "permission_sla": {
+    "vi": "Cấu hình SLA",
+    "en": "Configure SLA"
+  },
+  "permission_numbering": {
+    "vi": "Đánh số mã nhân viên",
+    "en": "Configure employee numbering"
+  },
+  "permission_manage": {
+    "vi": "Quản lý",
+    "en": "Manage"
+  },
+  "archive": {
+    "vi": "Lưu trữ",
+    "en": "Archive"
+  },
+  "history": {
+    "vi": "Lịch sử",
+    "en": "History"
+  },
+  "preview": {
+    "vi": "Xem trước",
+    "en": "Preview"
+  },
+  "access_role_duplicate": {
+    "vi": "Tên vai trò đã được sử dụng.",
+    "en": "This role name is already in use."
+  },
+  "record_updated": {
+    "vi": "Cập nhật gần nhất",
+    "en": "Last updated"
+  },
+  "save_specialties": {
+    "vi": "Lưu chuyên môn",
+    "en": "Save specialties"
   }
 }

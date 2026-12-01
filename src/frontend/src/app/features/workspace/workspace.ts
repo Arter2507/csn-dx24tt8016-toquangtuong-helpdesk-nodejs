@@ -1,3 +1,4 @@
+import { DataTable } from '../../shared/ui/data-table';
 import { RowMenu } from '../../shared/ui/row-menu';
 import { BulkActions } from './bulk-actions';
 import { RowSelection } from '../../shared/ui/batch-state-actions';
@@ -20,10 +21,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Preferences } from '../../core/preferences/preferences';
 import { Session } from '../../core/auth/session';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { auditTime, firstValueFrom, forkJoin, merge, timer } from 'rxjs';
 import { Notifications } from '../notifications/notifications';
+import { TicketSla } from './ticket-sla';
 import { TicketActions, canEditTicket } from './ticket-actions';
+import { TicketSupplement } from './ticket-supplement';
 import { QuickTicket } from './quick-ticket';
 import { KnowledgeLinks } from '../knowledge/knowledge-links';
 import { Article } from '../knowledge/knowledge.service';
@@ -31,8 +34,10 @@ import { Category } from '../categories/interfaces/category';
 import { CategoryService } from '../categories/services/category.service';
 import {
   formatTicketCode,
+  assignedStatus,
   ticketPriorities,
   ticketReference,
+  ticketStatus,
   ticketStatuses,
   userRoles,
 } from '../../shared/data/workspace-labels';
@@ -55,6 +60,7 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
 @Component({
   selector: 'app-workspace',
   imports: [
+    DataTable,
     Translate,
     Loading,
     RowMenu,
@@ -63,6 +69,8 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
     RouterLink,
     DatePipe,
     TicketActions,
+    TicketSla,
+    TicketSupplement,
     QuickTicket,
     KnowledgeLinks,
   ],
@@ -71,6 +79,8 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
 export class Workspace implements OnInit {
   readonly resource = input.required<Resource>();
   readonly mode = input<'list' | 'create' | 'edit' | 'view'>('list');
+  readonly personal = input(false);
+  readonly embedded = input(false);
   readonly id = input<string>();
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -89,12 +99,15 @@ export class Workspace implements OnInit {
   readonly fileTypes = FILE_TYPES.join(',');
   attachments: Attachment[] = [];
   files: File[] = [];
+  readonly filePreviews = new Map<File, string>();
   removed: string[] = [];
   fileError = '';
   dragging = false;
+  draggedFile: File | null = null;
   history: TicketEvent[] = [];
   requesterId = '';
   assigneeId = '';
+  folderScope: Record<string, string> = {};
   todayRows: Row[] = [];
   todayBusy = false;
   todayError = false;
@@ -102,6 +115,25 @@ export class Workspace implements OnInit {
   todayPages = 0;
 
   readonly statuses = ticketStatuses;
+  readonly ticketStatus = ticketStatus;
+  readonly plannedStatuses = [ticketStatuses[0], assignedStatus, ...ticketStatuses.slice(1)];
+  get progressEvents() {
+    const statusEvents = this.history.map((status) => ({
+      at: status.at,
+      id: status.id,
+      status,
+      assignment: null,
+    }));
+    const assignmentEvents = (this.editing?.assignments ?? []).map((assignment) => ({
+      at: assignment.at,
+      id: assignment.id,
+      status: null,
+      assignment,
+    }));
+    return [...statusEvents, ...assignmentEvents].sort(
+      (a, b) => a.at.localeCompare(b.at) || (a.id ?? 0) - (b.id ?? 0),
+    );
+  }
   readonly ticketReference = ticketReference;
   readonly formatTicketCode = formatTicketCode;
   readonly priorities = ticketPriorities;
@@ -117,6 +149,7 @@ export class Workspace implements OnInit {
 
   get requesterProfile() {
     if (
+      this.personal() ||
       !this.editing ||
       !this.session.hasRole('TECHNICIAN') ||
       this.editing['assigneeId'] !== this.session.account()?.id
@@ -184,9 +217,10 @@ export class Workspace implements OnInit {
 
   get canWriteInternalNote() {
     return (
-      this.session.hasRole('ADMIN') ||
-      (this.session.hasRole('TECHNICIAN') &&
-        this.session.account()?.id === this.editing?.['assigneeId'])
+      !this.personal() &&
+      this.session.hasRole('TECHNICIAN') &&
+      this.session.account()?.id === this.editing?.['assigneeId'] &&
+      this.editing?.canProcess !== false
     );
   }
 
@@ -211,9 +245,19 @@ export class Workspace implements OnInit {
   get canDelete() {
     return (
       this.isTicket &&
-      this.session.allows('ADMIN') &&
+      !this.personal() &&
+      this.session.can('ticket:archive') &&
       (this.secured || (!this.requesterId && !(Number(this.assigneeId) > 0)))
     );
+  }
+  get canCreate() {
+    return !this.isTicket || this.session.can('ticket:create');
+  }
+  get canMerge() {
+    return this.secured && !this.personal() && this.session.can('ticket:merge');
+  }
+  get canBatchAssign() {
+    return this.isTicket && !this.personal() && this.session.can('ticket:assign');
   }
   get isTicket() {
     return this.resource() === 'tickets';
@@ -238,7 +282,35 @@ export class Workspace implements OnInit {
   }
 
   get canWriteChat() {
-    return this.ownTicket || this.canWriteInternalNote;
+    return this.session.can('ticket:comment') && (this.ownTicket || this.canWriteInternalNote);
+  }
+  get awaitsSupplement() {
+    return (
+      this.session.can('ticket:comment') &&
+      this.ownTicket &&
+      this.editing?.['status'] === 'PENDING_CUSTOMER'
+    );
+  }
+
+  get supplementQuestion() {
+    return (
+      [...this.comments].reverse().find((comment) => comment.system)?.body ??
+      [...this.history].reverse().find((event) => event.status === 'PENDING_CUSTOMER')?.note ??
+      null
+    );
+  }
+
+  refreshAfterSupplement() {
+    void this.refreshTicketProgress();
+  }
+
+  openRowPreview(id: number, event: Event) {
+    if (
+      !(event.target instanceof Element) ||
+      event.target.closest('a, button, input, select, label, textarea, summary')
+    )
+      return;
+    if ((event as MouseEvent).detail || event.type === 'keydown') this.quickTicket()?.open(id);
   }
   get chatLocked() {
     const expiry = String(this.editing?.['chatExpiresAt'] ?? '');
@@ -257,7 +329,7 @@ export class Workspace implements OnInit {
       row['requesterId'] !== technician.id
     ) {
       if (this.editing?.id === row.id) {
-        void this.router.navigate(['/tickets'], { info: { notice: 'ticket_transferred' } });
+        void this.router.navigate([this.listPath], { info: { notice: 'ticket_transferred' } });
       } else {
         this.rows = this.rows.filter((item) => item.id !== row.id);
         this.notice = 'ticket_transferred';
@@ -287,8 +359,30 @@ export class Workspace implements OnInit {
       return match ? { text: match[1] || line, id: match[2] } : { text: line, id: null };
     });
   }
+  get listPath() {
+    return (this.personal() ? '/help-center/' : '/admin-management/') + this.resource();
+  }
+
   get scope() {
-    return { requesterId: this.requesterId || null, assigneeId: this.assigneeId || null };
+    return {
+      ...this.folderScope,
+      requesterId: this.requesterId || null,
+      assigneeId: this.assigneeId || null,
+    };
+  }
+
+  private routeScope(params: ParamMap) {
+    this.requesterId = this.personal()
+      ? String(this.session.account()?.id ?? this.preferences.account())
+      : (params.get('requesterId') ?? '');
+    this.assigneeId = this.personal() ? '' : (params.get('assigneeId') ?? '');
+    this.folderScope = this.personal()
+      ? {}
+      : Object.fromEntries(
+          ['catalogCategoryId', 'createdMonth', 'createdYear', 'unitId']
+            .filter((key) => params.has(key))
+            .map((key) => [key, params.get(key)!]),
+        );
   }
   get closed() {
     return this.editing?.['status'] === 'CLOSED';
@@ -298,7 +392,10 @@ export class Workspace implements OnInit {
   }
 
   ngOnInit() {
-    this.destroy.onDestroy(() => clearTimeout(this.searchTimer));
+    this.destroy.onDestroy(() => {
+      clearTimeout(this.searchTimer);
+      for (const url of this.filePreviews.values()) URL.revokeObjectURL(url);
+    });
     timer(4000, 4000)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe(() => {
@@ -315,8 +412,7 @@ export class Workspace implements OnInit {
     if (this.mode() === 'list') {
       this.order = this.isTicket ? 'recent' : 'asc';
       this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
-        this.requesterId = params.get('requesterId') ?? '';
-        this.assigneeId = params.get('assigneeId') ?? '';
+        this.routeScope(params);
         this.search = params.get('q') ?? '';
         const filter = params.get('status') ?? '';
         this.filter = this.filters.some((item) => item.value === filter) ? filter : '';
@@ -330,13 +426,38 @@ export class Workspace implements OnInit {
       return;
     }
     if (this.isTicket) {
-      this.requesterId = this.route.snapshot.queryParamMap.get('requesterId') ?? '';
-      this.assigneeId = this.route.snapshot.queryParamMap.get('assigneeId') ?? '';
+      this.routeScope(this.route.snapshot.queryParamMap);
       if (this.mode() !== 'view') void this.loadToday(1);
+      if (this.secured && this.mode() === 'view') {
+        merge(this.notifications.ticketChanges, timer(30000, 30000))
+          .pipe(auditTime(150), takeUntilDestroyed(this.destroy))
+          .subscribe(() => void this.refreshTicketProgress());
+      }
     }
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
       void this.loadEditor(params.get('id'));
     });
+  }
+
+  private async refreshTicketProgress() {
+    const current = this.editing;
+    if (!current || document.hidden) return;
+    try {
+      const { data } = await firstValueFrom(this.service.find('tickets', String(current.id)));
+      if (
+        this.editing?.id !== current.id ||
+        Number(data['version']) < Number(this.editing['version'])
+      )
+        return;
+      this.changeTicket(data);
+    } catch (error) {
+      if (this.editing?.id === current.id && (error as { status?: number }).status === 404) {
+        this.editing = null;
+        this.history = [];
+        this.error = 'api_NOT_FOUND';
+        this.view.markForCheck();
+      }
+    }
   }
 
   private async loadEditor(id: string | null) {
@@ -348,7 +469,10 @@ export class Workspace implements OnInit {
     this.ticketNumber = '#0000';
     this.ticketNumberError = '';
     this.attachments = [];
+    for (const url of this.filePreviews.values()) URL.revokeObjectURL(url);
+    this.filePreviews.clear();
     this.files = [];
+    this.draggedFile = null;
     this.removed = [];
     this.fileError = '';
     this.dragging = false;
@@ -362,6 +486,10 @@ export class Workspace implements OnInit {
     this.chatExpiredByServer = false;
     try {
       const row = id ? (await firstValueFrom(this.service.find(this.resource(), id))).data : null;
+      if (row && this.personal() && row['requesterId'] !== Number(this.requesterId)) {
+        if (request === this.request && !this.destroy.destroyed) this.error = 'api_NOT_FOUND';
+        return;
+      }
       const fields: Field[] = this.isTicket
         ? await this.ticketFields(row)
         : [
@@ -405,7 +533,7 @@ export class Workspace implements OnInit {
           ];
       if (request !== this.request || this.destroy.destroyed) return;
       this.editing = row;
-      this.attachments = row?.attachments ?? [];
+      this.attachments = row?.attachments?.filter((file) => !file.commentId) ?? [];
       this.history = row?.history ?? [];
       this.fields = fields;
       if (row && this.secured) {
@@ -516,7 +644,10 @@ export class Workspace implements OnInit {
     try {
       const response = await firstValueFrom(this.service.comments(id));
       if (request === this.request && this.editing?.id === id && !this.commentSaving) {
-        if (this.comments === previousComments) this.comments = response.data;
+        if (this.comments === previousComments)
+          this.comments = this.personal()
+            ? response.data.filter((comment) => !comment.internal)
+            : response.data;
         if (response.meta.version >= Number(this.editing['version'])) {
           const { chatExpiresAt, status, resolvedAt, firstResponseAt } = response.meta;
           const version = this.mode() === 'view' ? response.meta.version : this.editing['version'];
@@ -600,13 +731,55 @@ export class Workspace implements OnInit {
 
   dragFiles(event: DragEvent) {
     event.preventDefault();
+    if (this.draggedFile) {
+      this.dragging = false;
+      if (event.type === 'drop') this.draggedFile = null;
+      return;
+    }
     this.dragging = event.type === 'dragover' && !this.saving;
     if (event.type === 'drop') this.addFiles(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  startFileDrag(event: DragEvent, file: File) {
+    if (!event.dataTransfer || this.saving) return;
+    this.draggedFile = file;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('application/x-ticket-attachment', 'reorder');
+  }
+
+  stopFileDrag() {
+    this.draggedFile = null;
+    this.dragging = false;
+  }
+
+  dropFileOn(event: DragEvent, index: number) {
+    if (!this.draggedFile) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.moveFile(this.files.indexOf(this.draggedFile), index);
+    this.stopFileDrag();
+  }
+
+  moveFile(from: number, to: number) {
+    if (from < 0 || to < 0 || to >= this.files.length || this.saving || from === to) return;
+    const files = [...this.files];
+    const [file] = files.splice(from, 1);
+    files.splice(to, 0, file);
+    this.files = files;
   }
 
   private addFiles(files: File[]) {
     if (!files.length || this.readOnly || this.saving) return;
     this.fileError = '';
+    const key = (file: File) =>
+      JSON.stringify([file.name, file.type, file.size, file.lastModified]);
+    const seen = new Set(this.files.map(key));
+    files = files.filter((file) => {
+      const signature = key(file);
+      if (seen.has(signature)) return false;
+      seen.add(signature);
+      return true;
+    });
     if (files.some((file) => !FILE_TYPES.includes(file.type) || !file.size)) {
       this.fileError = 'choose_a_valid_png_jpeg_gif_webp_or_pdf';
       return;
@@ -621,6 +794,10 @@ export class Workspace implements OnInit {
       return;
     }
     this.files = [...this.files, ...files];
+    for (const file of files) {
+      if (file.type.startsWith('image/') && !this.filePreviews.has(file))
+        this.filePreviews.set(file, URL.createObjectURL(file));
+    }
   }
 
   removeAttachment(id: string) {
@@ -630,7 +807,13 @@ export class Workspace implements OnInit {
   }
 
   removeFile(index: number) {
+    const file = this.files[index];
     this.files = this.files.filter((_, position) => position !== index);
+    const url = this.filePreviews.get(file);
+    if (url && !this.files.includes(file)) {
+      URL.revokeObjectURL(url);
+      this.filePreviews.delete(file);
+    }
     this.fileError = '';
   }
 
@@ -802,7 +985,15 @@ export class Workspace implements OnInit {
       this.route.snapshot.queryParamMap.has('q') ||
       this.route.snapshot.queryParamMap.has('status')
     ) {
-      void this.router.navigate(['/', this.resource()], { queryParams: this.scope });
+      if (this.embedded()) {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { q: null, status: null },
+          queryParamsHandling: 'merge',
+        });
+      } else {
+        void this.router.navigate([this.listPath], { queryParams: this.scope });
+      }
     } else {
       this.applyFilters();
     }
@@ -827,6 +1018,7 @@ export class Workspace implements OnInit {
           pageSize: this.pageSize,
           requesterId: this.requesterId,
           assigneeId: this.assigneeId,
+          ...this.folderScope,
           sortBy: order === 'recent' ? 'id' : this.displayField,
           sortOrder: order === 'asc' ? 'asc' : 'desc',
         }),
@@ -868,11 +1060,6 @@ export class Workspace implements OnInit {
 
   categoryName(id: number) {
     return this.categoryPaths.get(id) ?? '—';
-  }
-
-  slaStatus(deadline: string, completed: string | null) {
-    if (completed) return Date.parse(completed) <= Date.parse(deadline) ? 'sla_met' : 'sla_missed';
-    return Date.now() <= Date.parse(deadline) ? 'sla_open' : 'sla_overdue';
   }
 
   fieldLabel(field: Field, value: Value, fallback: string) {
@@ -936,13 +1123,13 @@ export class Workspace implements OnInit {
           : 'user_added';
       if (this.isTicket && this.secured) {
         if (!this.editing) this.notifications.ticketSubmitted(data.id, ticketReference(data));
-        await this.router.navigate(['/tickets', data.id, 'view'], {
+        await this.router.navigate([this.listPath, data.id, 'view'], {
           queryParams: this.scope,
           info: this.editing ? { notice, code: ticketReference(data) } : undefined,
         });
         return;
       }
-      await this.router.navigate(['/', this.resource()], {
+      await this.router.navigate([this.listPath], {
         queryParams: this.scope,
         info: {
           notice,

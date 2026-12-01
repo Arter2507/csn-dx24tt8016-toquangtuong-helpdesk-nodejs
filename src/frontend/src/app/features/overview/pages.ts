@@ -1,15 +1,17 @@
+import { Session } from '../../core/auth/session';
+import { DataTable } from '../../shared/ui/data-table';
 import { Loading } from '../../shared/ui/loading';
 import { Translate, I18n } from '../../core/i18n/i18n';
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { auditTime, forkJoin } from 'rxjs';
+import { auditTime, forkJoin, merge, timer } from 'rxjs';
 import { Notifications } from '../notifications/notifications';
 import { Category } from '../categories/interfaces/category';
 import { CategoryService } from '../categories/services/category.service';
 import { WorkspaceService } from '../../shared/data/workspace.service';
-import { Row } from '../../shared/data/workspace.types';
+import { Row, TicketDetails } from '../../shared/data/workspace.types';
 import {
   ticketPriorities,
   ticketReference,
@@ -129,7 +131,68 @@ class StatusChart {
 }
 
 @Component({
-  imports: [Translate, Loading, RouterLink, StatCards, StatusChart],
+  selector: 'helpdesk-sla-metrics',
+  imports: [Translate],
+  template: `
+    <section class="panel sla-summary">
+      <h2>{{ 'sla_metrics' | t }}</h2>
+      <dl class="iam-fields iam-metadata">
+        @for (metric of metrics(); track metric.label) {
+          <div>
+            <dt>{{ metric.label | t }}</dt>
+            <dd>
+              <strong>{{ metric.value }}</strong>
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+  `,
+})
+class SlaMetrics {
+  readonly tickets = input.required<Row[]>();
+  private readonly i18n = inject(I18n);
+  readonly metrics = computed(() => {
+    const tickets = this.tickets() as (Row & TicketDetails)[];
+    const response = tickets.flatMap((row) =>
+      row['firstResponseAt'] && row.sla?.response ? [row.sla.response.elapsedMs] : [],
+    );
+    const resolution = tickets.flatMap((row) =>
+      row['resolvedAt'] && row.sla?.resolution ? [row.sla.resolution.elapsedMs] : [],
+    );
+    const eligible = tickets.flatMap((row) => {
+      if (!row.sla) return [];
+      const states = [row.sla.response?.state, row.sla.resolution?.state];
+      if (states.includes('missed') || states.includes('overdue')) return [false];
+      if (states.every((state) => state === 'met')) return [true];
+      return [];
+    });
+    const firstContact = tickets.flatMap((row) =>
+      typeof row.firstContactResolved === 'boolean' ? [row.firstContactResolved] : [],
+    );
+    const feedback = tickets.flatMap((row) =>
+      typeof row.feedbackHelpful === 'boolean' ? [row.feedbackHelpful] : [],
+    );
+    const average = (data: number[]) =>
+      data.length
+        ? this.i18n.text('sla_minutes_value', {
+            minutes: Number((data.reduce((sum, x) => sum + x, 0) / data.length / 60000).toFixed(1)),
+          })
+        : '—';
+    const percent = (data: boolean[]) =>
+      data.length ? Math.round((data.filter(Boolean).length / data.length) * 100) + '%' : '—';
+    return [
+      { label: 'sla_avg_response', value: average(response) },
+      { label: 'sla_avg_resolution', value: average(resolution) },
+      { label: 'sla_compliance', value: percent(eligible) },
+      { label: 'sla_fcr', value: percent(firstContact) },
+      { label: 'sla_csat', value: percent(feedback) },
+    ];
+  });
+}
+
+@Component({
+  imports: [DataTable, Translate, Loading, RouterLink, StatCards, StatusChart, SlaMetrics],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -168,7 +231,7 @@ export class Dashboard {
 
   constructor() {
     this.load();
-    this.notifications.ticketChanges
+    merge(this.notifications.ticketChanges, timer(30000, 30000))
       .pipe(auditTime(200), takeUntilDestroyed(this.destroy))
       .subscribe(() => this.load());
   }
@@ -193,10 +256,11 @@ export class Dashboard {
 }
 
 @Component({
-  imports: [Translate, Loading, FormsModule, StatCards, StatusChart],
+  imports: [DataTable, Translate, Loading, FormsModule, StatCards, StatusChart, SlaMetrics],
   templateUrl: './reports.html',
 })
 export class Reports {
+  private readonly session = inject(Session);
   readonly i18n = inject(I18n);
   private readonly workspace = inject(WorkspaceService);
   private readonly categoryService = inject(CategoryService);
@@ -265,7 +329,9 @@ export class Reports {
   load() {
     this.error.set(false);
     forkJoin({
-      tickets: this.workspace.listAll('tickets'),
+      tickets: this.workspace.listAll(
+        this.session.mode() === 'demo' ? 'tickets' : 'reports/tickets',
+      ),
       categories: this.categoryService.listAll(),
     })
       .pipe(takeUntilDestroyed(this.destroy))

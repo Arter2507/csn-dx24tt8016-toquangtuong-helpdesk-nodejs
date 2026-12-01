@@ -1,65 +1,72 @@
-<div class="page-heading">
-  <div>
-    <h1>
-      {{
-        mode() === 'list'
-          ? isTicket
-            ? ((session.account()?.role === 'USER' ? 'my_support_requests' : 'support_requests')
-              | t)
-            : ('users' | t)
-          : mode() === 'create'
-            ? isTicket
-              ? ('create_a_support_request' | t)
-              : ('add_user' | t)
-            : isTicket
-              ? readOnly
-                ? ('request_details' | t)
-                : ('edit_request' | t)
-              : ('edit_user' | t)
-      }}
-    </h1>
-    @if (mode() === 'list') {
-      <p>
+@if (!embedded()) {
+  <div class="page-heading">
+    <div>
+      <h1>
         {{
-          isTicket
-            ? ('track_and_handle_technical_support_requests' | t)
-            : ('manage_accounts_roles_and_access' | t)
+          mode() === 'list'
+            ? isTicket
+              ? ((personal() ? 'my_support_requests' : 'support_requests') | t)
+              : ('users' | t)
+            : mode() === 'create'
+              ? isTicket
+                ? ('create_a_support_request' | t)
+                : ('add_user' | t)
+              : isTicket
+                ? readOnly
+                  ? ('request_details' | t)
+                  : ('edit_request' | t)
+                : ('edit_user' | t)
         }}
-      </p>
-    }
+      </h1>
+      @if (mode() === 'list') {
+        <p>
+          {{
+            isTicket
+              ? ((personal() ? 'help_track_hint' : 'track_and_handle_technical_support_requests')
+                | t)
+              : ('manage_accounts_roles_and_access' | t)
+          }}
+        </p>
+      }
+    </div>
+    <div class="heading-actions">
+      @if (editing && isTicket) {
+        <strong class="ticket-code">{{ ticketReference(editing) }}</strong>
+      }
+      @if (!secured) {
+        <span class="badge" data-tone="neutral">{{ 'demo_data' | t }}</span>
+      }
+      @if (mode() === 'list' && isTicket && !personal()) {
+        <a class="secondary" routerLink="/admin-management/tickets/folders"
+          ><i class="bi bi-folder2" aria-hidden="true"></i>{{ 'ticket_folders' | t }}</a
+        >
+      }
+      @if (mode() !== 'list') {
+        <a class="text-button" [routerLink]="[listPath]" [queryParams]="scope"
+          ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
+        >
+      }
+    </div>
   </div>
-  <div class="heading-actions">
-    @if (editing && isTicket) {
-      <strong class="ticket-code">{{ ticketReference(editing) }}</strong>
-    }
-    @if (!secured) {
-      <span class="badge" data-tone="neutral">{{ 'demo_data' | t }}</span>
-    }
-    @if (mode() !== 'list') {
-      <a class="text-button" [routerLink]="['/', resource()]" [queryParams]="scope"
-        ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
-      >
-    } @else {
-      <button type="button" class="secondary" [disabled]="busy" (click)="load(page)">
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
-      </button>
-    }
-  </div>
-</div>
+}
 @if (isTicket && editing && secured) {
   <section class="panel ticket-actions-bar" [attr.aria-label]="'actions' | t">
     <div class="iam-actions">
-      <span class="badge">{{ status(editing['status'])?.label | t }}</span>
+      <span class="badge">{{ ticketStatus(editing)?.label | t }}</span>
       @if (mode() === 'view' && canEdit(editing)) {
         <a
           class="text-button"
-          [routerLink]="['/tickets', editing.id, 'edit']"
+          [routerLink]="[listPath, editing.id, 'edit']"
           [queryParams]="scope"
           >{{ 'edit_request' | t }}</a
         >
       }
     </div>
-    <app-ticket-actions [ticket]="editing" (changed)="changeTicket($event)" />
+    <app-ticket-actions
+      [ticket]="editing"
+      [requesterOnly]="personal()"
+      (changed)="changeTicket($event)"
+    />
     @if (ownTicket) {
       <p class="muted">
         {{
@@ -74,8 +81,13 @@
     }
   </section>
 }
-@if (isTicket && mode() === 'list') {
-  <app-quick-ticket [names]="accountNames" [scope]="scope" (changed)="changeTicket($event)" />
+@if (isTicket && mode() === 'list' && !personal()) {
+  <app-quick-ticket
+    [names]="accountNames"
+    [scope]="scope"
+    [personal]="personal()"
+    (changed)="changeTicket($event)"
+  />
 }
 @if (notice) {
   <p class="notice success" role="status">
@@ -84,7 +96,7 @@
     @if (noticeTicket) {
       <a
         class="notice-link"
-        [routerLink]="['/tickets', noticeTicket, requesterId ? 'view' : 'edit']"
+        [routerLink]="[listPath, noticeTicket, requesterId ? 'view' : 'edit']"
         [queryParams]="scope"
         >{{ 'view_progress' | t }}</a
       >
@@ -105,7 +117,7 @@
 
 @if (mode() === 'list') {
   <section class="panel">
-    @if (isTicket && (requesterId || assigneeId)) {
+    @if (!personal() && isTicket && (requesterId || assigneeId)) {
       <p class="notice">
         {{
           requesterId
@@ -116,7 +128,19 @@
               : ('assigned_scope'
                 | t: { name: (accountNames.get(+assigneeId) ?? '#' + assigneeId | t) })
         }}
-        <a class="notice-link" routerLink="/tickets">{{ 'see_all_requests' | t }}</a>
+        <a class="notice-link" [routerLink]="listPath">{{ 'see_all_requests' | t }}</a>
+      </p>
+    }
+    @if (
+      !embedded() &&
+      (folderScope['catalogCategoryId'] ||
+        folderScope['createdYear'] ||
+        folderScope['createdMonth'] ||
+        folderScope['unitId'])
+    ) {
+      <p class="notice">
+        {{ 'ticket_folder_scope' | t }}
+        <a class="notice-link" [routerLink]="listPath">{{ 'see_all_requests' | t }}</a>
       </p>
     }
     <div class="table-command-strip">
@@ -157,7 +181,7 @@
               <ul>
                 @for (row of rows.slice(0, 5); track row.id) {
                   <li>
-                    <a [routerLink]="['/tickets', row.id, itemMode(row)]" [queryParams]="scope">
+                    <a [routerLink]="[listPath, row.id, itemMode(row)]" [queryParams]="scope">
                       <span>{{ ticketReference(row) }} · {{ row['title'] }}</span>
                       <small class="muted">{{ categoryName(+(row['categoryId'] ?? 0)) }}</small>
                     </a>
@@ -230,6 +254,16 @@
         </label>
         <div class="toolbar-actions">
           <button
+            type="button"
+            [attr.aria-label]="'refresh_data' | t"
+            [attr.title]="'refresh_data' | t"
+            class="icon-button refresh-icon"
+            [disabled]="busy"
+            (click)="load(page)"
+          >
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+          </button>
+          <button
             class="text-button"
             type="button"
             [disabled]="busy || batchBusy()"
@@ -239,21 +273,23 @@
           </button>
         </div>
       </form>
-      @if (!selection.ids().size) {
+      @if (!selection.ids().size && canCreate) {
         <a
           class="primary"
-          [routerLink]="['/', resource(), 'new']"
+          [routerLink]="[listPath, 'new']"
           [queryParams]="isTicket && requesterId ? { requesterId } : null"
           ><i class="bi bi-plus-lg" aria-hidden="true"></i
           >{{ isTicket ? ('new_request' | t) : ('add_user' | t) }}</a
         >
       }
-      @if (canDelete) {
+      @if (canDelete || canBatchAssign || canMerge) {
         <app-bulk-actions
           [selection]="selection"
           [rows]="rows"
           [scope]="scope"
-          [batchEnabled]="secured"
+          [canAssign]="canBatchAssign"
+          [canMergeTickets]="canMerge"
+          [canArchive]="canDelete"
           (archived)="load(1)"
         />
       }
@@ -293,13 +329,15 @@
           tabindex="0"
         >
           <table
+            appDataTable="ticket-list"
+            [customPreview]="true"
             [class.ticket-table]="isTicket"
             class="admin-data-table"
             animate.enter="page-content-enter"
           >
             <thead>
               <tr>
-                @if (canDelete) {
+                @if (canDelete || canBatchAssign || canMerge) {
                   <th scope="col" class="selection-cell">
                     <input
                       type="checkbox"
@@ -332,8 +370,13 @@
             </thead>
             <tbody>
               @for (row of rows; track row.id) {
-                <tr [class.is-selected]="selection.ids().has(row.id)">
-                  @if (canDelete) {
+                <tr
+                  [class.is-selected]="selection.ids().has(row.id)"
+                  tabindex="0"
+                  (click)="openRowPreview(row.id, $event)"
+                  (keydown.enter)="openRowPreview(row.id, $event)"
+                >
+                  @if (canDelete || canBatchAssign || canMerge) {
                     <td class="selection-cell">
                       <input
                         type="checkbox"
@@ -353,7 +396,11 @@
                     </td>
                   }
                   <td>
-                    @if (isTicket) {
+                    @if (personal()) {
+                      <a class="ticket-code" [routerLink]="[listPath, row.id, 'view']">{{
+                        ticketReference(row)
+                      }}</a>
+                    } @else if (isTicket) {
                       <button
                         class="text-button table-quick-view ticket-code"
                         type="button"
@@ -366,7 +413,9 @@
                     }
                   </td>
                   <td class="title-cell">
-                    @if (isTicket) {
+                    @if (personal()) {
+                      <a [routerLink]="[listPath, row.id, 'view']">{{ row[displayField] }}</a>
+                    } @else if (isTicket) {
                       <button
                         class="text-button table-quick-view"
                         type="button"
@@ -391,11 +440,9 @@
                       >
                     </td>
                     <td>
-                      <span
-                        class="badge badge-dot"
-                        [attr.data-tone]="status(row['status'])?.tone"
-                        >{{ status(row['status'])?.label | t }}</span
-                      >
+                      <span class="badge badge-dot" [attr.data-tone]="ticketStatus(row)?.tone">{{
+                        ticketStatus(row)?.label | t
+                      }}</span>
                     </td>
                     <td>{{ accountNames.get(+(row['assigneeId'] ?? 0)) ?? 'unassigned' | t }}</td>
                     <td class="aux-cell">
@@ -421,7 +468,11 @@
                         isTicket ? (row[displayField]?.toString() ?? '') : (i18n.personKey(row) | t)
                       "
                     >
-                      @if (isTicket) {
+                      @if (personal()) {
+                        <a class="row-menu-item" [routerLink]="[listPath, row.id, 'view']"
+                          ><i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}</a
+                        >
+                      } @else if (isTicket) {
                         <button
                           class="row-menu-item"
                           type="button"
@@ -433,7 +484,7 @@
                       @if (!isTicket || canEdit(row)) {
                         <a
                           class="row-menu-item"
-                          [routerLink]="['/', resource(), row.id, itemMode(row)]"
+                          [routerLink]="[listPath, row.id, itemMode(row)]"
                           [queryParams]="scope"
                         >
                           <i
@@ -538,7 +589,7 @@
   @if (editing?.mergedInto; as target) {
     <p class="notice">
       {{ 'merged_into' | t }}
-      <a class="notice-link" [routerLink]="['/tickets', target.id, 'view']">{{
+      <a class="notice-link" [routerLink]="[listPath, target.id, 'view']">{{
         formatTicketCode(target.code)
       }}</a>
     </p>
@@ -549,9 +600,7 @@
       <ul>
         @for (source of editing?.mergedTickets; track source.id) {
           <li>
-            <a [routerLink]="['/tickets', source.id, 'view']">{{
-              formatTicketCode(source.code)
-            }}</a>
+            <a [routerLink]="[listPath, source.id, 'view']">{{ formatTicketCode(source.code) }}</a>
           </li>
         }
       </ul>
@@ -582,28 +631,13 @@
           }
         </div>
       }
-      @if (editing?.['responseDueAt']; as responseDueAt) {
-        <section class="wide iam-fieldset">
-          <h3>{{ 'sla_ticket' | t }}</h3>
-          <dl class="iam-fields iam-metadata">
-            <div>
-              <dt>{{ 'sla_response_due' | t }}</dt>
-              <dd>{{ $any(responseDueAt) | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
-              <dd class="badge">
-                {{ slaStatus($any(responseDueAt), $any(editing?.['firstResponseAt'])) | t }}
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'sla_resolution_due' | t }}</dt>
-              <dd>{{ $any(editing?.['resolutionDueAt']) | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
-              <dd class="badge">
-                {{
-                  slaStatus($any(editing?.['resolutionDueAt']), $any(editing?.['resolvedAt'])) | t
-                }}
-              </dd>
-            </div>
-          </dl>
-        </section>
+      @if (editing?.sla && editing; as row) {
+        <app-ticket-sla
+          class="wide"
+          [ticket]="row"
+          [personal]="personal()"
+          (changed)="changeTicket($event)"
+        />
       }
       @if (requesterProfile; as requester) {
         <section class="wide iam-fieldset">
@@ -709,14 +743,88 @@
               <span class="muted">{{ 'optional' | t }}</span>
             }
           </h3>
-          @if (!readOnly) {
-            <div
-              class="drop-zone"
-              [class.dragging]="dragging"
-              (dragover)="dragFiles($event)"
-              (dragleave)="dragFiles($event)"
-              (drop)="dragFiles($event)"
-            >
+          <div
+            class="attachment-gallery"
+            [class.dragging]="dragging"
+            (dragover)="!readOnly && dragFiles($event)"
+            (dragleave)="!readOnly && dragFiles($event)"
+            (drop)="!readOnly && dragFiles($event)"
+          >
+            @for (file of attachments; track file.id) {
+              @let url = '/api/v1/tickets/' + editing?.id + '/attachments/' + file.id;
+              <div class="attachment-tile panel">
+                <a class="attachment-media" [href]="url" [title]="file.name" draggable="false">
+                  @if (file.type.startsWith('image/')) {
+                    <img [src]="url" [alt]="file.name" loading="lazy" draggable="false" />
+                  } @else {
+                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                  }
+                </a>
+                <a class="attachment-name" [href]="url" draggable="false">{{ file.name }}</a>
+                @if (!readOnly) {
+                  <button
+                    type="button"
+                    class="icon-button attachment-remove"
+                    [disabled]="saving"
+                    [attr.aria-label]="('remove' | t) + ' ' + file.name"
+                    (click)="removeAttachment(file.id)"
+                  >
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+            }
+            @for (file of files; track file) {
+              <div
+                class="attachment-tile panel"
+                [attr.draggable]="!saving"
+                [class.attachment-moving]="draggedFile === file"
+                (dragstart)="startFileDrag($event, file)"
+                (dragend)="stopFileDrag()"
+                (drop)="dropFileOn($event, $index)"
+              >
+                <div class="attachment-media">
+                  @if (filePreviews.get(file); as src) {
+                    <img [src]="src" [alt]="file.name" draggable="false" />
+                  } @else {
+                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                  }
+                </div>
+                <span class="attachment-name" [title]="file.name">{{ file.name }}</span>
+                @if (files.length > 1) {
+                  <div class="attachment-order">
+                    <button
+                      type="button"
+                      class="text-button"
+                      [disabled]="saving || $first"
+                      [attr.aria-label]="'ticket_attachment_move_earlier' | t: { name: file.name }"
+                      (click)="moveFile($index, $index - 1)"
+                    >
+                      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="text-button"
+                      [disabled]="saving || $last"
+                      [attr.aria-label]="'ticket_attachment_move_later' | t: { name: file.name }"
+                      (click)="moveFile($index, $index + 1)"
+                    >
+                      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                }
+                <button
+                  type="button"
+                  class="icon-button attachment-remove"
+                  [disabled]="saving"
+                  [attr.aria-label]="('remove' | t) + ' ' + file.name"
+                  (click)="removeFile($index)"
+                >
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              </div>
+            }
+            @if (!readOnly && attachments.length + files.length < 5) {
               <input
                 #picker
                 type="file"
@@ -726,82 +834,40 @@
                 (change)="pickFiles(picker)"
               />
               <button
-                class="secondary"
+                class="attachment-add"
                 type="button"
                 [disabled]="saving"
                 (click)="picker.click()"
                 aria-describedby="attachment-help"
               >
-                <i class="bi bi-paperclip" aria-hidden="true"></i> {{ 'choose_files' | t }}
+                <i class="bi bi-plus-circle" aria-hidden="true"></i> {{ 'choose_files' | t }}
               </button>
-              <span id="attachment-help">{{
-                'or_drop_images_pdfs_here_up_to_5_files_50_mb_total' | t
-              }}</span>
-            </div>
+            }
+          </div>
+          @if (!readOnly) {
+            <p class="muted" id="attachment-help">
+              {{ 'or_drop_images_pdfs_here_up_to_5_files_50_mb_total' | t }}
+            </p>
+          } @else if (!attachments.length) {
+            <p class="muted">{{ 'no_attachments' | t }}</p>
           }
           @if (fileError) {
             <p class="field-error attachment-error" role="alert">{{ fileError | t }}</p>
           }
-          @if (attachments.length || files.length) {
-            <ul class="attachment-list">
-              @for (file of attachments; track file.id) {
-                <li>
-                  <i
-                    class="bi"
-                    [class]="file.type === 'application/pdf' ? 'bi-file-earmark-pdf' : 'bi-image'"
-                    aria-hidden="true"
-                  ></i>
-                  <a [href]="'/api/v1/tickets/' + editing?.id + '/attachments/' + file.id">{{
-                    file.name
-                  }}</a>
-                  @if (!readOnly && session.allows('ADMIN')) {
-                    <button
-                      type="button"
-                      class="icon-button"
-                      [disabled]="saving"
-                      [attr.aria-label]="('remove' | t) + file.name"
-                      (click)="removeAttachment(file.id)"
-                    >
-                      <i class="bi bi-x-lg" aria-hidden="true"></i>
-                    </button>
-                  }
-                </li>
-              }
-              @for (file of files; track $index) {
-                <li>
-                  <i
-                    class="bi"
-                    [class]="file.type === 'application/pdf' ? 'bi-file-earmark-pdf' : 'bi-image'"
-                    aria-hidden="true"
-                  ></i>
-                  <span>{{ file.name }}</span>
-                  <button
-                    type="button"
-                    class="icon-button"
-                    [disabled]="saving"
-                    [attr.aria-label]="('remove' | t) + file.name"
-                    (click)="removeFile($index)"
-                  >
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                  </button>
-                </li>
-              }
-            </ul>
-          } @else if (readOnly) {
-            <p class="muted">{{ 'no_attachments' | t }}</p>
-          }
         </section>
       }
       <div class="form-actions">
-        @if (secured && mode() === 'view' && editing && !closed && !editing.mergedInto) {
-          <a
-            class="primary"
-            [routerLink]="['/tickets', editing.id, 'edit']"
-            [queryParams]="scope"
-            >{{ 'edit' | t }}</a
-          >
+        @if (secured && mode() === 'view' && editing && canEdit(editing)) {
+          <a class="primary" [routerLink]="[listPath, editing.id, 'edit']" [queryParams]="scope">{{
+            'edit' | t
+          }}</a>
         }
-        <a class="secondary" [routerLink]="['/', resource()]" [queryParams]="scope">{{
+        @if (mode() === 'view' && editing?.hasLiveTranscript) {
+          <a class="secondary" [routerLink]="[listPath, editing?.id, 'transcript']">{{
+            'live_support_transcript' | t
+          }}</a>
+        }
+        <a class="secondary" [routerLink]="[listPath]" [queryParams]="scope">{{
           readOnly ? ('go_back' | t) : ('cancel' | t)
         }}</a>
         @if (!readOnly) {
@@ -828,40 +894,97 @@
         <h2 id="timeline-title">
           <i class="bi bi-diagram-2" aria-hidden="true"></i> {{ 'request_progress' | t }}
         </h2>
-        @if (history.length) {
-          <ol class="timeline">
-            @for (event of history; track $index) {
-              <li [class.current]="$last" [attr.aria-current]="$last ? 'step' : null">
-                <span class="timeline-dot" aria-hidden="true"
-                  ><i class="bi" [class]="status(event.status)?.icon ?? 'bi-circle'"></i
-                ></span>
-                <div>
-                  <strong>{{ status(event.status)?.label ?? event.status | t }}</strong>
-                  <p>
-                    <time [attr.datetime]="event.at">{{
-                      event.at | date: 'dd/MM/yyyy HH:mm' : '+0700'
-                    }}</time>
-                  </p>
-                  @if (event.note) {
-                    <p>{{ event.note }}</p>
-                  }
-                </div>
-              </li>
-            }
-          </ol>
-        } @else {
-          <p class="muted">{{ 'what_happens_after_you_send_a_request' | t }}</p>
-          <ol class="timeline planned">
-            @for (step of statuses; track step.value) {
-              @if (step.value !== 'PENDING_CUSTOMER') {
-                <li>
+        @if (editing?.['assigneeName']; as name) {
+          <p class="muted">
+            {{ 'assigned_to_2' | t }} · {{ name }} ·
+            {{ editing?.['assigneePosition'] || ('technician_2' | t) }}
+          </p>
+        }
+        @if (progressEvents; as events) {
+          @if (events.length) {
+            <ol class="timeline">
+              @for (event of events; track $index) {
+                <li [class.current]="$last" [attr.aria-current]="$last ? 'step' : null">
                   <span class="timeline-dot" aria-hidden="true"
-                    ><i class="bi" [class]="step.icon"></i></span
-                  ><strong>{{ step.label | t }}</strong>
+                    ><i
+                      class="bi"
+                      [class]="
+                        event.status
+                          ? (status(event.status.status)?.icon ?? 'bi-circle')
+                          : 'bi-person-check'
+                      "
+                    ></i
+                  ></span>
+                  <div>
+                    @if (event.status; as state) {
+                      <strong>{{ status(state.status)?.label ?? state.status | t }}</strong>
+                    } @else if (event.assignment; as assignment) {
+                      @if (assignment.to; as target) {
+                        <strong
+                          >{{
+                            (assignment.from
+                              ? 'ticket_assignment_transfer'
+                              : 'ticket_assignment_start'
+                            )
+                              | t
+                                : {
+                                    from: assignment.from?.name ?? '—',
+                                    to: target.name ?? '#' + target.id,
+                                  }
+                          }}
+                          · {{ target.position || ('technician_2' | t) }}</strong
+                        >
+                        @if (assignment.automatic) {
+                          <p>{{ 'ticket_assignment_automatic' | t }}</p>
+                        }
+                      } @else {
+                        <strong>{{
+                          'ticket_assignment_removed' | t: { name: assignment.from?.name ?? '—' }
+                        }}</strong>
+                      }
+                    }
+                    <p>
+                      <time [attr.datetime]="event.at">{{
+                        event.at | date: 'dd/MM/yyyy HH:mm' : '+0700'
+                      }}</time>
+                    </p>
+                    @if (event.status; as state) {
+                      @if (state.resolutionCode) {
+                        <p>
+                          {{ 'ticket_resolution_action' | t }} ·
+                          {{ 'ticket_resolution_' + state.resolutionCode | t }}
+                        </p>
+                      }
+                      @if (state.causeCode) {
+                        <p>
+                          {{ 'ticket_cause' | t }} · {{ 'ticket_cause_' + state.causeCode | t }}
+                        </p>
+                      }
+                      @if (state.cause) {
+                        <p>{{ state.cause }}</p>
+                      }
+                      @if (state.note) {
+                        <p>{{ state.note }}</p>
+                      }
+                    }
+                  </div>
                 </li>
               }
-            }
-          </ol>
+            </ol>
+          } @else {
+            <p class="muted">{{ 'what_happens_after_you_send_a_request' | t }}</p>
+            <ol class="timeline planned">
+              @for (step of plannedStatuses; track step.value) {
+                @if (step.value !== 'PENDING_CUSTOMER') {
+                  <li>
+                    <span class="timeline-dot" aria-hidden="true"
+                      ><i class="bi" [class]="step.icon"></i></span
+                    ><strong>{{ step.label | t }}</strong>
+                  </li>
+                }
+              }
+            </ol>
+          }
         }
       </section>
     }
@@ -916,6 +1039,9 @@
           <li>
             <div>
               <strong>{{ item.authorName }}</strong>
+              @if (item.system) {
+                <span class="badge">{{ 'notification_info_requested' | t }}</span>
+              }
               @if (item.internal) {
                 <span class="badge" data-tone="warning">{{ 'internal_note' | t }}</span>
               }
@@ -931,13 +1057,25 @@
                   <p>{{ line.text }}</p>
                 }
               }
+              @for (file of item.attachments ?? []; track file.id) {
+                <a [href]="'/api/v1/tickets/' + editing.id + '/attachments/' + file.id">{{
+                  file.name
+                }}</a>
+              }
             </div>
           </li>
         } @empty {
           <li class="muted">{{ 'no_comments' | t }}</li>
         }
       </ul>
-      @if (!chatLocked && canWriteChat) {
+      @if (awaitsSupplement && !chatLocked) {
+        <app-ticket-supplement
+          [id]="editing.id"
+          [version]="+(editing['version'] ?? 0)"
+          [question]="supplementQuestion"
+          (submitted)="refreshAfterSupplement()"
+        />
+      } @else if (!chatLocked && canWriteChat) {
         <form class="field" (ngSubmit)="sendComment()">
           <label for="ticket-comment">{{
             (internalNote ? 'internal_note' : 'public_reply') | t
@@ -991,14 +1129,23 @@
   }
   @if (isTicket && mode() !== 'view') {
     <section class="panel today-tickets" aria-labelledby="today-title">
-      <div class="section-heading">
+      <div class="section-heading today-heading">
         <h2 id="today-title">{{ 'requests_created_today' | t }}</h2>
-        <button type="button" class="secondary" [disabled]="todayBusy" (click)="loadToday(1)">
-          {{ 'refresh_data' | t }}
-        </button>
-        <a class="text-button" routerLink="/tickets" [queryParams]="scope">{{
-          'see_the_list' | t
-        }}</a>
+        <div class="heading-actions">
+          <button
+            type="button"
+            [attr.aria-label]="'refresh_data' | t"
+            [attr.title]="'refresh_data' | t"
+            class="icon-button refresh-icon"
+            [disabled]="todayBusy"
+            (click)="loadToday(todayPage)"
+          >
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+          </button>
+          <a class="text-button" [routerLink]="listPath" [queryParams]="scope">{{
+            'see_the_list' | t
+          }}</a>
+        </div>
       </div>
       @if (todayBusy) {
         <p class="muted" role="status">{{ 'loading_todays_requests' | t }}</p>
@@ -1016,7 +1163,7 @@
           [attr.aria-label]="'requests_created_today' | t"
           tabindex="0"
         >
-          <table class="today-table">
+          <table appDataTable="ticket-today" class="today-table">
             <thead>
               <tr>
                 <th scope="col">{{ 'ticket_number_label' | t }}</th>
@@ -1031,15 +1178,15 @@
                   <td>
                     <a
                       class="badge"
-                      [routerLink]="['/tickets', row.id, requesterId ? 'view' : 'edit']"
+                      [routerLink]="[listPath, row.id, requesterId ? 'view' : 'edit']"
                       [queryParams]="scope"
                       >{{ ticketReference(row) }}</a
                     >
                   </td>
                   <td>{{ row['title'] }}</td>
                   <td>
-                    <span class="badge badge-dot" [attr.data-tone]="status(row['status'])?.tone">{{
-                      status(row['status'])?.label | t
+                    <span class="badge badge-dot" [attr.data-tone]="ticketStatus(row)?.tone">{{
+                      ticketStatus(row)?.label | t
                     }}</span>
                   </td>
                   <td>{{ row['createdAt']?.toString() | date: 'HH:mm' : '+0700' }}</td>

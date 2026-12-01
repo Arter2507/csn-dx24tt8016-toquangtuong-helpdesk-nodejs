@@ -15,14 +15,16 @@ import { tickets } from '../tickets/tickets.js';
 import { legacyTicketCode, restoreDemoNumberRules } from '../tickets/numbering.js';
 import { users } from '../users/users.js';
 import { assertCategoryTree } from '../categories/hierarchy.js';
-import { policySchema } from '../sla/policy.js';
+import { policySchema, slaPlanSchema } from '../sla/policy.js';
 
 const invalid = () => new AppError(422, 'RESTORE_INVALID', 'Bản sao thiếu dữ liệu, hỏng hoặc khác chế độ');
 const tables = ['categories', 'technician_categories', 'tickets', 'ticket_comments', 'ticket_events',
-  'ticket_attachments', 'notifications', 'user_profiles', 'task_items', 'ticket_number_rules', 'sla_settings', 'knowledge_articles'];
-const optional = new Set(['user_profiles', 'task_items', 'ticket_number_rules', 'sla_settings', 'knowledge_articles']);
+  'ticket_attachments', 'notifications', 'user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
+  'live_support_sessions', 'live_support_messages'];
+const optional = new Set(['user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
+  'live_support_sessions', 'live_support_messages']);
 const versionedTables = new Set(['tickets', 'task_items']);
-const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy']);
+const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy', 'images', 'sla_plan']);
 
 function value(column, input) {
   if (jsonColumns.has(column) && input !== null) return JSON.stringify(input);
@@ -51,6 +53,7 @@ async function mysqlRestore(data) {
       isActive: Boolean(row.is_active),
     })));
     if (data.sla_settings?.some(row => !policySchema.safeParse(row.policy).success)) throw invalid();
+    if (data.tickets.some(row => row.sla_plan != null && !slaPlanSchema.safeParse(row.sla_plan).success)) throw invalid();
   } catch {
     throw invalid();
   }

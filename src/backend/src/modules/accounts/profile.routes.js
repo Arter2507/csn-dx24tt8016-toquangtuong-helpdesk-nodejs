@@ -14,9 +14,9 @@ const details = z.object({
   fullName: text(150).min(1),
   username: z.union([z.literal(''), usernameInput]).optional(),
   phone: text(30),
-  department: text(100),
-  jobTitle: text(100),
-  location: text(200),
+  department: text(100).optional(),
+  jobTitle: text(100).optional(),
+  location: text(200).optional(),
   birthDate: z.union([z.literal(''), z.iso.date().refine(date => date <= new Date().toISOString().slice(0, 10))]),
   bio: text(1000),
 }).strict();
@@ -55,7 +55,12 @@ async function find(req) {
     return { account: { ...user, roleCodes: [...new Set(['USER', user.role])] }, profile: demoProfiles.get(id) ?? {} };
   }
   const [rows] = await pool.execute(
-    'SELECT u.phone, p.details, p.avatar_mime AS avatarMime FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ?',
+    `SELECT u.phone, p.details, p.avatar_mime AS avatarMime, unit.name AS department,
+       m.position AS jobTitle, unit.work_location AS location
+     FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+     JOIN organization_members m ON m.user_id = u.id
+     LEFT JOIN organization_units unit ON unit.organization_id = m.organization_id AND unit.id = m.unit_id
+     WHERE u.id = ?`,
     [id],
   );
   if (!rows[0]) throw missing();
@@ -66,6 +71,7 @@ function response({ account, profile }) {
   return {
     ...account, phone: account.phone ?? '',
     details: profile.details ?? {}, avatarMime: profile.avatarMime ?? null,
+    work: { department: profile.department ?? '', jobTitle: profile.jobTitle ?? '', location: profile.location ?? '' },
   };
 }
 
@@ -76,7 +82,8 @@ profileRoutes.get('/', async (req, res) => {
 });
 profileRoutes.patch('/', validate(details, 'body'), async (req, res) => {
   const current = await find(req);
-  const { fullName, phone, username, ...fields } = req.validated.body;
+  const { fullName, phone, username, birthDate, bio } = req.validated.body;
+  const fields = { ...current.profile.details, birthDate, bio };
   const id = current.account.id;
   if (req.account) {
     const connection = await pool.getConnection();

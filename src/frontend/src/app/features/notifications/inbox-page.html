@@ -35,8 +35,14 @@
     <span class="badge">{{ 'unread_count' | t: { count: inbox.unread().length } }}</span>
   </div>
   <div class="portal-choices">
-    <button type="button" class="secondary" (click)="inbox.refresh()">
-      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ 'refresh_data' | t }}
+    <button
+      type="button"
+      [attr.aria-label]="'refresh_data' | t"
+      [attr.title]="'refresh_data' | t"
+      class="icon-button refresh-icon"
+      (click)="inbox.refresh()"
+    >
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
     </button>
     <button
       type="button"
@@ -76,9 +82,16 @@
             @if (item.ticketId) {
               <a
                 class="notification-open"
-                [routerLink]="['/tickets', item.ticketId, item.assigned ? 'edit' : 'view']"
+                [routerLink]="['/tickets', item.ticketId, 'view']"
                 [queryParams]="inbox.ticketQuery(item)"
                 (click)="inbox.markRead([item.id])"
+                >{{ item.title }}</a
+              >
+            } @else if (item.type === 'LIVE_SUPPORT_QUEUED') {
+              <a
+                class="notification-open"
+                routerLink="/admin-management/live-support"
+                (click)="inbox.markRead([item.id.toString()])"
                 >{{ item.title }}</a
               >
             } @else {

@@ -16,6 +16,10 @@ export const priorities = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 export const ticketListFields = {
   priority: z.enum(priorities).optional(),
   categoryId: z.coerce.number().int().positive().optional(),
+  catalogCategoryId: z.coerce.number().int().positive().safe().optional(),
+  createdYear: z.string().regex(/^\d{4}$/).optional(),
+  createdMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+  unitId: z.coerce.number().int().nonnegative().safe().optional(),
   createdOn: z.iso.date().optional(),
   requesterId: z.coerce.number().int().positive().optional(),
   assigneeId: z.coerce.number().int().nonnegative().optional()
@@ -34,9 +38,6 @@ export const ticketUpdate = z.object({
   note: z.string().trim().max(2000).optional(),
   removeAttachments: z.array(z.string().regex(/^[a-f0-9]{32}$/)).max(5).optional()
 }).strict();
-export const ticketEdit = ticketUpdate.pick({
-  title: true, description: true, version: true, removeAttachments: true,
-}).partial().required({ version: true });
 export const tickets = [];
 function checkCategory(id) {
   if (!demoRepository.isActive(id)) throw new AppError(422, 'INVALID_CATEGORY', 'Danh mục không hoạt động');
