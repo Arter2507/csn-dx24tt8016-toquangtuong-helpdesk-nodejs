@@ -9,4 +9,4 @@
 
 ## Tình trạng và công việc tiếp theo
 
-Các sơ đồ và tài liệu API/CSDL là bản thiết kế; chưa xác nhận triển khai hoặc kiểm thử các chức năng helpdesk. Backend hiện chưa có lệnh chạy ứng dụng. Tiếp tục rà soát thiết kế, xây dựng backend và cơ sở dữ liệu, phát triển frontend rồi kiểm thử các luồng nghiệp vụ.
+Các sơ đồ và tài liệu API/CSDL ở mốc này mới mô tả thiết kế. Backend chưa có lệnh chạy ứng dụng. Công việc tiếp theo là rà soát thiết kế, xây dựng backend và cơ sở dữ liệu, phát triển frontend rồi kiểm thử các luồng nghiệp vụ.

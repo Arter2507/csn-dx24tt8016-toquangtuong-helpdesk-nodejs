@@ -1,4 +1,4 @@
-# Trạm Hỗ Trợ v0.3.0
+# Trạm Hỗ Trợ v1.3.0
 
 > Tiếp nhận hỗ trợ yêu cầu kỹ thuật
 
@@ -32,7 +32,9 @@ Website hỗ trợ phân loại yêu cầu hỗ trợ, quản lý mức độ ư
 - Nhận thông báo và cập nhật danh sách phiếu theo thời gian thực. Theo dõi thời hạn hỗ trợ trên bảng điều phối.
 - Tra cứu Kho hướng dẫn, quản lý cơ cấu tổ chức, danh mục, nhiệm vụ nhóm, báo cáo và sao lưu.
 
-Ứng dụng hỗ trợ đăng nhập bằng email hoặc tên đăng nhập và phân quyền theo vai trò. Phạm vi mở rộng theo phòng ban được lưu trong repo cộng tác. [Kế hoạch IAM/RBAC](https://github.com/Arter2507/csn-dx24tt8016-toquangtuong-helpdesk-nodejs-local/blob/local/documents/markdown/ke-hoach-iam-rbac.md)
+Help Center mở tại `/` với kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1.3.0.md) · [Báo cáo ngày 01/12/2026](progress-report/bao-cao-tien-do-2026-12-01.md)
+
+Ứng dụng hỗ trợ đăng nhập bằng email hoặc tên đăng nhập và phân quyền theo vai trò. Phạm vi mở rộng theo phòng ban được lưu tại [Kế hoạch IAM/RBAC](thesis/refs/markdown/ke-hoach-iam-rbac.md).
 
 ## 4. Công nghệ
 
@@ -84,10 +86,13 @@ Mật khẩu mẫu là `password` khi chạy local với dữ liệu mẫu.
 **Theo dõi tiến độ**
 
 - Báo cáo tiến độ hằng tuần được lưu tại thư mục `progress-report/`.
-- [Báo cáo ngày 28/11/2026](progress-report/bao-cao-tien-do-28-11-2026.md)
-- [Báo cáo ngày 23/11/2026](https://github.com/Arter2507/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/blob/master/progress-report/bao-cao-tien-do-23-11-2026.md)
-- [Báo cáo khởi tạo](progress-report/bao-cao-tien-do-11-10-2026.md)
+- [Báo cáo ngày 01/12/2026](progress-report/bao-cao-tien-do-2026-12-01.md)
+- [Báo cáo ngày 30/11/2026](progress-report/bao-cao-tien-do-2026-11-30.md)
+- [Báo cáo ngày 29/11/2026](progress-report/bao-cao-tien-do-2026-11-29.md)
+- [Báo cáo ngày 28/11/2026](progress-report/bao-cao-tien-do-2026-11-28.md)
+- [Báo cáo ngày 23/11/2026](progress-report/bao-cao-tien-do-2026-11-23.md)
+- [Báo cáo khởi tạo](progress-report/bao-cao-tien-do-2026-11-10.md)
 
 ## 8. Tài liệu tham khảo
 
-Tài liệu tham khảo được cập nhật cùng đồ án. Các tệp tham khảo lưu tại `thesis/refs/` khi có.
+Tài liệu đồ án và tài liệu tham khảo được sắp xếp trong `thesis/` (`doc/`, `pdf/`, `html/`, `abs/`, `refs/`). Các tệp tham khảo, đặc tả và sơ đồ lưu tại `thesis/refs/`.
