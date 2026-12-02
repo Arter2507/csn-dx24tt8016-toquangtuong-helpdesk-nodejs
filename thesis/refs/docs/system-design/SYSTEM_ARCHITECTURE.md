@@ -1,6 +1,6 @@
 # Kiến trúc Hệ thống (System Architecture) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `local/src/backend/src/app.js`, `local/src/backend/src/server.js`, `local/src/frontend/src/app/app.config.ts`, `local/docker/compose.prod.yaml`, `local/docker/Caddyfile`.
+> **Nguồn đối chiếu:** `src/backend/src/app.js`, `src/backend/src/server.js`, `src/frontend/src/app/app.config.ts`, `docker/compose.prod.yaml`, `docker/Caddyfile`.
 
 ---
 

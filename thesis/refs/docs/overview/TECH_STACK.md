@@ -1,12 +1,12 @@
 # Công nghệ & Hướng dẫn Cài đặt — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `local/package.json`, `local/src/backend/package.json`, `local/src/frontend/package.json`, `local/docker/compose.yaml`, `local/docker/compose.prod.yaml`.
+> **Nguồn đối chiếu:** `package.json`, `src/backend/package.json`, `src/frontend/package.json`, `docker/compose.yaml`, `docker/compose.prod.yaml`.
 
 ---
 
 ## 1. Ngăn xếp Công nghệ (Tech Stack)
 
-### 1.1. Frontend (`local/src/frontend`)
+### 1.1. Frontend (`src/frontend`)
 | Thành phần | Công nghệ / Thư viện | Phiên bản (`package.json`) | Vai trò |
 | :--- | :--- | :--- | :--- |
 | Framework | **Angular** (`@angular/core`, `router`, `forms`, `common`) | `^22.2.0` | SPA Standalone Components, Signals, `httpResource` |
@@ -17,7 +17,7 @@
 | Kiểm thử | **Vitest**, **jsdom** | `^5.0.0` / `^30.0.0` | Unit/component test |
 | Định dạng | **Prettier** | `^3.8.1` | Format `.ts`, `.html`, `.css`, `.json` |
 
-### 1.2. Backend (`local/src/backend`)
+### 1.2. Backend (`src/backend`)
 | Thành phần | Công nghệ / Thư viện | Phiên bản (`package.json`) | Vai trò |
 | :--- | :--- | :--- | :--- |
 | Runtime | **Node.js** (ES Modules `"type": "module"`) | Node 22+ (trong Docker) | Môi trường thực thi JavaScript phía máy chủ |
@@ -37,7 +37,7 @@
 | :--- | :--- | :--- |
 | Hệ quản trị CSDL | **MySQL** | `8.4` (`mysql:8.4` trong Docker Compose), bảng mã `utf8mb4` |
 | Reverse Proxy (Prod) | **Caddy** | Phục vụ file tĩnh Angular, tự động HTTPS, reverse proxy `/api/*` |
-| Containerization | **Docker** & **Docker Compose** | Điều phối qua `local/setup/docker.mjs` |
+| Containerization | **Docker** & **Docker Compose** | Điều phối qua `setup/docker.mjs` |
 | Package Manager | **pnpm** | `12.16.1` (workspace gốc & backend), `12.8.1` (frontend) |
 
 ---
@@ -46,7 +46,7 @@
 
 | Tiêu chí | Môi trường Development (`compose.yaml`) | Môi trường Production (`compose.prod.yaml`) |
 | :--- | :--- | :--- |
-| **Khởi chạy** | `pnpm dev` (tại `local/`) | `docker compose -f docker/compose.prod.yaml up -d --build` |
+| **Khởi chạy** | `pnpm dev` tại thư mục gốc | `docker compose -f docker/compose.prod.yaml up -d --build` |
 | **Frontend** | `ng serve` trên cổng `4200` (qua `proxy.docker.conf.json`) | Build tĩnh phục vụ bởi **Caddy** (`80`/`443` HTTPS) |
 | **Backend** | `node --watch src/server.js` trên cổng `3000` | `node src/server.js` (cổng nội bộ `3000`, proxy qua Caddy) |
 | **Live Reload** | Docker Compose `watch` đồng bộ `src/` và tự rebuild khi đổi `package.json` | Không bật watch; `restart: unless-stopped` |
@@ -61,8 +61,8 @@
 **Yêu cầu:** Đã cài Docker Desktop (hoặc Docker Engine + Compose), Node.js và `pnpm`.
 
 ```powershell
-# Di chuyển vào thư mục local/
-Set-Location .\local
+# Cài đặt dependency tại thư mục gốc
+pnpm install
 
 # Khởi động toàn bộ stack (MySQL 8.4 + Backend + Frontend)
 # Lệnh tự tạo docker/.env ở lần chạy đầu, chạy Prisma migration và seed dữ liệu mẫu
@@ -72,7 +72,7 @@ pnpm dev
 * Truy cập giao diện web: `http://127.0.0.1:4200/`
 * Kiểm tra API mode: `http://127.0.0.1:3000/api/v1/auth/mode`
 
-**Các lệnh quản lý khác ở `local/`:**
+**Các lệnh quản lý khác tại thư mục gốc:**
 | Lệnh | Tác dụng |
 | :--- | :--- |
 | `pnpm dev` | Khởi động môi trường phát triển Docker Compose (tên tương thích: `pnpm dev:mysql`) |
@@ -87,7 +87,7 @@ Khi khởi tạo MySQL trống với `MYSQL_SEED_SAMPLE=true`, mật khẩu mặ
 * `user@example.test` — Vai trò `USER` (Người gửi yêu cầu)
 
 ### 3.3. Chạy Thủ công (Không dùng Docker)
-1. **Backend (`local/src/backend`):**
+1. **Backend (`src/backend`):**
    * Sao chép `.env.example` thành `.env`, cấu hình `DATA_SOURCE=mysql` (hoặc `demo`), `DB_*`, `JWT_SECRET` (tối thiểu 32 byte cho MySQL).
    * Cài đặt & khởi tạo CSDL:
      ```powershell
@@ -97,7 +97,7 @@ Khi khởi tạo MySQL trống với `MYSQL_SEED_SAMPLE=true`, mật khẩu mặ
      pnpm prisma:seed
      pnpm dev
      ```
-2. **Frontend (`local/src/frontend`):**
+2. **Frontend (`src/frontend`):**
    ```powershell
    pnpm install
    pnpm dev
@@ -107,4 +107,4 @@ Khi khởi tạo MySQL trống với `MYSQL_SEED_SAMPLE=true`, mật khẩu mặ
 ### 3.4. Lệnh Kiểm thử & Kiểm tra Chất lượng
 * **Backend:** `pnpm --dir src/backend run typecheck:lint`, `pnpm --dir src/backend run build`, `pnpm --dir src/backend run test` (thêm `HELPDESK_TEST_MYSQL=1` nếu chạy test tích hợp MySQL).
 * **Frontend:** `pnpm --dir src/frontend run typecheck:lint`, `pnpm --dir src/frontend run build`, `pnpm --dir src/frontend run test`.
-* **E2E Playwright (`local/output/playwright`):** Có bộ kiểm thử Playwright kiểm tra các luồng giao diện chính.
+* **E2E Playwright:** Bộ kiểm thử Playwright nằm trong cấu trúc kiểm thử của repository.

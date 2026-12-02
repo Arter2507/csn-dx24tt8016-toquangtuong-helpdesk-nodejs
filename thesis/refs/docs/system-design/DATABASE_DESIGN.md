@@ -1,7 +1,7 @@
 # Thiết kế Cơ sở Dữ liệu (Database Design) — Trạm Hỗ Trợ
 
-> **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `local/src/backend/prisma/schema.prisma` và các bản migration trong `local/src/backend/prisma/migrations/`.
-> Tổng số bảng hiện có: **21 bảng**.
+> **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `src/backend/prisma/schema.prisma` và các bản migration trong `src/backend/prisma/migrations/`.
+> Schema Prisma hiện khai báo 26 model; số lượng bảng triển khai được xác định bởi model và migration áp dụng.
 
 ---
 

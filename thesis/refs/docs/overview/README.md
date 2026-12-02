@@ -18,14 +18,10 @@
 
 ---
 
-## 2. Sơ đồ Cây Thư mục Dự án (`local/`)
+## 2. Sơ đồ Cây Thư mục Repository
 
 ```text
-local/
-├── .ai/                              # Quy tắc làm việc & chuẩn mã nguồn cho AI Agent
-│   └── rules/
-│       ├── working-rules.md          # Quy tắc phạm vi local/, nhánh Git, đồng bộ repo
-│       └── source-code.md            # Quy ước kiến trúc Backend/Frontend & bảo mật
+repository/
 ├── docker/                           # Cấu hình Docker Compose cho Dev & Production
 │   ├── compose.yaml                  # Stack Dev (MySQL 8.4 + Express watch + Angular dev + watch)
 │   ├── compose.prod.yaml             # Stack Prod (MySQL 8.4 + Express + Caddy HTTPS reverse proxy)
@@ -40,12 +36,11 @@ local/
 │   ├── specs/                        # Đặc tả chức năng (SRS) & luồng người dùng (User Flows)
 │   ├── system-design/                # Kiến trúc hệ thống, thiết kế CSDL & đặc tả API
 │   └── guidelines/                   # Quy chuẩn mã nguồn & ma trận phân quyền RBAC
-├── documents/                        # Tài liệu đồ án, bản thảo kế hoạch & thiết kế UI gốc
+├── thesis/                           # Hồ sơ đồ án, đặc tả, thiết kế và báo cáo
 │   ├── diagrams/                     # Sơ đồ Use-case, Activity (.drawio, .png)
 │   ├── markdown/                     # Các bản kế hoạch kỹ thuật (IAM/RBAC, SLA, Đa kênh, API/DB demo)
 │   ├── Phase-1-Design-UI/            # Design System, UX/UI Kit & quy định linh vật Mèo
 │   ├── docx/, pdf/, xlsx/            # Biểu mẫu báo cáo, rubric, kế hoạch đề tài
-├── output/playwright/                # Bộ kiểm thử E2E Playwright & log chạy thử
 ├── progress-report/                  # Báo cáo tiến độ theo mốc ngày
 ├── setup/
 │   └── docker.mjs                    # Script điều phối `pnpm dev`, `build`, `check`, `stop`

@@ -27,7 +27,7 @@ Hệ thống vận hành theo mô hình **một tổ chức (`organizations`) tr
   * Chống gán `parentId` trỏ tới đơn vị đã xóa hoặc không hoạt động (`UNIT_UNAVAILABLE` - 422).
   * Chống tạo chu trình cây cha–con (`UNIT_CYCLE` - 422).
 * **Xóa mềm:** Chỉ `OWNER` được xóa mềm (`deleted_at = UTC_TIMESTAMP(3), is_active = 0`) khi đơn vị không còn nhân sự (`organization_members.unit_id`) và không còn đơn vị con đang hoạt động (`UNIT_IN_USE` - 409).
-* **`[Draft / Planned]` Phân quyền & hàng đợi theo phòng ban:** Hiện `unit_id` đã lưu và hiển thị trên hồ sơ nhân sự; việc định tuyến ticket và giới hạn quyền xem ticket theo đơn vị/phòng ban thuộc giai đoạn tiếp theo (theo [README đồ án](../../../../README.md) và [kế hoạch IAM/RBAC](../../markdown/ke-hoach-iam-rbac.md)).
+* **Phạm vi xử lý theo đơn vị:** Đơn vị có thể cấu hình khả năng xử lý phiếu và danh mục chuyên môn. Backend áp dụng phạm vi đơn vị kết hợp chuyên môn cá nhân khi truy vấn phiếu, phân công, cập nhật và xử lý phiếu. Xem `src/backend/src/modules/tickets/unit-scope.js`.
 
 ---
 
@@ -71,7 +71,7 @@ Hệ thống hỗ trợ 2 con đường đưa người dùng vào tổ chức:
 * **Tính hạn SLA (`sla/policy.js`):** Nếu tổ chức bật SLA (`policy.enabled = true`), hệ thống lấy cặp `(customerTier, priority)` và tính `response_due_at`, `resolution_due_at` theo lịch làm việc từng ngày trong tuần + danh sách ngày lễ (`holidays`) ở múi giờ Việt Nam (`UTC+7`), lưu bằng `UTC`.
 
 ### 3.2. Máy Trạng thái Ticket (State Machine)
-Định nghĩa trong `local/src/backend/src/modules/tickets/ticket-status.js`:
+Định nghĩa trong `src/backend/src/modules/tickets/ticket-status.js`:
 
 Giao diện hiện **Chờ phân công** với phiếu mới chưa có người xử lý và **Đã phân công** sau khi có chuyên viên. Cả hai bước dùng trạng thái lưu trữ `NEW`, phân biệt bằng `assignee_id`. Sau khi chuyên viên tiếp nhận, phiếu chuyển sang `IN_PROGRESS`.
 
@@ -140,7 +140,7 @@ stateDiagram-v2
 ## 6. Các Phân hệ Hỗ trợ Khác Đã Triển khai
 
 * **Quản lý Danh mục Dịch vụ (`categories`):** Cây danh mục cha–con (`parent_id`), bật/tắt hàng loạt (`PATCH /api/v1/categories/batch-state`), giữ toàn vẹn liên kết với các phiếu cũ khi ngưng sử dụng.
-* **Nhiệm vụ Nhóm (`tasks`):** Quản lý công việc nội bộ (`TODO`, `DOING`, `DONE`) dành cho `ADMIN`/`OWNER`/`TECHNICIAN` với bốn góc nhìn theo thứ tự Điều phối phiếu, Kanban kéo thả, Lịch và Danh sách. Mỗi nhiệm vụ có tối đa 20 phiếu đã tồn tại. Liên kết chỉ hiện khi người xem có quyền đọc phiếu và hiển thị trạng thái hiện tại của phiếu. Trạng thái nhiệm vụ cập nhật riêng bằng khóa lạc quan `version`.
+* **Nhiệm vụ Nhóm (`tasks`):** Quản lý công việc nội bộ với góc nhìn điều phối, Kanban, lịch và danh sách; hỗ trợ phân trang, checklist, hạn xử lý, nhắc hạn cá nhân và liên kết phiếu. Quyền tạo, sửa và phạm vi hiển thị được kiểm tra tại API.
 * **Thông báo Thời gian thực & Đa kênh (`notifications`):**
   * SSE (`GET /api/v1/notifications/stream`, tối đa 8 kết nối/tài khoản, heartbeat 25s) kích hoạt làm mới chuông thông báo và toast trên giao diện.
   * Tác vụ nền `warnUpcomingSla` (chạy mỗi 15s) cảnh báo trước 30 phút khi sắp quá hạn phản hồi hoặc xử lý.

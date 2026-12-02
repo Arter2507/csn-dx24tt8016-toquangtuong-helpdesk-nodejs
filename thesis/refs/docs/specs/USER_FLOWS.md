@@ -1,6 +1,6 @@
 # Luồng Thao tác Người dùng (User Flows) — Trạm Hỗ Trợ
 
-> Tài liệu mô tả các luồng tương tác đầu–cuối (End-to-End) theo từng vai trò dựa trên mã nguồn `local/src/frontend` và `local/src/backend`.
+> Tài liệu mô tả các luồng tương tác đầu–cuối (End-to-End) theo từng vai trò dựa trên mã nguồn `src/frontend` và `src/backend`.
 
 ---
 
