@@ -34,6 +34,8 @@ model User {
   attachmentsUploaded   TicketAttachment[]
   eventsActed           TicketEvent[]
   notifications         Notification[]
+  knowledgeArticles     KnowledgeArticle[]
+  knowledgeActivity     KnowledgeArticleActivity[]
 
   profile UserProfile?
   organizationMembership OrganizationMember?
@@ -68,6 +70,7 @@ model Organization {
   accessRoles AccessRole[]
   slaSettings SlaSettings?
   liveSupport LiveSupportSession[]
+  knowledgeArticles KnowledgeArticle[]
 
   @@map("organizations")
   employeeNumberRule Json? @map("employee_number_rule")
@@ -209,6 +212,14 @@ model Category {
 }
 
 model KnowledgeArticle {
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  authorId BigInt? @map("author_id") @db.UnsignedBigInt
+  status KnowledgeStatus @default(PUBLISHED)
+  sourceArticleId BigInt? @map("source_article_id") @db.UnsignedBigInt
+  sourceUpdatedAt DateTime? @map("source_updated_at") @db.DateTime(3)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_kb_org")
+  author User? @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_kb_author")
+  activity KnowledgeArticleActivity[]
   id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   categoryId BigInt? @map("category_id") @db.UnsignedBigInt
   title String @db.VarChar(200)
@@ -220,8 +231,27 @@ model KnowledgeArticle {
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_kb_category")
 
   @@index([categoryId], map: "idx_kb_category")
+  @@index([organizationId, status, authorId], map: "idx_kb_org_workflow")
   @@fulltext([title, body], map: "ft_kb_content")
   @@map("knowledge_articles")
+}
+
+model KnowledgeArticleActivity {
+  articleId BigInt @map("article_id") @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  viewed Boolean @default(false)
+  helpful Boolean?
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_kb_activity_article")
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_kb_activity_user")
+
+  @@id([articleId, userId])
+  @@map("knowledge_article_activity")
+}
+
+enum KnowledgeStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
 }
 
 enum KnowledgeVisibility {
@@ -470,7 +500,18 @@ model UserProfile {
   @@map("user_profiles")
 }
 
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 model TaskItem {
+  priority TaskPriority @default(MEDIUM)
+  personal Boolean @default(false) @map("is_personal")
+  checklist Json?
+  archivedAt DateTime? @map("archived_at") @db.DateTime(3)
   ticketLinks TaskTicketLink[]
   id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   title String @db.VarChar(160)

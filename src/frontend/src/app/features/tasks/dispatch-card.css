@@ -1,0 +1,158 @@
+.desk-ticket {
+  --desk-ticket-priority: #94a3b8;
+  position: relative;
+  min-width: 0;
+  padding: 0.66rem 0.7rem;
+  margin-bottom: 0.48rem;
+  border: 1px solid var(--desk-border);
+  border-inline-start: 3px solid var(--desk-ticket-priority);
+  border-radius: 10px;
+  background: var(--desk-card);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.05);
+}
+.desk-ticket[data-priority='URGENT'] {
+  --desk-ticket-priority: #dc2626;
+}
+.desk-ticket[data-priority='HIGH'] {
+  --desk-ticket-priority: #ea580c;
+}
+.desk-ticket[data-priority='MEDIUM'] {
+  --desk-ticket-priority: #d97706;
+}
+.desk-ticket:hover,
+.desk-ticket:focus-within {
+  box-shadow: 0 4px 10px rgb(15 23 42 / 0.1);
+}
+.desk-ticket.is-dragging {
+  opacity: 0.55;
+}
+.desk-ticket-top,
+.desk-ticket footer,
+.desk-assignee,
+.desk-linked-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.desk-ticket-top {
+  flex-wrap: wrap;
+}
+.desk-ticket-top .ticket-code {
+  color: var(--desk-muted);
+  font-size: 0.74rem;
+}
+.desk-ticket-top .desk-priority {
+  color: var(--ds-text);
+  background: color-mix(in srgb, var(--desk-ticket-priority) 13%, var(--desk-card));
+  font-size: 0.65rem;
+  padding: 0.15rem 0.33rem;
+}
+.desk-ticket-time {
+  margin-inline-start: auto;
+  color: var(--desk-muted);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+.desk-ticket-time[data-tone='warning'] {
+  color: #a4520a;
+}
+.desk-ticket-time[data-tone='danger'] {
+  color: #b91c1c;
+}
+:root[data-theme='dark'] .desk-ticket-time[data-tone='warning'] {
+  color: #fdba74;
+}
+:root[data-theme='dark'] .desk-ticket-time[data-tone='danger'] {
+  color: #fca5a5;
+}
+.desk-ticket .desk-ticket-title {
+  display: block;
+  width: 100%;
+  text-align: start;
+  min-height: 0;
+  margin-block: 0.5rem 0.33rem;
+  padding: 0;
+  font-size: 0.88rem;
+  color: var(--ds-text);
+  line-height: 1.45;
+  font-weight: 650;
+}
+.desk-title-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding-inline: 2px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.desk-ticket-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.desk-ticket[draggable='true'] .desk-ticket-title::after {
+  cursor: grab;
+}
+.desk-ticket-meta {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--desk-muted);
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+.desk-ticket footer {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--desk-border);
+  justify-content: space-between;
+}
+.desk-ticket footer :is(app-ticket-quick-actions, .desk-task-add, .desk-quick-move) {
+  position: relative;
+  z-index: 1;
+}
+.desk-ticket footer .text-button {
+  color: var(--desk-accent);
+  min-height: 1.5rem;
+  padding: 0.15rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.desk-assignee {
+  color: var(--desk-muted);
+  font-size: 0.72rem;
+}
+.desk-assignee .entity-mark {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  font-size: 0.6rem;
+}
+.desk-assignee > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-linked-actions {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+.desk-linked-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--desk-muted);
+  font-size: 0.72rem;
+}
+@media (hover: hover) {
+  .desk-linked-actions.has-linked .desk-task-add {
+    opacity: 0;
+  }
+  .desk-ticket:is(:hover, :focus-within) .desk-task-add {
+    opacity: 1;
+  }
+}

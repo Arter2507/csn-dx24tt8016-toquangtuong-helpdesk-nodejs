@@ -1,50 +1,57 @@
-<header class="page-heading">
+<header class="page-heading summary-card agent-desk-heading">
   <div>
-    <h1>{{ (dispatcher ? 'tasks_dispatch' : 'team_tasks') | t }}</h1>
-    @if (!dispatcher) {
-      <p>{{ 'tasks_intro' | t }}</p>
-    }
+    <h1>{{ 'agent_desk' | t }}</h1>
+    <p>{{ 'agent_desk_intro' | t }}</p>
   </div>
-  @if (!dispatcher) {
-    <div class="heading-actions">
-      <button
-        class="icon-button refresh-icon"
-        type="button"
-        [attr.aria-label]="'refresh_data' | t"
-        [attr.title]="'refresh_data' | t"
-        (click)="load()"
-        [disabled]="loading()"
-      >
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-      </button>
-      <button class="primary" type="button" (click)="open()" [disabled]="loading()">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
-      </button>
-    </div>
-  }
+  <div class="heading-actions">
+    <button
+      class="icon-button refresh-icon"
+      type="button"
+      [attr.aria-label]="'refresh_data' | t"
+      [title]="'refresh_data' | t"
+      (click)="refresh()"
+      [disabled]="loading() || dispatch()?.busy()"
+    >
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+    </button>
+    <button class="primary" type="button" (click)="open()" [disabled]="loading()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
+    </button>
+  </div>
 </header>
 @if (error()) {
   <p class="notice error" role="alert">
-    {{ error() | t }} <button class="text-button" (click)="load()">{{ 'try_again' | t }}</button>
+    {{ error() | t }}
+    <button class="text-button" type="button" (click)="load()">{{ 'try_again' | t }}</button>
   </p>
 }
-@if (!dispatcher) {
-  <div class="bookmark-tabs" role="group" [attr.aria-label]="'tasks_views' | t">
+<ng-template #viewsBar>
+  <div class="summary-tabs" role="group" [attr.aria-label]="'tasks_views' | t">
     @for (mode of views; track mode) {
       <button type="button" [attr.aria-pressed]="view() === mode" (click)="view.set(mode)">
         {{ 'tasks_' + mode | t }}
       </button>
     }
   </div>
+</ng-template>
+@if (view() !== 'dispatch') {
+  <div class="agent-desk-toolbar"><ng-container [ngTemplateOutlet]="viewsBar" /></div>
 }
 @if (view() === 'dispatch') {
-  <app-dispatch-board [allowTaskCreation]="!dispatcher" (createTask)="openForTicket($event)" />
-} @else if (loading()) {
+  <app-dispatch-board
+    [tasks]="tasks()"
+    [members]="members()"
+    [tasksLoading]="loading() && tasks().length === 0"
+    (createTask)="openForTicket($event)"
+  >
+    <ng-container [ngTemplateOutlet]="viewsBar" />
+  </app-dispatch-board>
+} @else if (loading() && !tasks().length) {
   <p role="status">{{ 'loading' | t }}</p>
 } @else {
   @switch (view()) {
     @case ('board') {
-      <div class="task-board">
+      <div class="task-board agent-desk-work-board">
         @for (column of columns(); track column.status) {
           <section
             class="panel task-column"
@@ -55,9 +62,9 @@
           >
             <header>
               <h2>{{ 'tasks_status_' + column.status | t }}</h2>
-              <span class="badge">{{ column.tasks.length }}</span>
+              <span class="badge">{{ column.total }}</span>
             </header>
-            @for (task of column.tasks; track task.id) {
+            @for (task of column.rows; track task.id) {
               <article
                 class="task-card"
                 [attr.draggable]="task.canEdit"
@@ -105,6 +112,11 @@
             } @empty {
               <p class="task-empty">{{ 'tasks_empty_column' | t }}</p>
             }
+            <app-page-stepper
+              [page]="column.page"
+              [pages]="column.pages"
+              (moved)="moveColumn(column.status, $event)"
+            />
           </section>
         }
       </div>
@@ -160,7 +172,7 @@
                     <small>{{ 'today' | t }}</small>
                   }
                 </button>
-                @for (task of cell.tasks; track task.id) {
+                @for (task of cell.tasks.slice(0, 2); track task.id) {
                   <button
                     type="button"
                     class="task-calendar-event"
@@ -178,6 +190,26 @@
                       </small>
                     }
                   </button>
+                }
+                @if (cell.tasks.length > 2) {
+                  <details class="task-day-overflow">
+                    <summary>
+                      {{ 'tasks_more_on_day' | t: { count: cell.tasks.length - 2 } }}
+                    </summary>
+                    <div>
+                      @for (task of cell.tasks.slice(2); track task.id) {
+                        <button
+                          type="button"
+                          class="task-calendar-event"
+                          [attr.data-task-state]="task.status"
+                          (click)="open(task)"
+                        >
+                          <strong>{{ task.title }}</strong
+                          ><small>{{ 'tasks_status_' + task.status | t }}</small>
+                        </button>
+                      }
+                    </div>
+                  </details>
                 }
               </div>
             }
@@ -205,7 +237,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (task of tasks(); track task.id) {
+            @for (task of table().rows; track task.id) {
               <tr [attr.data-row-id]="task.id">
                 <td>
                   <input
@@ -265,12 +297,29 @@
           </tbody>
         </table>
       </div>
+      <div class="task-table-pagination">
+        <label class="field">
+          {{ 'rows_per_page' | t }}
+          <select [ngModel]="pageSize()" (ngModelChange)="pageSize.set($event); page.set(1)">
+            @for (size of sizes; track size) {
+              <option [ngValue]="size">{{ size }}</option>
+            }
+          </select>
+        </label>
+        <span class="muted">{{ 'tasks_total' | t: { count: table().total } }}</span>
+        <app-page-stepper
+          [page]="table().page"
+          [pages]="table().pages"
+          (moved)="page.set($event)"
+        />
+      </div>
     }
   }
 }
 <dialog
   #editor
   appRightDrawer
+  class="task-drawer"
   #drawer="rightDrawer"
   [dirty]="dirty"
   aria-labelledby="task-editor-title"
@@ -282,36 +331,60 @@
       <div>
         @if (editing(); as task) {
           <div class="drawer-identity">
-            <span class="badge">#{{ task.id }}</span>
-            <span class="badge">{{ 'tasks_status_' + task.status | t }}</span>
+            <code>#{{ task.id }}</code>
+            <span class="badge" data-tone="info">{{ 'tasks_status_' + task.status | t }}</span>
           </div>
         }
-        <h2 id="task-editor-title">{{ editing()?.title || ('tasks_new' | t) }}</h2>
+        <h2 id="task-editor-title">
+          {{ editing()?.title || ((draft.personal ? 'tech_reminder' : 'tasks_new') | t) }}
+        </h2>
       </div>
-      <button
-        type="button"
-        class="icon-button"
-        [disabled]="pending()"
-        (click)="drawer.close()"
-        [attr.aria-label]="'close' | t"
-      >
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-      </button>
+      <div class="task-header-actions">
+        @if (editing(); as task) {
+          @if (task.canEdit) {
+            <app-row-menu menuId="task-drawer-actions" [rowName]="task.title" [compact]="true">
+              <button
+                type="button"
+                class="row-menu-item"
+                [disabled]="pending()"
+                (click)="duplicate(task)"
+              >
+                <i class="bi bi-copy" aria-hidden="true"></i>{{ 'task_duplicate' | t }}
+              </button>
+              <button
+                type="button"
+                class="row-menu-item is-danger"
+                [disabled]="pending()"
+                (click)="archive(task)"
+              >
+                <i class="bi bi-trash" aria-hidden="true"></i>{{ 'task_delete' | t }}
+              </button>
+            </app-row-menu>
+          }
+        }
+        <button
+          type="button"
+          class="icon-button"
+          [disabled]="pending()"
+          (click)="drawer.close()"
+          [attr.aria-label]="'close' | t"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
     </header>
-    <div class="drawer-body profile-fields">
+    <div class="drawer-body">
       @if (editError()) {
-        <p class="notice error wide" role="alert">{{ editError() | t }}</p>
+        <p class="notice error" role="alert">{{ editError() | t }}</p>
       }
-      <fieldset
-        class="task-editor-fields wide"
-        [disabled]="pending() || editing()?.canEdit === false"
-      >
+      <fieldset class="task-editor-fields" [disabled]="pending() || editing()?.canEdit === false">
         <label class="field wide"
           >{{ 'title' | t }}<input name="title" [(ngModel)]="draft.title" required maxlength="160"
         /></label>
         <label class="field wide"
           >{{ 'tasks_description' | t
           }}<textarea
+            rows="3"
             name="description"
             [(ngModel)]="draft.description"
             maxlength="3000"
@@ -319,19 +392,56 @@
         </label>
         <label class="field"
           >{{ 'tasks_assignee' | t }}
-          <select name="assignee" [(ngModel)]="draft.assigneeId">
-            <option [ngValue]="null">{{ 'unassigned' | t }}</option>
-            @if (draft.assigneeId && memberName(draft.assigneeId).startsWith('#')) {
-              <option [ngValue]="draft.assigneeId">{{ memberName(draft.assigneeId) }}</option>
+          <span class="task-input-pair">
+            @if (draft.assigneeId) {
+              <app-entity-mark
+                [name]="memberName(draft.assigneeId)"
+                [src]="avatarFor(draft.assigneeId)"
+              />
             }
-            @for (member of members(); track member.id) {
-              <option [ngValue]="member.id">{{ member.fullName }}</option>
-            }
-          </select>
+            <select name="assignee" [(ngModel)]="draft.assigneeId" [disabled]="draft.personal">
+              <option [ngValue]="null">{{ 'unassigned' | t }}</option>
+              @if (draft.assigneeId && memberName(draft.assigneeId).startsWith('#')) {
+                <option [ngValue]="draft.assigneeId">{{ memberName(draft.assigneeId) }}</option>
+              }
+              @for (member of members(); track member.id) {
+                <option [ngValue]="member.id">{{ member.fullName }}</option>
+              }
+            </select>
+          </span>
         </label>
-        <label class="field"
-          >{{ 'tasks_due' | t }}<input type="date" name="due" [(ngModel)]="draft.dueDate"
-        /></label>
+        <div class="field">
+          <label for="task-due-date">{{ 'tasks_due' | t }}</label>
+          <div class="task-input-pair">
+            <input
+              id="task-due-date"
+              name="due"
+              type="text"
+              inputmode="numeric"
+              placeholder="DD/MM/YYYY"
+              maxlength="10"
+              [(ngModel)]="dateText"
+            />
+            <span class="task-calendar-trigger">
+              <input
+                #taskDatePicker
+                tabindex="-1"
+                aria-hidden="true"
+                type="date"
+                [value]="parseDate(dateText) ?? ''"
+                (change)="pickDate(taskDatePicker.value)"
+              />
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'task_open_calendar' | t"
+                (click)="taskDatePicker.showPicker?.()"
+              >
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+              </button>
+            </span>
+          </div>
+        </div>
         <label class="field"
           >{{ 'status' | t }}
           <select name="status" [(ngModel)]="draft.status">
@@ -340,71 +450,161 @@
             }
           </select>
         </label>
-        @if (pickerOpen()) {
-          <label class="field wide">
-            {{ 'linked_tickets' | t }}
-            <input
-              type="search"
-              maxlength="100"
-              [value]="ticketSearch()"
-              (input)="ticketSearch.set($any($event.target).value)"
-              [placeholder]="'find_a_request' | t"
-            />
-          </label>
-          @if (ticketSuggestions.hasValue()) {
-            <div class="task-ticket-picker wide" [attr.aria-label]="'ticket_suggestions' | t">
-              @for (ticket of ticketSuggestions.value().data; track ticket.id) {
+        <label class="field"
+          >{{ 'priority' | t }}
+          <select name="priority" [(ngModel)]="draft.priority">
+            @for (priority of priorities; track priority.value) {
+              <option [ngValue]="priority.value">{{ priority.label | t }}</option>
+            }
+          </select>
+        </label>
+      </fieldset>
+      <section>
+        <h3>
+          {{ 'linked_tickets' | t }} <small class="muted">{{ links().length }} / 20</small>
+        </h3>
+        @for (ticket of links(); track ticket.id) {
+          <div class="task-link-row">
+            <a [routerLink]="['/admin-management/tickets', ticket.id, 'view']" (click)="close()">
+              <code>{{ formatCode(ticket.code) }}</code> {{ ticket.title }}
+              <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+            </a>
+            @if (editing()?.canEdit !== false) {
+              <button
+                type="button"
+                class="icon-button"
+                [disabled]="pending()"
+                [attr.aria-label]="('remove' | t) + ' ' + formatCode(ticket.code)"
+                (click)="removeTicket(ticket.id)"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+        }
+        @if (editing()?.canEdit !== false) {
+          <div class="field">
+            <label for="task-ticket-search">{{ 'task_link_search' | t }}</label>
+            <div class="task-input-pair">
+              <input
+                id="task-ticket-search"
+                type="search"
+                maxlength="100"
+                [disabled]="pending()"
+                [value]="ticketSearch()"
+                (input)="ticketSearch.set($any($event.target).value); pickerOpen.set(true)"
+                (focus)="pickerOpen.set(true)"
+                (keydown.escape)="pickerOpen.set(false); $event.stopPropagation()"
+                [placeholder]="'find_a_request' | t"
+              />
+              @if (pickerOpen()) {
                 <button
                   type="button"
-                  class="secondary"
-                  [disabled]="links().length >= 20"
-                  (click)="addTicket(ticket)"
+                  class="icon-button"
+                  (click)="pickerOpen.set(false)"
+                  [attr.aria-label]="'close' | t"
                 >
-                  {{ formatCode(ticket.code) }} · {{ ticket.title }}
+                  <i class="bi bi-chevron-up" aria-hidden="true"></i>
                 </button>
-              } @empty {
-                <p class="muted">{{ 'no_matching_results' | t }}</p>
+              }
+            </div>
+          </div>
+          @if (pickerOpen()) {
+            <div class="task-suggestions" [attr.aria-label]="'ticket_suggestions' | t">
+              @if (ticketSuggestions.isLoading()) {
+                <p class="muted" role="status">{{ 'loading' | t }}</p>
+              } @else if (ticketSuggestions.hasValue()) {
+                @for (ticket of ticketSuggestions.value().data; track ticket.id) {
+                  <label class="task-suggestion">
+                    <input
+                      type="checkbox"
+                      [checked]="isLinked(ticket.id)"
+                      [disabled]="pending() || (!isLinked(ticket.id) && links().length >= 20)"
+                      (change)="isLinked(ticket.id) ? removeTicket(ticket.id) : addTicket(ticket)"
+                    />
+                    <span
+                      ><code>{{ formatCode(ticket.code) }}</code> {{ ticket.title }}</span
+                    >
+                  </label>
+                } @empty {
+                  <p class="muted">{{ 'no_matching_results' | t }}</p>
+                }
+              } @else {
+                <p class="muted">{{ 'we_couldnt_load_your_data' | t }}</p>
               }
             </div>
           }
         }
-      </fieldset>
-      @if (links().length) {
-        <div class="task-ticket-tags wide">
-          @for (ticket of links(); track ticket.id) {
-            <div class="badge">
-              <a
-                [routerLink]="['/admin-management/tickets', ticket.id, 'view']"
-                (click)="close()"
-                [title]="ticket.title"
-                >{{ formatCode(ticket.code) }}</a
+      </section>
+      <section>
+        <h3>{{ 'task_checklist' | t }}</h3>
+        @for (item of draft.checklist; track item) {
+          <div class="task-check-row">
+            <input
+              type="checkbox"
+              [name]="'check-done-' + $index"
+              [(ngModel)]="item.done"
+              [disabled]="pending() || editing()?.canEdit === false"
+              [attr.aria-label]="item.title || ('task_checklist' | t)"
+            />
+            <input
+              type="text"
+              [name]="'check-title-' + $index"
+              [(ngModel)]="item.title"
+              maxlength="160"
+              [attr.aria-label]="'task_checklist_item' | t"
+              [placeholder]="'task_checklist_item' | t"
+              [readonly]="editing()?.canEdit === false"
+              [disabled]="pending()"
+            />
+            @if (editing()?.canEdit !== false) {
+              <button
+                type="button"
+                class="icon-button"
+                (click)="draft.checklist.splice($index, 1)"
+                [disabled]="pending()"
+                [attr.aria-label]="'remove' | t"
               >
-              <span>{{ statusLabel(ticket.status) | t }}</span>
-              @if (editing()?.canEdit !== false) {
-                <button
-                  type="button"
-                  class="text-button"
-                  [disabled]="pending()"
-                  [attr.aria-label]="('remove' | t) + ' ' + formatCode(ticket.code)"
-                  (click)="removeTicket(ticket.id)"
-                >
-                  <i class="bi bi-x-lg" aria-hidden="true"></i>
-                </button>
-              }
-            </div>
-          }
-        </div>
-      }
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+        }
+        @if (editing()?.canEdit !== false) {
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="pending() || draft.checklist.length >= 30"
+            (click)="draft.checklist.push({ title: '', done: false })"
+          >
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'task_checklist_add' | t }}
+          </button>
+        }
+      </section>
     </div>
     <footer class="drawer-footer">
-      <button class="secondary" type="button" [disabled]="pending()" (click)="drawer.close()">
-        {{ 'close' | t }}
-      </button>
-      @if (editing()?.canEdit !== false) {
-        <button class="primary" type="submit" [disabled]="pending() || form.invalid">
-          {{ 'save_changes' | t }}
-        </button>
+      @if (editing(); as task) {
+        @if (task.canEdit) {
+          <button
+            class="danger-button"
+            type="button"
+            [disabled]="pending()"
+            (click)="archive(task)"
+          >
+            {{ 'task_delete' | t }}
+          </button>
+        }
       }
+      <div>
+        <button class="secondary" type="button" [disabled]="pending()" (click)="drawer.close()">
+          {{ (editing()?.canEdit === false ? 'close' : 'cancel') | t }}
+        </button>
+        @if (editing()?.canEdit !== false) {
+          <button class="primary" type="submit" [disabled]="pending() || form.invalid">
+            {{ 'save_changes' | t }}
+          </button>
+        }
+      </div>
     </footer>
   </form>
 </dialog>

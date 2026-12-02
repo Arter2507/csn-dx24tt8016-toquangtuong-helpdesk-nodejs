@@ -1,0 +1,250 @@
+<div class="agent-desk-toolbar">
+  <ng-content />
+  <div class="desk-filters" [attr.aria-label]="'active_filters' | t" role="group">
+    @if (account()) {
+      <button
+        class="secondary desk-mine"
+        type="button"
+        [attr.aria-pressed]="mine()"
+        (click)="toggleMine()"
+      >
+        <i class="bi bi-person" aria-hidden="true"></i>{{ 'desk_my_tickets' | t }}
+      </button>
+    }
+    <label class="field">
+      <span>{{ 'technician_2' | t }}</span>
+      <select
+        name="desk-technician"
+        [ngModel]="assignee()"
+        (ngModelChange)="assignee.set($event); mine.set(false); resetPages()"
+      >
+        <option [ngValue]="null">{{ 'all' | t }}</option>
+        @for (person of technicians(); track person.id) {
+          <option [ngValue]="person.id">{{ person.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span>{{ 'priority' | t }}</span>
+      <select
+        name="desk-priority"
+        [ngModel]="priority()"
+        (ngModelChange)="priority.set($event); resetPages()"
+      >
+        <option value="">{{ 'all' | t }}</option>
+        @for (item of priorities; track item.value) {
+          <option [value]="item.value">{{ item.label | t }}</option>
+        }
+      </select>
+    </label>
+    <label class="field desk-search">
+      <span class="visually-hidden">{{ 'search' | t }}</span>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        name="desk-search"
+        maxlength="100"
+        [placeholder]="'desk_search_hint' | t"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event); resetPages()"
+      />
+    </label>
+  </div>
+</div>
+
+<section class="agent-dispatch" [attr.aria-label]="'tasks_dispatch' | t" [attr.aria-busy]="busy()">
+  @if (error()) {
+    <p class="notice error" role="alert">
+      {{ error() | t }}
+      <button class="text-button" type="button" (click)="load()">{{ 'try_again' | t }}</button>
+    </p>
+  }
+  @if (moveError()) {
+    <p class="notice error" role="alert">{{ moveError() | t }}</p>
+  }
+  <app-quick-ticket
+    #preview
+    [names]="names()"
+    [scope]="{}"
+    [withConversation]="true"
+    (changed)="replace($event)"
+  />
+  @if (busy() && !rows().length) {
+    <app-loading />
+  } @else if (!error() || rows().length) {
+    <div
+      class="desk-kanban-scroll"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'tasks_dispatch' | t"
+    >
+      <div class="desk-kanban">
+        @for (column of columns(); track column.id) {
+          <section
+            class="desk-column"
+            [attr.data-stage]="column.id"
+            [class.drop-ready]="over() === column.id && allowedTargets().includes(column.id)"
+            [class.drop-blocked]="over() === column.id && !allowedTargets().includes(column.id)"
+            (dragover)="dragOver($event, column.id)"
+            (dragleave)="leaveColumn($event, column.id)"
+            (drop)="drop($event, column.id, preview)"
+          >
+            <header class="desk-column-heading">
+              <h2><span aria-hidden="true"></span>{{ column.label | t }}</h2>
+              <span class="badge">{{ column.total }}</span>
+            </header>
+            <div class="desk-column-scroll" tabindex="0" [attr.aria-label]="column.label | t">
+              @for (row of column.rows; track row.id) {
+                @let stat = taskStats().get(row.id);
+                @let person = row['assigneeName'] ?? names().get(+(row['assigneeId'] ?? 0));
+                @let topic = catalog().get(+(row['categoryId'] ?? 0));
+                <article
+                  class="desk-ticket"
+                  [attr.data-priority]="row['priority']"
+                  [attr.data-ticket-id]="row.id"
+                  [class.is-dragging]="dragged()?.id === row.id"
+                  [attr.draggable]="canDrag(row)"
+                  (dragstart)="startDrag($event, row)"
+                  (dragend)="clearDrag()"
+                >
+                  <div class="desk-ticket-top">
+                    <code class="ticket-code">{{ reference(row) }}</code>
+                    <span class="badge desk-priority">{{
+                      priorityLabel(row['priority']) | t
+                    }}</span>
+                    @if (timeLabel(row); as time) {
+                      <small class="desk-ticket-time" [attr.data-tone]="time.tone">
+                        @if (time.tone) {
+                          <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                        }
+                        {{ time.text }}
+                      </small>
+                    }
+                  </div>
+                  <button
+                    class="desk-ticket-title text-button"
+                    type="button"
+                    (click)="preview.open(row.id)"
+                  >
+                    <span class="desk-title-lines">{{ row['title'] }}</span>
+                  </button>
+                  @if (topic || row['requesterDepartment']) {
+                    <p class="desk-ticket-meta">
+                      {{ topic }}
+                      @if (topic && row['requesterDepartment']) {
+                        <span> · </span>
+                      }
+                      {{ row['requesterDepartment'] }}
+                    </p>
+                  }
+                  <footer>
+                    @if (person) {
+                      <span class="desk-assignee" [title]="person.toString()"
+                        ><app-entity-mark [name]="person.toString()" /><span>{{
+                          person
+                        }}</span></span
+                      >
+                    } @else if (column.id === 'unassigned') {
+                      <app-ticket-quick-actions
+                        [ticket]="row"
+                        [assignOnly]="true"
+                        (changed)="replace($event)"
+                      />
+                    } @else {
+                      <small class="muted">{{ 'unassigned' | t }}</small>
+                    }
+                    @if (quickMove(row); as move) {
+                      @if (move === 'start') {
+                        <button
+                          type="button"
+                          class="text-button desk-quick-move"
+                          [disabled]="pending() !== null"
+                          (click)="perform(row, move, preview)"
+                        >
+                          <i class="bi bi-play-fill" aria-hidden="true"></i
+                          >{{ 'desk_quick_start' | t }}
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="text-button desk-quick-move"
+                          [disabled]="pending() !== null"
+                          aria-haspopup="dialog"
+                          (click)="openResolution($event, row, resolution)"
+                        >
+                          <i class="bi bi-check-lg" aria-hidden="true"></i
+                          >{{ 'desk_quick_resolve' | t }}
+                        </button>
+                        <div
+                          class="ticket-quick-popover desk-resolution"
+                          popover="auto"
+                          #resolution
+                          role="dialog"
+                          [attr.aria-label]="'desk_quick_resolve' | t"
+                        >
+                          @if (resolutionId() === row.id) {
+                            <app-ticket-actions
+                              [ticket]="row"
+                              [intent]="'resolve'"
+                              [intentOnly]="true"
+                              [skipFeedback]="true"
+                              (discarded)="resolution.hidePopover(); resolutionId.set(null)"
+                              (changed)="
+                                resolution.hidePopover(); resolutionId.set(null); replace($event)
+                              "
+                            />
+                          }
+                        </div>
+                      }
+                    }
+                    @if (!tasksLoading()) {
+                      <div class="desk-linked-actions" [class.has-linked]="!!stat">
+                        @if (stat) {
+                          <span
+                            class="desk-linked-progress"
+                            [title]="
+                              'desk_linked_progress' | t: { done: stat.done, total: stat.total }
+                            "
+                          >
+                            <i class="bi bi-check2-square" aria-hidden="true"></i
+                            ><span>{{ stat.done }}/{{ stat.total }}</span>
+                          </span>
+                        }
+                        <button
+                          class="text-button desk-task-add"
+                          type="button"
+                          [attr.aria-label]="'desk_link_task' | t"
+                          [title]="'desk_link_task' | t"
+                          (click)="createTask.emit(link(row))"
+                        >
+                          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                          @if (!stat) {
+                            {{ 'desk_task' | t }}
+                          }
+                        </button>
+                      </div>
+                    }
+                  </footer>
+                </article>
+              } @empty {
+                <p class="desk-empty" [class.is-clear]="column.id === 'unassigned' && !filtering()">
+                  @if (column.id === 'unassigned' && !filtering()) {
+                    <i class="bi bi-check-circle" aria-hidden="true"></i
+                    >{{ 'desk_all_dispatched' | t }}
+                  } @else {
+                    {{ (filtering() ? 'no_matching_results' : 'desk_empty_column') | t }}
+                  }
+                </p>
+              }
+            </div>
+            <app-page-stepper
+              [page]="column.page"
+              [pages]="column.pages"
+              (moved)="moveColumn(column.id, $event)"
+            />
+          </section>
+        }
+      </div>
+    </div>
+  }
+</section>

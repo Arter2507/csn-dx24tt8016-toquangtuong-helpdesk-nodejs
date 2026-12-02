@@ -5,55 +5,68 @@ import { validate } from '../../middlewares/validate.js';
 import { AppError } from '../../shared/errors.js';
 import { users } from '../users/users.js';
 import { idSchema } from '../categories/category.validator.js';
-import { isAdmin, isTechnician } from '../organizations/permissions.js';
+import { isAdmin, isDispatcher, isTechnician } from '../organizations/permissions.js';
+import { canMonitorTickets } from '../tickets/ticket-access.js';
+import { publishTickets } from '../notifications/inbox.js';
 import { tickets } from '../tickets/tickets.js';
 import { ticketParticipantScope } from '../tickets/unit-scope.js';
 
 export const demoTasks = [];
 const id = z.number().int().positive().safe();
+const priority = z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']);
+export const taskChecklist = z.array(z.object({ title: z.string().trim().min(1).max(160), done: z.boolean() }).strict()).max(30);
 const task = z.object({
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(3000),
   status: z.enum(['TODO', 'DOING', 'DONE']),
   assigneeId: id.nullable(),
   dueDate: z.iso.date().nullable(),
+  priority: priority.optional(),
+  checklist: taskChecklist.optional(),
+  personal: z.boolean().optional(),
   ticketIds: z.array(id).max(20).refine(ids => new Set(ids).size === ids.length).optional(),
 }).strict();
 
-const select = `SELECT id, title, description, status, assignee_id AS assigneeId,
+const select = `SELECT id, title, description, status, priority, checklist, is_personal AS personal, assignee_id AS assigneeId,
   DATE_FORMAT(due_date, '%Y-%m-%d') AS dueDate, created_by AS createdBy, version FROM task_items`;
 const forbidden = () => new AppError(403, 'FORBIDDEN');
 const missing = () => new AppError(404, 'NOT_FOUND');
 const conflict = () => new AppError(409, 'CONFLICT', 'Nhiệm vụ vừa được cập nhật');
 
 function staff(req, res, next) {
-  if (req.account && (req.account.accessRoleId || (!isAdmin(req.account) && !isTechnician(req.account)))) return next(forbidden());
+  if (req.account && (req.account.accessRoleId || (!isAdmin(req.account) && !isTechnician(req.account) && !isDispatcher(req.account)))) return next(forbidden());
   next();
 }
 
 async function members(req) {
   if (!req.account) return users.filter(user => user.isActive && ['ADMIN', 'TECHNICIAN'].includes(user.role))
-    .map(({ id, fullName }) => ({ id, fullName }));
+    .map(({ id, fullName, role }) => ({ id, fullName, role }));
   const [rows] = await pool.execute(
-    `SELECT u.id, u.full_name AS fullName FROM users u
+    `SELECT u.id, u.full_name AS fullName, m.role, EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar IS NOT NULL) AS hasAvatar FROM users u
       JOIN organization_members m ON m.user_id = u.id
       WHERE m.organization_id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL
-        AND m.role IN ('OWNER', 'ADMIN', 'TECHNICIAN') ORDER BY u.full_name`, [req.account.organizationId],
+        AND m.role IN ('OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER') ORDER BY u.full_name`, [req.account.organizationId],
   );
   return rows;
 }
 
 async function find(req, taskId, db = pool) {
-  if (!req.account) return demoTasks.find(item => item.id === taskId);
-  const [rows] = await db.execute(select + ' WHERE id = ? AND created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?)', [taskId, req.account.organizationId]);
+  if (!req.account) return demoTasks.find(item => item.id === taskId && !item.archivedAt);
+  const [rows] = await db.execute(select + ' WHERE archived_at IS NULL AND id = ? AND (is_personal = 0 OR created_by = ?) AND created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?)', [taskId, req.account.id, req.account.organizationId]);
   return rows[0];
 }
 const canEdit = (req, row) => !req.account || isAdmin(req.account) ||
   req.account.id === row.createdBy || req.account.id === row.assigneeId;
-const taskView = (req, row) => ({ ...row, canEdit: canEdit(req, row) });
+const taskView = (req, { ticketIds, ...row }) => ({
+  ...row,
+  priority: row.priority ?? 'MEDIUM',
+  checklist: typeof row.checklist === 'string' ? JSON.parse(row.checklist) : row.checklist ?? [],
+  personal: Boolean(row.personal),
+  canEdit: canEdit(req, row),
+});
 
 function ticketScope(req) {
-  const scope = isAdmin(req.account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(req.account, 't');
+  const scope = canMonitorTickets(req.account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(req.account, 't');
   return {
     where: `t.archived_at IS NULL AND t.requester_id IN
       (SELECT user_id FROM organization_members WHERE organization_id = ?)
@@ -144,19 +157,20 @@ taskRoutes.get('/tickets', validate(z.object({ q: z.string().trim().max(100).def
   res.json({ success: true, data: rows, meta: null });
 });
 taskRoutes.get('/', async (req, res) => {
-  const rows = req.account ? (await pool.execute(select + ' WHERE created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?) ORDER BY id DESC', [req.account.organizationId]))[0] : [...demoTasks].reverse();
+  const rows = req.account ? (await pool.execute(select + ' WHERE archived_at IS NULL AND (is_personal = 0 OR created_by = ?) AND created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?) ORDER BY id DESC', [req.account.id, req.account.organizationId]))[0] : demoTasks.filter(item => !item.archivedAt).reverse();
   res.json({ success: true, data: { tasks: await taskViews(req, rows), members: await members(req) }, meta: null });
 });
 taskRoutes.post('/', validate(task, 'body'), async (req, res) => {
   const fields = req.validated.body;
+  if (req.account && fields.personal && fields.assigneeId !== req.account.id) throw forbidden();
   await validateAssignee(req, fields.assigneeId);
-  const { title, description, status, dueDate, assigneeId } = fields;
+  const { title, description, status, dueDate, assigneeId, priority = 'MEDIUM', checklist = [], personal = false } = fields;
   let row;
   if (req.account) {
     row = await transaction(async conn => {
       const [result] = await conn.execute(
-        'INSERT INTO task_items (title, description, status, due_date, assignee_id, created_by, version) VALUES (?, ?, ?, ?, ?, ?, 1)',
-        [title, description, status, dueDate, assigneeId, req.account.id],
+        'INSERT INTO task_items (title, description, status, due_date, assignee_id, created_by, priority, checklist, is_personal, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
+        [title, description, status, dueDate, assigneeId, req.account.id, priority, JSON.stringify(checklist), personal],
       );
       await linkTickets(req, conn, result.insertId, fields.ticketIds);
       return find(req, result.insertId, conn);
@@ -166,10 +180,11 @@ taskRoutes.post('/', validate(task, 'body'), async (req, res) => {
     row = { ...fields, id: demoTasks.reduce((max, item) => Math.max(max, item.id), 0) + 1, version: 1, createdBy: 3 };
     demoTasks.push(row);
   }
+  if (req.account) publishTickets(req.account.organizationId);
   res.status(201).json({ success: true, data: (await taskViews(req, [row]))[0], meta: null });
 });
 taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
-  task.partial().extend({ version: id }).strict(), 'body',
+  task.omit({ personal: true }).partial().extend({ version: id }).strict(), 'body',
 ), async (req, res) => {
   const { id: taskId } = req.validated.params;
   const { version, ticketIds, ...changes } = req.validated.body;
@@ -178,12 +193,15 @@ taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
   if (!canEdit(req, previous)) throw forbidden();
   if (version !== previous.version) throw conflict();
   const next = { ...previous, ...changes, version: version + 1 };
-  if (next.assigneeId !== previous.assigneeId) await validateAssignee(req, next.assigneeId);
+  if (next.assigneeId !== previous.assigneeId) {
+    if (previous.personal) throw forbidden();
+    await validateAssignee(req, next.assigneeId);
+  }
   if (req.account) {
     await transaction(async conn => {
       const [result] = await conn.execute(
-        'UPDATE task_items SET title=?, description=?, status=?, due_date=?, assignee_id=?, version=version+1 WHERE id=? AND version=?',
-        [next.title, next.description, next.status, next.dueDate, next.assigneeId, taskId, version],
+        'UPDATE task_items SET title=?, description=?, status=?, due_date=?, assignee_id=?, priority=?, checklist=?, version=version+1 WHERE id=? AND version=? AND archived_at IS NULL',
+        [next.title, next.description, next.status, next.dueDate, next.assigneeId, next.priority, JSON.stringify(taskView(req, next).checklist), taskId, version],
       );
       if (!result.affectedRows) throw conflict();
       await linkTickets(req, conn, taskId, ticketIds);
@@ -194,5 +212,27 @@ taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
     Object.assign(previous, next);
     if (ticketIds !== undefined) previous.ticketIds = ticketIds;
   }
+  if (req.account) publishTickets(req.account.organizationId);
   res.json({ success: true, data: (await taskViews(req, [req.account ? next : previous]))[0], meta: null });
+});
+
+taskRoutes.delete('/:id', validate(idSchema, 'params'), validate(z.object({ version: id }).strict(), 'body'), async (req, res) => {
+  const { id: taskId } = req.validated.params;
+  const { version } = req.validated.body;
+  const row = await find(req, taskId);
+  if (!row) throw missing();
+  if (!canEdit(req, row)) throw forbidden();
+  if (row.version !== version) throw conflict();
+  if (req.account) {
+    const [result] = await pool.execute(
+      'UPDATE task_items SET archived_at=CURRENT_TIMESTAMP(3), version=version+1 WHERE id=? AND version=? AND archived_at IS NULL',
+      [taskId, version],
+    );
+    if (!result.affectedRows) throw conflict();
+    publishTickets(req.account.organizationId);
+  } else {
+    row.archivedAt = new Date().toISOString();
+    row.version += 1;
+  }
+  res.status(204).end();
 });

@@ -752,7 +752,7 @@
     "en": "Unassigned"
   },
   "unit_parent": {
-    "vi": "Thuộc đơn vị",
+    "vi": "Đơn vị cấp trên",
     "en": "Parent unit"
   },
   "unit_level": {
@@ -1178,6 +1178,14 @@
   "ticket_types": {
     "vi": "Danh mục loại phiếu",
     "en": "Ticket categories"
+  },
+  "ticket_category_column": {
+    "vi": "Loại phiếu",
+    "en": "Ticket type"
+  },
+  "ticket_resolved_short": {
+    "vi": "Đã xử lý",
+    "en": "Resolved"
   },
   "weekly_calendar_intro": {
     "vi": "Cập nhật phiếu và hạn nhiệm vụ trong tuần.",
@@ -3632,12 +3640,12 @@
     "en": "Manage departments, work locations and request types their technicians can handle."
   },
   "department_permissions": {
-    "vi": "Quyền và phạm vi xử lý",
-    "en": "Permissions and request scope"
+    "vi": "Phạm vi nghiệp vụ",
+    "en": "Service scope"
   },
   "department_allow_processing": {
-    "vi": "Cho phép chuyên viên xử lý phiếu",
-    "en": "Allow technicians to handle requests"
+    "vi": "Tiếp nhận và xử lý phiếu hỗ trợ",
+    "en": "Handles support tickets"
   },
   "department_restrict_categories": {
     "vi": "Loại phiếu phụ trách",
@@ -4091,6 +4099,10 @@
     "vi": "Lưu chuyên môn",
     "en": "Save specialties"
   },
+  "numbering_settings_help": {
+    "vi": "Quản lý cách cấp mã phiếu và mã nhân viên.",
+    "en": "Manage numbering for tickets and employee profiles."
+  },
   "numbering_settings": {
     "vi": "Quy tắc đánh số",
     "en": "Numbering rules"
@@ -4210,5 +4222,869 @@
   "employee_numbering_example": {
     "vi": "Ví dụ định dạng",
     "en": "Format example"
+  },
+  "directory_back": {
+    "vi": "Về Danh mục",
+    "en": "Back to directory"
+  },
+  "directory_system_data": {
+    "vi": "Dữ liệu hệ thống",
+    "en": "System data"
+  },
+  "directory_configuration": {
+    "vi": "Thông tin cấu hình",
+    "en": "Configuration"
+  },
+  "not_recorded": {
+    "vi": "Chưa cập nhật",
+    "en": "Not recorded"
+  },
+  "member_contact_details": {
+    "vi": "Thông tin liên hệ",
+    "en": "Contact information"
+  },
+  "copy_email": {
+    "vi": "Sao chép email",
+    "en": "Copy email address"
+  },
+  "copy_phone": {
+    "vi": "Sao chép số điện thoại",
+    "en": "Copy phone number"
+  },
+  "contact_copied": {
+    "vi": "Đã sao chép thông tin liên hệ.",
+    "en": "Contact information copied."
+  },
+  "unit_info": {
+    "vi": "Thông tin tổ chức",
+    "en": "Organization information"
+  },
+  "unit_work_location": {
+    "vi": "Địa điểm làm việc",
+    "en": "Work location"
+  },
+  "unit_people_count": {
+    "vi": "Nhân sự trực thuộc ({count})",
+    "en": "Direct members ({count})"
+  },
+  "unit_children_count": {
+    "vi": "Đơn vị con trực thuộc ({count})",
+    "en": "Child units ({count})"
+  },
+  "unit_no_people": {
+    "vi": "Chưa có nhân sự trực thuộc.",
+    "en": "There are no direct members."
+  },
+  "unit_no_children": {
+    "vi": "Chưa có đơn vị con.",
+    "en": "There are no child units."
+  },
+  "category_usage_tickets": {
+    "vi": "Phiếu đang sử dụng",
+    "en": "Tickets using this category"
+  },
+  "category_routing_units": {
+    "vi": "Đơn vị có thể tiếp nhận",
+    "en": "Eligible units"
+  },
+  "category_no_routing_units": {
+    "vi": "Chưa có đơn vị phù hợp",
+    "en": "No eligible units"
+  },
+  "category_children_count": {
+    "vi": "Danh mục con trực thuộc ({count})",
+    "en": "Child categories ({count})"
+  },
+  "category_no_children": {
+    "vi": "Chưa có danh mục con.",
+    "en": "There are no child categories."
+  },
+  "knowledge_quick_preview": {
+    "vi": "Xem nhanh bài hướng dẫn",
+    "en": "Article preview"
+  },
+  "knowledge_open_article": {
+    "vi": "Mở bài đầy đủ",
+    "en": "Open full article"
+  },
+  "tasks_more_on_day": {
+    "vi": "Xem thêm {count} nhiệm vụ",
+    "en": "Show {count} more tasks"
+  },
+  "tasks_total": {
+    "vi": "{count} nhiệm vụ",
+    "en": "{count} tasks"
+  },
+  "dashboard_system_overview": {
+    "vi": "Tổng quan hệ thống",
+    "en": "System overview"
+  },
+  "dashboard_system_intro": {
+    "vi": "Theo dõi lưu lượng tiếp nhận, điều phối nguồn lực và hiệu suất cam kết dịch vụ (SLA).",
+    "en": "Track incoming requests, dispatch work and monitor service commitments (SLAs)."
+  },
+  "dashboard_period": {
+    "vi": "Khoảng thời gian",
+    "en": "Date range"
+  },
+  "dashboard_dispatch_now": {
+    "vi": "Điều phối ngay",
+    "en": "Dispatch now"
+  },
+  "dashboard_new": {
+    "vi": "Mới tiếp nhận",
+    "en": "Newly received"
+  },
+  "dashboard_new_today": {
+    "vi": "+{count} hôm nay",
+    "en": "+{count} today"
+  },
+  "dashboard_on_time": {
+    "vi": "Đúng hạn {count}%",
+    "en": "{count}% on time"
+  },
+  "dashboard_wait_old": {
+    "vi": "Quá 24 giờ: {count}",
+    "en": "Over 24 hours: {count}"
+  },
+  "dashboard_period_total": {
+    "vi": "Trong kỳ: {count}",
+    "en": "In this period: {count}"
+  },
+  "dashboard_no_sla_data": {
+    "vi": "Chưa phát sinh",
+    "en": "No data yet"
+  },
+  "dashboard_target": {
+    "vi": "Mục tiêu {target}",
+    "en": "Target {target}"
+  },
+  "dashboard_response_target": {
+    "vi": "< 30 phút",
+    "en": "< 30 min"
+  },
+  "dashboard_resolution_target": {
+    "vi": "< 4 giờ",
+    "en": "< 4 hr"
+  },
+  "dashboard_volume": {
+    "vi": "Lưu lượng yêu cầu",
+    "en": "Request volume"
+  },
+  "dashboard_status_mix": {
+    "vi": "Phân bổ trạng thái yêu cầu",
+    "en": "Requests by status"
+  },
+  "dashboard_workload": {
+    "vi": "Tải công việc kỹ thuật viên",
+    "en": "Technician workload"
+  },
+  "dashboard_workload_hint": {
+    "vi": "Phiếu mới hoặc đang xử lý đã được phân công.",
+    "en": "Assigned requests that are new or in progress."
+  },
+  "dashboard_no_staff": {
+    "vi": "Chưa có kỹ thuật viên đang hoạt động.",
+    "en": "No active technicians."
+  },
+  "dashboard_quick_dispatch": {
+    "vi": "Danh sách điều phối nhanh",
+    "en": "Quick dispatch"
+  },
+  "dashboard_critical": {
+    "vi": "Khẩn cấp & sắp quá hạn",
+    "en": "Urgent or nearing deadline"
+  },
+  "dashboard_assign": {
+    "vi": "Gán KTV",
+    "en": "Assign technician"
+  },
+  "ticket_management_intro": {
+    "vi": "Quản lý, phân loại và xử lý yêu cầu hỗ trợ kỹ thuật trong tổ chức.",
+    "en": "Manage, organize and resolve technical support requests in your organization."
+  },
+  "ticket_view": {
+    "vi": "Chế độ hiển thị phiếu",
+    "en": "Request view"
+  },
+  "folder_view": {
+    "vi": "Thư mục",
+    "en": "Folders"
+  },
+  "folder_list_view": {
+    "vi": "Danh sách",
+    "en": "List"
+  },
+  "folder_group": {
+    "vi": "Phân loại thư mục",
+    "en": "Group folders by"
+  },
+  "folder_by_date": {
+    "vi": "Theo năm và tháng",
+    "en": "By year and month"
+  },
+  "folder_root": {
+    "vi": "Thư mục gốc",
+    "en": "Root folders"
+  },
+  "folder_processing": {
+    "vi": "{count} đang xử lý",
+    "en": "{count} in progress"
+  },
+  "folder_results_named": {
+    "vi": "Phiếu thuộc nhóm {name} ({count})",
+    "en": "Requests in {name} ({count})"
+  },
+  "folder_results_total": {
+    "vi": "Danh sách phiếu ({count})",
+    "en": "Requests ({count})"
+  },
+  "folder_cards_view": {
+    "vi": "Lưới thẻ",
+    "en": "Card grid"
+  },
+  "folder_table_view": {
+    "vi": "Dạng bảng",
+    "en": "Table"
+  },
+  "folder_pin": {
+    "vi": "Ghim lên đầu",
+    "en": "Pin to top"
+  },
+  "folder_unpin": {
+    "vi": "Bỏ ghim",
+    "en": "Unpin"
+  },
+  "folder_rename": {
+    "vi": "Đổi tên hiển thị",
+    "en": "Rename display label"
+  },
+  "folder_configure": {
+    "vi": "Mở cấu hình",
+    "en": "Open settings"
+  },
+  "folder_alias": {
+    "vi": "Tên hiển thị trên trình duyệt này",
+    "en": "Label on this browser"
+  },
+  "folder_open_ticket_group": {
+    "vi": "Mở thư mục của phiếu",
+    "en": "Open request folder"
+  },
+  "folder_since": {
+    "vi": "Từ ngày {date}",
+    "en": "Since {date}"
+  },
+  "folder_move": {
+    "vi": "Chuyển thư mục",
+    "en": "Move to folder"
+  },
+  "folder_destination": {
+    "vi": "Loại phiếu đích",
+    "en": "Destination request type"
+  },
+  "agent_desk": {
+    "vi": "Bàn làm việc",
+    "en": "Agent desk"
+  },
+  "agent_desk_intro": {
+    "vi": "Điều phối, tiếp nhận và theo dõi tiến độ xử lý yêu cầu hỗ trợ theo thời gian thực.",
+    "en": "Assign, receive and track support requests in real time."
+  },
+  "desk_my_tickets": {
+    "vi": "Phiếu của tôi",
+    "en": "My assigned tickets"
+  },
+  "desk_search_hint": {
+    "vi": "Tìm theo mã hoặc tiêu đề phiếu",
+    "en": "Search ticket code or title"
+  },
+  "desk_all_dispatched": {
+    "vi": "Tất cả yêu cầu đã được điều phối",
+    "en": "All requests have been assigned"
+  },
+  "desk_empty_column": {
+    "vi": "Chưa có phiếu ở giai đoạn này.",
+    "en": "No tickets in this stage."
+  },
+  "desk_task": {
+    "vi": "Nhiệm vụ",
+    "en": "Task"
+  },
+  "desk_link_task": {
+    "vi": "Tạo nhiệm vụ gắn với phiếu này",
+    "en": "Create a task linked to this ticket"
+  },
+  "desk_linked_progress": {
+    "vi": "Đã hoàn thành {done}/{total} nhiệm vụ",
+    "en": "{done} of {total} linked tasks complete"
+  },
+  "desk_move_unavailable": {
+    "vi": "Không thể chuyển phiếu sang cột này. Mở chi tiết phiếu để xem các thao tác hiện có.",
+    "en": "This move is unavailable. Open the ticket to see the available actions."
+  },
+  "desk_hours_minutes": {
+    "vi": "{hours} giờ {minutes} phút",
+    "en": "{hours} hr {minutes} min"
+  },
+  "desk_sla_late": {
+    "vi": "Quá hạn {span}",
+    "en": "Overdue by {span}"
+  },
+  "desk_sla_remaining": {
+    "vi": "Còn {span}",
+    "en": "{span} left"
+  },
+  "desk_just_now": {
+    "vi": "Vừa tạo",
+    "en": "Just created"
+  },
+  "desk_ticket_conversation": {
+    "vi": "Trao đổi trên phiếu",
+    "en": "Ticket conversation"
+  },
+  "desk_message": {
+    "vi": "Nội dung trao đổi",
+    "en": "Message"
+  },
+  "report_description": {
+    "vi": "Phân tích hiệu suất xử lý, cam kết SLA và tải công việc theo kỳ.",
+    "en": "Analyze resolution performance, SLA compliance, and workload by period."
+  },
+  "report_export": {
+    "vi": "Xuất báo cáo",
+    "en": "Export report"
+  },
+  "report_export_scope": {
+    "vi": "Phạm vi xuất",
+    "en": "Export scope"
+  },
+  "report_export_summary": {
+    "vi": "Bảng tổng hợp",
+    "en": "Summary"
+  },
+  "report_export_details": {
+    "vi": "Dữ liệu chi tiết",
+    "en": "Ticket details"
+  },
+  "report_custom_range": {
+    "vi": "Tùy chọn",
+    "en": "Custom range"
+  },
+  "report_this_month": {
+    "vi": "Tháng này",
+    "en": "This month"
+  },
+  "report_this_quarter": {
+    "vi": "Quý này",
+    "en": "This quarter"
+  },
+  "report_start": {
+    "vi": "Từ ngày",
+    "en": "From"
+  },
+  "report_end": {
+    "vi": "Đến ngày",
+    "en": "To"
+  },
+  "report_compare": {
+    "vi": "So sánh kỳ trước",
+    "en": "Compare previous period"
+  },
+  "report_prior_period": {
+    "vi": "so với kỳ trước",
+    "en": "vs. previous period"
+  },
+  "report_filter_department": {
+    "vi": "Phòng ban / Đơn vị",
+    "en": "Department / Unit"
+  },
+  "report_filter_category": {
+    "vi": "Loại yêu cầu",
+    "en": "Request type"
+  },
+  "report_filter_technician": {
+    "vi": "Kỹ thuật viên",
+    "en": "Technician"
+  },
+  "report_invalid_range": {
+    "vi": "Hãy chọn khoảng ngày hợp lệ.",
+    "en": "Select a valid date range."
+  },
+  "report_tab_category": {
+    "vi": "Tổng hợp & danh mục",
+    "en": "Summary & categories"
+  },
+  "report_tab_technician": {
+    "vi": "Hiệu suất kỹ thuật viên",
+    "en": "Technician performance"
+  },
+  "report_tab_sla": {
+    "vi": "SLA & tồn đọng",
+    "en": "SLA & backlog"
+  },
+  "report_tab_department": {
+    "vi": "Theo phòng ban",
+    "en": "By department"
+  },
+  "report_metric_received": {
+    "vi": "Tiếp nhận",
+    "en": "Received"
+  },
+  "report_metric_closed": {
+    "vi": "Đã đóng",
+    "en": "Closed"
+  },
+  "report_metric_working": {
+    "vi": "Đang xử lý",
+    "en": "In progress"
+  },
+  "report_metric_overdue": {
+    "vi": "Quá hạn SLA",
+    "en": "SLA breached"
+  },
+  "report_metric_completion": {
+    "vi": "Tỷ lệ hoàn thành",
+    "en": "Completion rate"
+  },
+  "report_metric_duration": {
+    "vi": "Thời gian xử lý TB",
+    "en": "Average resolution time"
+  },
+  "report_metric_sla": {
+    "vi": "Tỷ lệ đạt SLA",
+    "en": "SLA compliance"
+  },
+  "report_duration_format": {
+    "vi": "{hours} giờ {minutes} phút",
+    "en": "{hours}h {minutes}m"
+  },
+  "report_total": {
+    "vi": "Tổng cộng / Trung bình",
+    "en": "Total / Average"
+  },
+  "report_sla_breached": {
+    "vi": "Đã vi phạm SLA",
+    "en": "Breached SLA"
+  },
+  "report_sla_none": {
+    "vi": "Không áp dụng SLA",
+    "en": "No SLA"
+  },
+  "report_sla_met": {
+    "vi": "Hoàn tất đúng SLA",
+    "en": "Completed within SLA"
+  },
+  "report_sla_open": {
+    "vi": "Còn tồn đọng",
+    "en": "Backlog"
+  },
+  "report_trend": {
+    "vi": "Xu hướng tiếp nhận và hoàn thành",
+    "en": "Intake and completion trend"
+  },
+  "report_trend_completed": {
+    "vi": "Đã hoàn thành",
+    "en": "Completed"
+  },
+  "report_breakdown": {
+    "vi": "Cơ cấu theo loại yêu cầu",
+    "en": "Breakdown by request type"
+  },
+  "report_drill_hint": {
+    "vi": "Chọn một số liệu để xem các phiếu tương ứng.",
+    "en": "Select a metric to see the matching tickets."
+  },
+  "report_ticket_code": {
+    "vi": "Mã phiếu",
+    "en": "Ticket reference"
+  },
+  "report_created_on": {
+    "vi": "Ngày tiếp nhận",
+    "en": "Received on"
+  },
+  "tech_overview": {
+    "vi": "Tổng quan cá nhân",
+    "en": "Personal overview"
+  },
+  "tech_greeting": {
+    "vi": "Xin chào, {name}. Theo dõi tiến độ, hạn SLA và lịch làm việc trong tuần.",
+    "en": "Hello, {name}. Track progress, SLA deadlines, and your weekly schedule."
+  },
+  "tech_all_assigned": {
+    "vi": "Tất cả việc giao",
+    "en": "All assignments"
+  },
+  "tech_working": {
+    "vi": "Đang làm",
+    "en": "In progress"
+  },
+  "tech_created": {
+    "vi": "Phiếu tôi tạo",
+    "en": "Tickets I created"
+  },
+  "tech_sla_soon": {
+    "vi": "Sắp quá hạn SLA",
+    "en": "SLA due soon"
+  },
+  "tech_next_30_minutes": {
+    "vi": "Trong 30 phút tới",
+    "en": "Within the next 30 minutes"
+  },
+  "tech_not_started": {
+    "vi": "Chờ bắt đầu: {count}",
+    "en": "Not started: {count}"
+  },
+  "tech_waiting": {
+    "vi": "Chờ xác nhận",
+    "en": "Awaiting confirmation"
+  },
+  "tech_waiting_hint": {
+    "vi": "Chờ người gửi phản hồi",
+    "en": "Waiting for the requester"
+  },
+  "tech_priority_heading": {
+    "vi": "Danh sách ưu tiên cần xử lý",
+    "en": "Priority queue"
+  },
+  "tech_view_all": {
+    "vi": "Xem tất cả ({count})",
+    "en": "View all ({count})"
+  },
+  "tech_calendar_count": {
+    "vi": "{count} nhiệm vụ",
+    "en": "{count} tasks"
+  },
+  "tech_calendar_selected": {
+    "vi": "Nhiệm vụ ngày {date}",
+    "en": "Tasks on {date}"
+  },
+  "tech_calendar_empty": {
+    "vi": "Không có nhiệm vụ đến hạn trong ngày này.",
+    "en": "No tasks are due on this day."
+  },
+  "tech_reminder": {
+    "vi": "Tạo nhắc việc cá nhân",
+    "en": "Create a personal reminder"
+  },
+  "tech_performance": {
+    "vi": "Tình hình xử lý cá nhân",
+    "en": "Personal performance"
+  },
+  "tech_week_completed": {
+    "vi": "Hoàn thành tuần này",
+    "en": "Completed this week"
+  },
+  "tech_handover": {
+    "vi": "Ghi chú bàn giao nhanh",
+    "en": "Quick handover note"
+  },
+  "tech_handover_hint": {
+    "vi": "Ghi lại các việc cần bàn giao…",
+    "en": "Record items to hand over…"
+  },
+  "tech_save_note": {
+    "vi": "Lưu ghi chú",
+    "en": "Save note"
+  },
+  "tech_shortcuts": {
+    "vi": "Truy cập nhanh",
+    "en": "Quick links"
+  },
+  "task_duplicate": {
+    "vi": "Nhân bản nhiệm vụ",
+    "en": "Duplicate task"
+  },
+  "task_copy_title": {
+    "vi": "Bản sao của {title}",
+    "en": "Copy of {title}"
+  },
+  "task_delete": {
+    "vi": "Xóa nhiệm vụ",
+    "en": "Delete task"
+  },
+  "task_delete_confirm": {
+    "vi": "Xóa nhiệm vụ “{title}” khỏi Bàn làm việc? Các phiếu liên kết vẫn được giữ lại.",
+    "en": "Remove “{title}” from the workbench? Linked tickets will be kept."
+  },
+  "task_invalid_date": {
+    "vi": "Nhập ngày hợp lệ theo dạng DD/MM/YYYY.",
+    "en": "Enter a valid date in DD/MM/YYYY format."
+  },
+  "task_open_calendar": {
+    "vi": "Mở lịch chọn ngày",
+    "en": "Open date picker"
+  },
+  "task_link_search": {
+    "vi": "Tìm mã hoặc tiêu đề phiếu để liên kết",
+    "en": "Find tickets by reference or title"
+  },
+  "task_checklist": {
+    "vi": "Checklist công việc",
+    "en": "Task checklist"
+  },
+  "task_checklist_item": {
+    "vi": "Nội dung đầu việc",
+    "en": "Checklist item"
+  },
+  "task_checklist_add": {
+    "vi": "Thêm đầu việc",
+    "en": "Add checklist item"
+  },
+  "org_information": {
+    "vi": "Thông tin tổ chức",
+    "en": "Organization details"
+  },
+  "org_number_initials": {
+    "vi": "Tiền tố theo tên",
+    "en": "Name initials"
+  },
+  "org_number_prefix": {
+    "vi": "Tiền tố {prefix}",
+    "en": "Prefix {prefix}"
+  },
+  "org_number_digits": {
+    "vi": "{count} chữ số",
+    "en": "{count} digits"
+  },
+  "org_number_random": {
+    "vi": "Số ngẫu nhiên",
+    "en": "Random number"
+  },
+  "org_number_sequential": {
+    "vi": "Số tuần tự",
+    "en": "Sequential number"
+  },
+  "org_number_unit_suffix": {
+    "vi": "Kèm mã đơn vị",
+    "en": "With unit code"
+  },
+  "org_default_sla": {
+    "vi": "Chính sách SLA mặc định",
+    "en": "Default SLA policy"
+  },
+  "org_sla_disabled": {
+    "vi": "Đang tắt SLA",
+    "en": "SLA is disabled"
+  },
+  "org_total_units": {
+    "vi": "Tổng số đơn vị",
+    "en": "Total units"
+  },
+  "org_total_members": {
+    "vi": "Tổng số nhân sự",
+    "en": "Total members"
+  },
+  "org_identity_fields": {
+    "vi": "Mã nhân viên / Email",
+    "en": "Employee ID / Email"
+  },
+  "org_view_member": {
+    "vi": "Xem hồ sơ",
+    "en": "View profile"
+  },
+  "org_change_role": {
+    "vi": "Đổi vai trò",
+    "en": "Change role"
+  },
+  "org_remove_role": {
+    "vi": "Gỡ khỏi nhóm vai trò",
+    "en": "Remove from role group"
+  },
+  "org_remove_role_confirm": {
+    "vi": "Chuyển {name} về vai trò Người dùng nội bộ? Thông tin nhân sự và lịch sử vẫn được giữ lại.",
+    "en": "Move {name} to the Requester role? Their profile and history will be retained."
+  },
+  "org_export_failed": {
+    "vi": "Không thể xuất sơ đồ. Hãy thử lại.",
+    "en": "Could not export the chart. Try again."
+  },
+  "folder_color": {
+    "vi": "Đổi màu thư mục",
+    "en": "Change folder color"
+  },
+  "folder_color_default": {
+    "vi": "Dùng màu tự động",
+    "en": "Use automatic color"
+  },
+  "color_wheel": {
+    "vi": "Vòng chọn màu. Dùng phím mũi tên để đổi sắc độ và độ bão hòa.",
+    "en": "Color wheel. Use arrow keys to change hue and saturation."
+  },
+  "color_lightness": {
+    "vi": "Độ sáng",
+    "en": "Lightness"
+  },
+  "color_hex": {
+    "vi": "Mã màu HEX",
+    "en": "Hex color"
+  },
+  "report_date_mode": {
+    "vi": "Cách chọn ngày",
+    "en": "Date selection"
+  },
+  "report_date_range": {
+    "vi": "Khoảng ngày",
+    "en": "Date range"
+  },
+  "report_date_single": {
+    "vi": "Một ngày",
+    "en": "Single day"
+  },
+  "report_date_multiple": {
+    "vi": "Nhiều ngày riêng lẻ",
+    "en": "Multiple individual dates"
+  },
+  "desk_quick_start": {
+    "vi": "Bắt đầu xử lý",
+    "en": "Start work"
+  },
+  "desk_quick_resolve": {
+    "vi": "Hoàn tất",
+    "en": "Resolve"
+  },
+  "desk_sla_paused": {
+    "vi": "SLA đang tạm dừng",
+    "en": "SLA paused"
+  },
+  "knowledge_staff_title": {
+    "vi": "Kho hướng dẫn (FAQ)",
+    "en": "Knowledge base (FAQ)"
+  },
+  "knowledge_staff_description": {
+    "vi": "Tra cứu giải pháp xử lý sự cố và đóng góp tài liệu hướng dẫn kỹ thuật.",
+    "en": "Find troubleshooting solutions and contribute technical guides."
+  },
+  "knowledge_write": {
+    "vi": "Viết bài hướng dẫn",
+    "en": "Write a guide"
+  },
+  "knowledge_from_ticket": {
+    "vi": "Tạo bài hướng dẫn từ phiếu",
+    "en": "Write a guide from this ticket"
+  },
+  "knowledge_search_hint": {
+    "vi": "Tìm theo triệu chứng, mã lỗi hoặc từ khóa…",
+    "en": "Search by symptom, error code or keyword…"
+  },
+  "knowledge_sort": {
+    "vi": "Sắp xếp",
+    "en": "Sort by"
+  },
+  "knowledge_recent": {
+    "vi": "Cập nhật gần nhất",
+    "en": "Recently updated"
+  },
+  "knowledge_popular": {
+    "vi": "Phổ biến nhất",
+    "en": "Most popular"
+  },
+  "knowledge_tab_published": {
+    "vi": "Tất cả bài viết",
+    "en": "All published guides"
+  },
+  "knowledge_tab_public": {
+    "vi": "Công khai cho người dùng",
+    "en": "Public to staff"
+  },
+  "knowledge_tab_internal": {
+    "vi": "Nội bộ kỹ thuật",
+    "en": "Internal IT"
+  },
+  "knowledge_tab_mine": {
+    "vi": "Bài viết của tôi / Bản nháp",
+    "en": "My guides and drafts"
+  },
+  "knowledge_tab_review": {
+    "vi": "Chờ duyệt",
+    "en": "Pending review"
+  },
+  "knowledge_status_DRAFT": {
+    "vi": "Bản nháp",
+    "en": "Draft"
+  },
+  "knowledge_status_PENDING_REVIEW": {
+    "vi": "Chờ duyệt",
+    "en": "Pending review"
+  },
+  "knowledge_save_draft": {
+    "vi": "Lưu bản nháp",
+    "en": "Save draft"
+  },
+  "knowledge_submit_review": {
+    "vi": "Gửi duyệt xuất bản",
+    "en": "Submit for review"
+  },
+  "knowledge_publish": {
+    "vi": "Xuất bản",
+    "en": "Publish"
+  },
+  "knowledge_approve": {
+    "vi": "Duyệt và xuất bản",
+    "en": "Approve and publish"
+  },
+  "knowledge_return": {
+    "vi": "Trả về bản nháp",
+    "en": "Return to draft"
+  },
+  "knowledge_suggest_edit": {
+    "vi": "Đề xuất chỉnh sửa",
+    "en": "Suggest an edit"
+  },
+  "knowledge_draft_saved": {
+    "vi": "Đã lưu bản nháp.",
+    "en": "Draft saved."
+  },
+  "knowledge_sent_for_review": {
+    "vi": "Đã gửi bài viết cho quản trị viên duyệt.",
+    "en": "Guide submitted for review."
+  },
+  "knowledge_published_saved": {
+    "vi": "Đã cập nhật bài xuất bản.",
+    "en": "Published guide updated."
+  },
+  "knowledge_views": {
+    "vi": "{count} lượt xem",
+    "en": "{count} views"
+  },
+  "knowledge_helpful_pct": {
+    "vi": "{count}% hữu ích",
+    "en": "{count}% helpful"
+  },
+  "knowledge_updated": {
+    "vi": "Cập nhật",
+    "en": "Updated"
+  },
+  "knowledge_not_helpful": {
+    "vi": "Chưa hữu ích",
+    "en": "Not helpful"
+  },
+  "knowledge_feedback_saved": {
+    "vi": "Đã lưu đánh giá.",
+    "en": "Feedback saved."
+  },
+  "knowledge_copy": {
+    "vi": "Sao chép liên kết",
+    "en": "Copy link"
+  },
+  "knowledge_link_copied": {
+    "vi": "Đã sao chép liên kết bài hướng dẫn.",
+    "en": "Guide link copied."
+  },
+  "knowledge_copy_error": {
+    "vi": "Chưa sao chép được liên kết.",
+    "en": "Could not copy the link."
+  },
+  "knowledge_attach": {
+    "vi": "Gắn vào phiếu đang xử lý",
+    "en": "Attach to an open ticket"
+  },
+  "knowledge_select_ticket": {
+    "vi": "Chọn phiếu hỗ trợ",
+    "en": "Select a support ticket"
+  },
+  "knowledge_link_added": {
+    "vi": "Đã thêm bài hướng dẫn vào phần trao đổi của phiếu.",
+    "en": "Guide attached to the ticket conversation."
   }
 }

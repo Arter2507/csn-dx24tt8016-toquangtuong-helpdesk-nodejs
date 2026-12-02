@@ -1,0 +1,94 @@
+.task-drawer .drawer-workflow {
+  block-size: 100%;
+  min-block-size: 0;
+}
+.task-drawer .drawer-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  display: block;
+}
+.task-drawer .drawer-footer {
+  justify-content: space-between;
+}
+.task-drawer .drawer-footer > div,
+.task-drawer .task-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.task-drawer .task-header-actions {
+  align-self: start;
+}
+.task-drawer .task-editor-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.task-drawer .task-input-pair {
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
+  align-items: center;
+}
+.task-drawer .task-input-pair > :is(input, select) {
+  flex: 1;
+  min-inline-size: 0;
+}
+.task-drawer .task-calendar-trigger {
+  position: relative;
+}
+.task-drawer .task-calendar-trigger input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  inset-block-start: 2rem;
+}
+.task-drawer section {
+  margin-block: 1rem 0;
+}
+.task-drawer section h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+}
+.task-drawer .task-link-row,
+.task-drawer .task-check-row,
+.task-drawer .task-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-inline-size: 0;
+  padding: 0.35rem;
+}
+.task-drawer .task-link-row {
+  border-bottom: 1px solid var(--ds-border);
+}
+.task-drawer .task-link-row a,
+.task-drawer .task-check-row input[type='text'] {
+  flex: 1;
+  min-inline-size: 0;
+}
+.task-drawer .task-suggestions {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 0.65rem;
+  max-height: 12rem;
+  overflow: auto;
+  padding: 0.35rem;
+  box-shadow: var(--ds-shadow-card);
+}
+.task-drawer .task-suggestion {
+  cursor: pointer;
+}
+.task-drawer .task-suggestion:hover {
+  background: var(--ds-surface-soft);
+}
+@media (max-width: 450px) {
+  .task-drawer .task-editor-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .task-drawer .drawer-footer {
+    flex-wrap: wrap;
+  }
+}
