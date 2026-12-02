@@ -1,144 +1,299 @@
-<div class="page-heading">
+<header class="page-heading report-heading">
   <div>
     <h1>{{ 'reports_insights' | t }}</h1>
-    <p>{{ 'see_requests_by_category_date_and_status' | t }}</p>
+    <p>{{ 'report_description' | t }}</p>
   </div>
-</div>
+  <button
+    class="primary"
+    type="button"
+    popovertarget="report-export"
+    [disabled]="!tickets() || loading()"
+  >
+    <i class="bi bi-download" aria-hidden="true"></i> {{ 'report_export' | t }}
+    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+  </button>
+  <div id="report-export" class="report-export" #exportMenu popover="auto">
+    <label class="field"
+      >{{ 'report_export_scope' | t }}
+      <select [ngModel]="exportScope()" (ngModelChange)="exportScope.set($event)">
+        <option value="summary">{{ 'report_export_summary' | t }}</option>
+        <option value="details">{{ 'report_export_details' | t }}</option>
+      </select>
+    </label>
+    <div class="report-buttons">
+      <button class="secondary" type="button" (click)="export('xlsx', exportMenu)">
+        Excel (.xlsx)
+      </button>
+      <button class="secondary" type="button" (click)="export('pdf', exportMenu)">PDF</button>
+      <button class="secondary" type="button" (click)="export('csv', exportMenu)">CSV</button>
+    </div>
+  </div>
+</header>
+
 @if (error()) {
   <div class="notice error" role="alert">
     {{ 'we_couldnt_load_the_report' | t }}
-    <button class="secondary" (click)="load()">{{ 'try_again' | t }}</button>
+    <button class="secondary" type="button" (click)="load()">{{ 'try_again' | t }}</button>
   </div>
-} @else if (tickets() !== null) {
-  <div class="stack">
-    <form class="panel toolbar report-toolbar" (ngSubmit)="apply()">
+} @else if (!tickets()) {
+  <app-loading />
+} @else {
+  <form class="panel report-filter" (ngSubmit)="apply()">
+    <label class="field"
+      >{{ 'time_period' | t }}
+      <select name="preset" [ngModel]="preset" (ngModelChange)="setPeriod($event)">
+        <option value="custom">{{ 'report_custom_range' | t }}</option>
+        <option value="month">{{ 'report_this_month' | t }}</option>
+        <option value="quarter">{{ 'report_this_quarter' | t }}</option>
+      </select>
+    </label>
+    <label class="field"
+      >{{ 'report_date_mode' | t }}
+      <select name="dateMode" [ngModel]="mode" (ngModelChange)="setMode($event)">
+        <option value="range">{{ 'report_date_range' | t }}</option>
+        <option value="single">{{ 'report_date_single' | t }}</option>
+        <option value="multiple">{{ 'report_date_multiple' | t }}</option>
+      </select>
+    </label>
+    @if (mode === 'multiple') {
       <label class="field"
-        >{{ 'time_period' | t }}
-        <select name="days" [ngModel]="days" (ngModelChange)="days = $event; apply()">
-          @for (option of periods; track option.value) {
-            <option [ngValue]="option.value">{{ option.label | t }}</option>
+        >{{ 'report_date_single' | t }}<input #multiDate type="date" (change)="addDate(multiDate)"
+      /></label>
+      <div class="report-selected-days">
+        @for (day of form.dates; track day) {
+          <button class="secondary" type="button" (click)="removeDate(day)">
+            {{ day }} <i class="bi bi-x" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    } @else {
+      <label class="field"
+        >{{ (mode === 'single' ? 'report_date_single' : 'report_start') | t }}
+        <input
+          name="start"
+          type="date"
+          [ngModel]="form.start"
+          (ngModelChange)="setDate('start', $event)"
+          required
+        />
+      </label>
+      @if (mode === 'range') {
+        <label class="field"
+          >{{ 'report_end' | t }}
+          <input
+            name="end"
+            type="date"
+            [min]="form.start"
+            [ngModel]="form.end"
+            (ngModelChange)="setDate('end', $event)"
+            required
+          />
+        </label>
+      }
+    }
+    <label class="report-compare"
+      ><input name="compare" type="checkbox" [(ngModel)]="form.compare" />{{
+        'report_compare' | t
+      }}</label
+    >
+    @for (key of dimensionOptions; track key) {
+      <label class="field"
+        >{{ 'report_filter_' + key | t }}
+        <select [name]="key" [(ngModel)]="form[key]">
+          <option value="">{{ 'all' | t }}</option>
+          @for (item of options()[key]; track item.id) {
+            <option [value]="item.id">{{ item.label }}</option>
           }
         </select>
       </label>
-      <label class="field"
-        >{{ 'request_category' | t }}
-        <select
-          name="categoryId"
-          [ngModel]="categoryId"
-          (ngModelChange)="categoryId = $event; apply()"
-        >
-          <option [ngValue]="0">{{ 'all_categories' | t }}</option>
-          @for (item of categories(); track item.id) {
-            <option [ngValue]="item.id">{{ i18n.category(item) }}</option>
-          }
-        </select>
-      </label>
-      <label class="field"
-        >{{ 'status' | t }}
-        <select name="status" [ngModel]="status" (ngModelChange)="status = $event; apply()">
-          <option value="">{{ 'all_statuses' | t }}</option>
-          @for (item of statuses; track item.value) {
-            <option [value]="item.value">{{ item.label | t }}</option>
-          }
-        </select>
-      </label>
-      <div class="toolbar-actions">
-        <button
-          type="button"
-          [attr.aria-label]="'refresh_data' | t"
-          [attr.title]="'refresh_data' | t"
-          class="icon-button refresh-icon"
-          (click)="load()"
-        >
-          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-        </button>
-        <button class="primary" type="submit">
-          <i class="bi bi-funnel" aria-hidden="true"></i> {{ 'apply' | t }}
-        </button>
-        <button class="text-button" type="button" (click)="clearFilters()">
-          {{ 'clear_filters' | t }}
-        </button>
+    }
+    <div class="report-buttons">
+      <button class="primary" type="submit" [disabled]="loading()">{{ 'apply' | t }}</button>
+      <button
+        class="icon-button"
+        type="button"
+        (click)="reset()"
+        [attr.title]="'clear_filters' | t"
+        [attr.aria-label]="'clear_filters' | t"
+      >
+        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+      </button>
+    </div>
+    @if (invalid()) {
+      <div class="notice error" role="alert">{{ 'report_invalid_range' | t }}</div>
+    }
+  </form>
+
+  @if (loading()) {
+    <app-loading />
+  } @else {
+    <nav class="report-tabs" [attr.aria-label]="'reports_insights' | t">
+      @for (topic of tabs; track topic) {
         <button
           class="secondary"
           type="button"
-          [disabled]="!filtered().length"
-          (click)="exportReport()"
+          [attr.aria-pressed]="tab() === topic"
+          (click)="tab.set(topic)"
         >
-          <i class="bi bi-download" aria-hidden="true"></i> {{ 'download_csv' | t }}
+          {{ 'report_tab_' + topic | t }}
         </button>
-      </div>
-    </form>
-    <helpdesk-stat-cards [tickets]="filtered()" [report]="true" />
-    <helpdesk-sla-metrics [tickets]="filtered()" />
-    <div class="charts">
-      <section class="panel">
-        <h2>{{ 'requests_by_category' | t }}</h2>
-        <p class="section-note">{{ period() | t }} {{ 'request_count' | t }}</p>
-        @if (summary().length) {
-          <ul class="category-bars">
-            @for (row of summary(); track row.id) {
-              <li>
-                <span>{{ row.name }}</span
-                ><span class="category-track" aria-hidden="true">
-                  <span
-                    class="category-fill"
-                    [style.width.%]="(row.total / maximum()) * 100"
-                  ></span> </span
-                ><strong>{{ row.total }}</strong>
-              </li>
-            }
-          </ul>
-        } @else {
-          <div class="empty-data">
-            <i class="bi bi-bar-chart" aria-hidden="true"></i>
-            <p>{{ 'no_requests_match_these_filters' | t }}</p>
-          </div>
-        }
-      </section>
-      <helpdesk-status-chart [tickets]="filtered()" [period]="period()" />
-    </div>
-    <section class="panel">
-      <h2>{{ 'category_summary' | t }}</h2>
-      <p class="section-note" role="status">
-        {{ scope() }} · {{ filtered().length }} {{ 'requests' | t }}
-      </p>
-      @if (summary().length) {
-        <div
-          class="table-scroll"
-          role="region"
-          [attr.aria-label]="'category_summary' | t"
-          tabindex="0"
-        >
-          <table appDataTable="report-categories">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'request_category' | t }}</th>
-                <th scope="col">{{ 'count' | t }}</th>
-                <th scope="col">{{ 'closed' | t }}</th>
-                <th scope="col">{{ 'in_progress' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of summary(); track row.id) {
-                <tr>
-                  <td>{{ row.name }}</td>
-                  <td>{{ row.total }}</td>
-                  <td>
-                    <span class="badge" data-tone="success">{{ row.closed }}</span>
-                  </td>
-                  <td>
-                    <span class="badge" data-tone="info">{{ row.progress }}</span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      }
+    </nav>
+
+    <section class="panel report-kpis" [attr.aria-label]="'report_export_summary' | t">
+      @for (key of kpis; track key) {
+        <div>
+          <span>{{ 'report_metric_' + key | t }}</span>
+          <strong>{{ value(key, total()[key]) }}</strong>
+          @if (previous()) {
+            <small>{{ delta(key, total()[key]) }} · {{ 'report_prior_period' | t }}</small>
+          }
         </div>
-      } @else {
+      }
+    </section>
+
+    @if (tab() === 'category') {
+      <div class="report-charts">
+        <section class="panel">
+          <h2>{{ 'report_trend' | t }}</h2>
+          <div class="report-legend">
+            <span>{{ 'report_metric_received' | t }}</span
+            ><span>{{ 'report_trend_completed' | t }}</span>
+          </div>
+          <div class="report-trend">
+            @for (point of trend().points; track point.at) {
+              <div
+                class="report-point"
+                [attr.title]="date(point.at) + ' · ' + point.received + ' / ' + point.completed"
+              >
+                <div class="report-pair">
+                  <span [style.height.%]="(point.received * 100) / trend().max"></span>
+                  <span [style.height.%]="(point.completed * 100) / trend().max"></span>
+                </div>
+                @if (trend().points.length <= 10 || $index % 3 === 0) {
+                  <small>{{ date(point.at) }}</small>
+                }
+              </div>
+            }
+          </div>
+        </section>
+        <section class="panel">
+          <h2>{{ 'report_breakdown' | t }}</h2>
+          <div class="report-share">
+            @for (item of groups(); track item.id) {
+              @let share = (item.stats.received * 100) / total().received;
+              <div>
+                <span>{{ item.label }}</span
+                ><b>{{ item.stats.received }} · {{ number(share) }}%</b>
+                <progress [value]="share" max="100" [attr.aria-label]="item.label"></progress>
+              </div>
+            } @empty {
+              <p class="muted">{{ 'theres_no_data_for_these_filters' | t }}</p>
+            }
+          </div>
+        </section>
+      </div>
+    }
+
+    <section class="panel report-table">
+      <h2>{{ 'report_tab_' + tab() | t }}</h2>
+      <p class="muted">{{ 'report_drill_hint' | t }}</p>
+      <div
+        class="table-scroll"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'report_tab_' + tab() | t"
+      >
+        <table appDataTable="reports-columns" [customPreview]="true">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'name' | t }}</th>
+              @for (key of columns; track key) {
+                <th scope="col">{{ 'report_metric_' + key | t }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of groups(); track item.id) {
+              <tr>
+                <th scope="row">{{ item.label }}</th>
+                @for (key of columns; track key) {
+                  <td>
+                    <button
+                      type="button"
+                      class="text-button"
+                      [attr.data-metric]="key"
+                      (click)="showDrill(detail, item.label, key, item.rows)"
+                    >
+                      @if (key === 'completion' && item.stats.completion !== null) {
+                        <progress [value]="item.stats.completion" max="100"></progress>
+                      }
+                      {{ value(key, item.stats[key]) }}
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">{{ 'report_total' | t }}</th>
+              @for (key of columns; track key) {
+                <td>
+                  <button
+                    type="button"
+                    class="text-button"
+                    (click)="showDrill(detail, i18n.text('report_total'), key, cohort())"
+                  >
+                    {{ value(key, total()[key]) }}
+                  </button>
+                </td>
+              }
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      @if (!groups().length) {
         <p class="muted">{{ 'theres_no_data_for_these_filters' | t }}</p>
       }
     </section>
-  </div>
-} @else {
-  <app-loading />
+  }
 }
+
+<dialog #detail appRightDrawer #drawer="rightDrawer" aria-labelledby="report-detail-title">
+  <span class="drawer-resize" (pointerdown)="drawer.resize($event)" aria-hidden="true"></span>
+  <div class="drawer-workflow report-detail">
+    <header class="drawer-header">
+      <div>
+        <h2 id="report-detail-title">{{ drill()?.name }}</h2>
+        <div class="muted">{{ 'report_metric_' + (drill()?.key ?? 'received') | t }}</div>
+      </div>
+      <button
+        class="icon-button"
+        type="button"
+        (click)="drawer.close()"
+        [attr.aria-label]="'close' | t"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="drawer-body stack">
+      @for (row of drill()?.rows; track row.id) {
+        <a
+          class="report-ticket"
+          [routerLink]="['/admin-management/tickets', row.id, 'view']"
+          (click)="drawer.close()"
+        >
+          <span
+            ><b>{{ ticketReference(row) }}</b> {{ row['title'] }}</span
+          >
+          <span class="badge" [attr.data-tone]="ticketStatus(row)?.tone">{{
+            ticketStatus(row)?.label | t
+          }}</span>
+        </a>
+      } @empty {
+        <p class="muted">{{ 'no_matching_results' | t }}</p>
+      }
+    </div>
+  </div>
+</dialog>
