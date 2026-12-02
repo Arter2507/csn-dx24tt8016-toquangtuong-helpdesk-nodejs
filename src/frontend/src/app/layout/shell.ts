@@ -83,22 +83,20 @@ export class Shell {
       label: 'workspace',
       links: [
         { path: '/admin-management', label: 'overview', icon: 'bi-grid-1x2' },
-        { path: '/admin-management/dashboard/technician', label: 'technician', icon: 'bi-tools' },
-        { path: '/admin-management/tickets/folders', label: 'ticket_folders', icon: 'bi-folder2' },
         {
           path: '/admin-management/tickets',
           label: 'support_requests',
           icon: 'bi-ticket-perforated',
         },
-        { path: '/admin-management/live-support', label: 'live_support', icon: 'bi-chat-dots' },
+        { path: '/admin-management/tasks', label: 'agent_desk', icon: 'bi-kanban' },
         { path: '/admin-management/knowledge', label: 'knowledge', icon: 'bi-book' },
-        { path: '/admin-management/tasks', label: 'team_tasks', icon: 'bi-kanban' },
         { path: '/admin-management/notifications', label: 'notifications', icon: 'bi-bell' },
       ],
     },
     {
       label: 'administration',
       links: [
+        { path: '/admin-management/live-support', label: 'live_support', icon: 'bi-chat-dots' },
         { path: '/admin-management/categories', label: 'categories', icon: 'bi-tags' },
         { path: '/admin-management/reports', label: 'reports', icon: 'bi-bar-chart' },
         { path: '/admin-management/backup', label: 'backups_2', icon: 'bi-database' },
@@ -114,6 +112,7 @@ export class Shell {
     }),
   );
 
+  readonly directoryChild = signal(false);
   readonly crumbs = signal<{ label: string; path?: string }[]>([]);
   private readonly currentPath = signal('');
   readonly searchOpen = signal(false);
@@ -153,6 +152,11 @@ export class Shell {
         if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0);
       }
       const section = route?.url[1]?.path;
+      const directory =
+        portal === 'management' &&
+        this.visibleLink(base + '/categories') &&
+        (section === 'users' || path.startsWith('/admin-management/categories/'));
+      this.directoryChild.set(directory);
       const account = Number(
         route?.queryParamMap.get('account') ??
           route?.queryParamMap.get('requesterId') ??
@@ -186,11 +190,15 @@ export class Shell {
           ? [{ label: rootLabel }]
           : [
               { label: rootLabel, path: base },
+              ...(directory ? [{ label: 'categories', path: base + '/categories' }] : []),
               ...(section === 'tickets' && mode && mode !== 'list'
                 ? [{ label: ticketLabel, path: base + '/tickets' }]
                 : []),
               ...(section === 'users' && mode && mode !== 'list'
                 ? [{ label: 'members', path: base + '/users' }]
+                : []),
+              ...(directory && section === 'categories' && (mode === 'create' || mode === 'edit')
+                ? [{ label: 'ticket_types', path: base + '/categories/ticket-types' }]
                 : []),
               { label: current },
             ],
@@ -221,20 +229,14 @@ export class Shell {
         'settings:numbering',
       ],
       '/admin-management/tickets': ['ticket:list'],
-      '/admin-management/tickets/folders': ['ticket:list'],
       '/admin-management/live-support': ['chat:queue'],
       '/admin-management/reports': ['report:list'],
     }[path];
-    if (access)
-      return (
-        this.session.can(...access) &&
-        (path !== '/admin-management/tickets/folders' || !this.session.hasRole('USER'))
-      );
+    if (access) return this.session.can(...access);
     if (path === '/admin-management' && this.session.account()?.accessRoleId) return false;
     if (path === '/admin-management/backup') return this.session.allows('ADMIN');
     if (path === '/admin-management/tasks')
       return this.staffAccess() && !this.session.account()?.accessRoleId;
-    if (path === '/admin-management/dashboard/technician') return this.session.allows('TECHNICIAN');
     if (path === '/admin-management/knowledge')
       return this.session.mode() === 'mysql' && !this.session.hasRole('DISPATCHER');
     return true;
@@ -242,8 +244,6 @@ export class Shell {
 
   activeLink(link: string) {
     const path = this.currentPath();
-    if (link === '/admin-management/tickets' && path === '/admin-management/tickets/folders')
-      return false;
     return path === link || (link !== '/admin-management' && path.startsWith(link + '/'));
   }
 

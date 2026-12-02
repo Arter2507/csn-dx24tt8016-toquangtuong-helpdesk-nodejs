@@ -297,6 +297,10 @@ export class DataTable {
     const order = this.order().filter(
       (index) => !this.columns[index].hidden || this.locked(headers, index),
     );
+    const minimum = (index: number) =>
+      headers[index].querySelector('input[type=checkbox]')
+        ? 44
+        : Number(headers[index].dataset['columnMin']) || 116;
     const positions = new Map(order.map((index, position) => [index, position + 1]));
     this.table.style.setProperty(
       '--columns',
@@ -306,19 +310,15 @@ export class DataTable {
           const width = this.columns[index].width;
           const first =
             index === order.find((item) => !headers[item].querySelector('input[type=checkbox]'));
-          return `minmax(${width || 116}px, ${width ? width / 116 : first ? 1.45 : 1}fr)`;
+          const weight = Number(headers[index].dataset['columnWeight']) || (first ? 1.45 : 1);
+          return `minmax(${width || minimum(index)}px, ${width ? width / 116 : weight}fr)`;
         })
         .join(' '),
     );
     this.table.style.setProperty(
       '--table-min',
-      order.reduce(
-        (total, index) =>
-          total +
-          (this.columns[index].width ||
-            (headers[index].querySelector('input[type=checkbox]') ? 44 : 116)),
-        0,
-      ) + 'px',
+      order.reduce((total, index) => total + (this.columns[index].width || minimum(index)), 0) +
+        'px',
     );
     headers.forEach((header, index) => {
       this.bindHeader(header, index);

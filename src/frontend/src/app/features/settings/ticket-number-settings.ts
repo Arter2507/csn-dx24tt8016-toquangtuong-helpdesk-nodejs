@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Category } from '../categories/interfaces/category';
@@ -7,6 +7,7 @@ import { ApiResponse } from '../../core/http/api-response';
 import { formatTicketCode } from '../../shared/data/workspace-labels';
 import { I18n, Translate, errorKey } from '../../core/i18n/i18n';
 import { Loading } from '../../shared/ui/loading';
+import { PageStepper, pageOf } from '../../shared/ui/page-stepper';
 
 interface NumberRule {
   categoryId: number;
@@ -20,7 +21,7 @@ interface NumberRule {
 
 @Component({
   selector: 'app-ticket-number-settings',
-  imports: [FormsModule, Translate, Loading],
+  imports: [FormsModule, Translate, Loading, PageStepper],
   templateUrl: './ticket-number-settings.html',
 })
 export class TicketNumberSettings implements OnInit {
@@ -29,6 +30,8 @@ export class TicketNumberSettings implements OnInit {
   private readonly url = '/api/v1/settings/ticket-number-rules';
   readonly i18n = inject(I18n);
   readonly rows = signal<NumberRule[] | null>(null);
+  readonly page = signal(1);
+  readonly numberPage = computed(() => pageOf(this.rows() ?? [], this.page(), 5));
   readonly loadError = signal('');
   readonly saving = signal<number | null>(null);
   readonly draft = signal<NumberRule | null>(null);

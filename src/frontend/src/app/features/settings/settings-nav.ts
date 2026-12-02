@@ -18,15 +18,6 @@ import { Session } from '../../core/auth/session';
       >
         <i class="bi bi-palette" aria-hidden="true"></i>{{ 'theme_settings' | t }}
       </a>
-      @if (!personal && (session.allows('OWNER') || session.can('settings:numbering'))) {
-        <a
-          [routerLink]="settingsPath"
-          [queryParams]="{ section: 'numbering' }"
-          [attr.aria-current]="active() === 'numbering' ? 'page' : null"
-        >
-          <i class="bi bi-hash" aria-hidden="true"></i>{{ 'numbering_settings' | t }}
-        </a>
-      }
       @if (!personal && session.hasRole('ADMIN')) {
         <a
           routerLink="/admin-management/settings/organizations"
@@ -47,7 +38,7 @@ import { Session } from '../../core/auth/session';
   `,
 })
 export class SettingsNav {
-  readonly active = input.required<'general' | 'numbering' | 'organization' | 'sla' | 'theme'>();
+  readonly active = input.required<'general' | 'organization' | 'sla' | 'theme'>();
   readonly session = inject(Session);
   readonly personal = inject(ActivatedRoute).snapshot.data['portal'] === 'help';
   readonly settingsPath = this.personal ? '/help-center/settings' : '/admin-management/settings';

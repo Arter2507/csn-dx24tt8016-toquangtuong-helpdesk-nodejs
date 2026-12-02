@@ -213,22 +213,29 @@
   }
   <main #content id="main-content" tabindex="-1">
     @if (showWorkspace) {
-      <nav class="breadcrumbs" [attr.aria-label]="'breadcrumbs' | t">
-        <ol>
-          @for (crumb of crumbs(); track $index) {
-            <li>
-              @if (!$first) {
-                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-              }
-              @if (crumb.path) {
-                <a [routerLink]="crumb.path">{{ crumb.label | t }}</a>
-              } @else {
-                <span aria-current="page">{{ crumb.label | t }}</span>
-              }
-            </li>
-          }
-        </ol>
-      </nav>
+      <div class="workspace-crumb-row">
+        <nav class="breadcrumbs" [attr.aria-label]="'breadcrumbs' | t">
+          <ol>
+            @for (crumb of crumbs(); track $index) {
+              <li>
+                @if (!$first) {
+                  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                }
+                @if (crumb.path) {
+                  <a [routerLink]="crumb.path">{{ crumb.label | t }}</a>
+                } @else {
+                  <span aria-current="page">{{ crumb.label | t }}</span>
+                }
+              </li>
+            }
+          </ol>
+        </nav>
+        @if (directoryChild()) {
+          <a class="directory-back" routerLink="/admin-management/categories">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>{{ 'directory_back' | t }}
+          </a>
+        }
+      </div>
     }
     <div class="route-view"><router-outlet /></div>
   </main>

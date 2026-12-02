@@ -83,8 +83,8 @@ interface EmployeeRule {
             {{ 'employee_department_suffix' | t }}
           </label>
           <p class="muted">{{ 'employee_department_suffix_help' | t }}</p>
-          <div>
-            <span>{{ 'employee_numbering_example' | t }}</span>
+          <div class="numbering-preview">
+            <span>{{ 'preview' | t }}</span>
             <b class="status-badge">{{ preview(draft) }}</b>
           </div>
           <div>
@@ -117,7 +117,7 @@ export class EmployeeNumbering {
     const digits = Math.min(9, Math.max(1, rule.digits || 1));
     const number =
       rule.numberType === 'RANDOM'
-        ? '7'.repeat(digits)
+        ? '1'.padStart(digits, '0')
         : String(rule.nextNumber ?? '').padStart(digits, '0');
     return prefix + number + (rule.departmentSuffix ? '-IT' : '');
   }

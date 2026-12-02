@@ -46,13 +46,14 @@ const managementPages: Routes = [
     path: '',
     pathMatch: 'full',
     data: { access: 'ADMIN' },
-    loadComponent: () => import('./features/overview/pages').then((module) => module.Dashboard),
+    loadComponent: () =>
+      import('./features/overview/admin-dashboard').then((module) => module.AdminDashboard),
   },
   {
     path: 'dashboard/technician',
     loadComponent: () =>
       import('./features/overview/role-dashboard').then((module) => module.RoleDashboard),
-    data: { role: 'technician', access: 'TECHNICIAN', crumb: 'technician' },
+    data: { role: 'technician', access: 'TECHNICIAN', crumb: 'overview' },
   },
   {
     path: 'live-support',
@@ -62,9 +63,17 @@ const managementPages: Routes = [
   transcript,
   {
     path: 'tickets/folders',
-    loadComponent: () =>
-      import('./features/workspace/ticket-folders').then((module) => module.TicketFolders),
-    data: { permission: ['ticket:list'], crumb: 'ticket_folders' },
+    redirectTo: ({ queryParams }) => {
+      const { category, year, ...params } = queryParams;
+      return inject(Router).createUrlTree(['/admin-management/tickets'], {
+        queryParams: {
+          ...params,
+          view: 'folders',
+          catalogCategoryId: params['catalogCategoryId'] ?? category,
+          createdYear: params['createdYear'] ?? year,
+        },
+      });
+    },
   },
   {
     path: 'tickets/:id/view',
@@ -145,12 +154,12 @@ const managementPages: Routes = [
   {
     path: 'tasks',
     loadComponent: () => import('./features/tasks/tasks').then((module) => module.TasksPage),
-    data: { access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER'], builtInOnly: true, crumb: 'team_tasks' },
+    data: { access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER'], builtInOnly: true, crumb: 'agent_desk' },
   },
   {
     path: 'reports',
     data: { permission: ['report:list'] },
-    loadComponent: () => import('./features/overview/pages').then((module) => module.Reports),
+    loadComponent: () => import('./features/overview/reports').then((module) => module.Reports),
   },
   {
     path: 'backup',
@@ -181,8 +190,11 @@ const managementPages: Routes = [
   },
   {
     path: 'categories/employee-numbering',
-    pathMatch: 'full',
-    redirectTo: '/admin-management/settings?section=numbering',
+    loadComponent: () =>
+      import('./features/directory/directory-numbering').then(
+        (module) => module.DirectoryNumbering,
+      ),
+    data: { permission: ['settings:numbering'], crumb: 'numbering_settings' },
   },
   {
     path: 'categories/departments',

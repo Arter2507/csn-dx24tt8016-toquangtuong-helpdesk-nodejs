@@ -372,40 +372,37 @@
   appRightDrawer
   #categoryDrawer
   #drawer="rightDrawer"
+  class="entity-drawer category-drawer"
   [dirty]="dirty"
   [attr.aria-label]="'ticket_types' | t"
 >
   <span class="drawer-resize" aria-hidden="true" (pointerdown)="drawer.resize($event)"></span>
   @if (preview(); as row) {
     <header class="drawer-header">
-      <div>
-        <div class="drawer-identity">
-          <span class="status-badge">{{ row.code }}</span>
-          <span class="iam-status" [attr.data-status]="row.isActive ? 'ACTIVE' : 'DISABLED'">{{
-            (row.isActive ? 'in_use' : 'inactive') | t
-          }}</span>
+      <div class="entity-heading">
+        <app-entity-mark icon="bi-tags" />
+        <div>
+          <h2>{{ i18n.category(row) }}</h2>
+          <div class="drawer-identity">
+            <code>{{ row.code }}</code>
+            <span class="entity-status" [attr.data-state]="row.isActive ? 'ACTIVE' : 'DISABLED'">
+              {{ (row.isActive ? 'in_use' : 'not_in_use') | t }}
+            </span>
+          </div>
         </div>
-        <h2>{{ i18n.category(row) }}</h2>
       </div>
-      <div class="iam-actions">
-        @if (!editing()) {
-          <button class="secondary" type="button" (click)="editing.set(true)">
-            {{ 'edit' | t }}
-          </button>
-        }
-        <button
-          class="icon-button"
-          type="button"
-          (click)="drawer.close()"
-          [attr.aria-label]="'close' | t"
-        >
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
-      </div>
+      <button
+        class="icon-button"
+        type="button"
+        (click)="drawer.close()"
+        [attr.aria-label]="'close' | t"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
     </header>
     <div class="drawer-body">
-      @if (error) {
-        <p class="notice error" role="alert">{{ error | t }}</p>
+      @if (error || statusError) {
+        <p class="notice error" role="alert">{{ error || statusError | t }}</p>
       }
       @if (notice) {
         <p class="notice success" role="status">{{ notice | t }}</p>
@@ -413,23 +410,78 @@
       @if (editing()) {
         <ng-container [ngTemplateOutlet]="categoryForm" />
       } @else {
-        <dl class="drawer-highlights">
-          <div>
-            <dt>{{ 'name' | t }}</dt>
-            <dd>{{ i18n.category(row) }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'catalog_parent' | t }}</dt>
-            <dd>{{ pathsById().get(row.parentId ?? 0) || '—' }}</dd>
-          </div>
-        </dl>
+        <section class="entity-section">
+          <h3>{{ 'directory_configuration' | t }}</h3>
+          <dl class="entity-values">
+            <div>
+              <dt>{{ 'catalog_parent' | t }}</dt>
+              <dd>{{ pathsById().get(row.parentId ?? 0) || ('catalog_root' | t) }}</dd>
+            </div>
+            @if (usage(); as data) {
+              <div>
+                <dt>{{ 'category_usage_tickets' | t }}</dt>
+                <dd>{{ data.tickets }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'category_routing_units' | t }}</dt>
+                <dd class="entity-chips">
+                  @for (unit of data.units; track unit.id) {
+                    <span class="badge">{{ unit.name }}</span>
+                  } @empty {
+                    {{ 'category_no_routing_units' | t }}
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+          @if (usageError()) {
+            <p class="notice error" role="alert">{{ usageError() | t }}</p>
+          }
+        </section>
+        <section class="entity-section">
+          <h3>{{ 'category_children_count' | t: { count: children().length } }}</h3>
+          <ul class="entity-rows">
+            @for (child of children(); track child.id) {
+              <li>
+                <button class="entity-row-button" type="button" (click)="openCategory(child.id)">
+                  <i class="bi bi-tag" aria-hidden="true"></i
+                  ><strong>{{ i18n.category(child) }}</strong>
+                  <span
+                    class="entity-status"
+                    [attr.data-state]="child.isActive ? 'ACTIVE' : 'DISABLED'"
+                  >
+                    {{ (child.isActive ? 'in_use' : 'not_in_use') | t }}
+                  </span>
+                  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'category_no_children' | t }}</li>
+            }
+          </ul>
+        </section>
         @if (row.updatedAt) {
-          <fieldset class="iam-fieldset">
-            <legend>{{ 'history' | t }}</legend>
-            <span>{{ 'record_updated' | t }} · {{ row.updatedAt | date: 'short' }}</span>
-          </fieldset>
+          <section class="entity-section entity-history">
+            <h3>{{ 'directory_system_data' | t }}</h3>
+            <dl class="entity-values">
+              <div>
+                <dt>{{ 'record_updated' | t }}</dt>
+                <dd>{{ row.updatedAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
+              </div>
+            </dl>
+          </section>
         }
       }
     </div>
+    @if (!editing()) {
+      <footer class="drawer-footer">
+        <button class="secondary" type="button" [disabled]="saving" (click)="toggleCategory(row)">
+          {{ (row.isActive ? 'deactivate_action' : 'activate_action') | t }}
+        </button>
+        <button class="primary" type="button" [disabled]="saving" (click)="editing.set(true)">
+          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
+        </button>
+      </footer>
+    }
   }
 </dialog>

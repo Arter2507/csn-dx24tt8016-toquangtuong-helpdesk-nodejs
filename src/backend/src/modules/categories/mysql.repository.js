@@ -22,6 +22,24 @@ async function changeCatalog(change) {
   }
 }
 export const mysqlRepository = {
+  async usage(categoryId, organizationId) {
+    const [[category]] = await pool.execute('SELECT id FROM categories WHERE id = ?', [categoryId]);
+    if (!category) throw new AppError(404, 'NOT_FOUND');
+    const [[[count]], [units]] = await Promise.all([
+      pool.execute(
+        'SELECT COUNT(*) AS total FROM tickets t JOIN organization_members m ON m.user_id = t.requester_id ' +
+        'WHERE t.category_id = ? AND t.archived_at IS NULL AND m.organization_id = ?',
+        [categoryId, organizationId],
+      ),
+      pool.execute(
+        'SELECT id, name FROM organization_units WHERE organization_id = ? AND is_active = 1 AND deleted_at IS NULL ' +
+        'AND can_process_tickets = 1 AND (scope_categories IS NULL OR JSON_CONTAINS(scope_categories, JSON_ARRAY(?))) ' +
+        'ORDER BY scope_categories IS NULL, name, id',
+        [organizationId, categoryId],
+      ),
+    ]);
+    return { tickets: Number(count.total), units: units.map(({ id, name }) => ({ id: Number(id), name })) };
+  },
   batchState(ids, isActive) {
     return changeCatalog(async (connection, rows) => {
       const selected = new Set(ids);

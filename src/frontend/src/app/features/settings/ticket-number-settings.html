@@ -12,9 +12,9 @@
   @if (feedback()?.error === false) {
     <p class="notice success" role="status">{{ 'ticket_number_saved' | t }}</p>
   }
-  @if (rows(); as rules) {
+  @if (rows()) {
     <ul class="number-rule-list">
-      @for (row of rules; track row.categoryId) {
+      @for (row of numberPage().rows; track row.categoryId) {
         <li>
           <div class="number-rule-heading">
             <div>
@@ -117,6 +117,11 @@
         <li class="muted">{{ 'ticket_number_no_categories' | t }}</li>
       }
     </ul>
+    <app-page-stepper
+      [page]="numberPage().page"
+      [pages]="numberPage().pages"
+      (moved)="page.set($event); draft.set(null)"
+    />
   } @else if (!loadError()) {
     <app-loading />
   }

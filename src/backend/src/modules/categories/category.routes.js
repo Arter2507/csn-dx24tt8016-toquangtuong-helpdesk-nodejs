@@ -15,6 +15,10 @@ export function categoryRoutes(repository, authorizeWrite = (req, res, next) => 
     res.json({ success: true, data: { count }, meta: null });
   });
   router.get('/:id', validate(idSchema, 'params'), controller.find);
+  if (repository.usage) router.get('/:id/usage', authorizeWrite, validate(idSchema, 'params'), async (req, res) => {
+    const data = await repository.usage(req.validated.params.id, req.account.organizationId);
+    res.json({ success: true, data, meta: null });
+  });
   router.post('/', authorizeWrite, validate(createSchema, 'body'), controller.create);
   router.patch('/:id', authorizeWrite, validate(idSchema, 'params'), validate(updateSchema, 'body'), controller.update);
   return router;

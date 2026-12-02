@@ -1,3 +1,5 @@
+import { EntityMark } from '../../shared/ui/entity-mark';
+import { Session } from '../../core/auth/session';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RightDrawer } from '../../shared/ui/right-drawer';
 import { DataTable } from '../../shared/ui/data-table';
@@ -17,9 +19,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Category } from './interfaces/category';
-import { PageMeta } from '../../core/http/api-response';
+import { ApiResponse, PageMeta } from '../../core/http/api-response';
 import { CategoryService } from './services/category.service';
 import { Router, RouterLink } from '@angular/router';
 import { catalogPaths } from './catalog';
@@ -36,11 +38,19 @@ import { catalogPaths } from './catalog';
     NgTemplateOutlet,
     DatePipe,
     RightDrawer,
+    EntityMark,
   ],
   templateUrl: './categories-page.html',
 })
 export class CategoriesPage implements OnInit {
   readonly i18n = inject(I18n);
+  readonly session = inject(Session);
+  private readonly http = inject(HttpClient);
+  readonly usage = signal<{ tickets: number; units: { id: number; name: string }[] } | null>(null);
+  readonly usageError = signal('');
+  readonly children = computed(() =>
+    this.catalog().filter((row) => row.parentId === this.preview()?.id),
+  );
   private readonly service = inject(CategoryService);
   private readonly router = inject(Router);
   private readonly view = inject(ChangeDetectorRef);
@@ -153,8 +163,9 @@ export class CategoriesPage implements OnInit {
     this.notice = this.statusError = '';
     const isActive = !row.isActive;
     this.service.update(row.id, { isActive }).subscribe({
-      next: () => {
+      next: ({ data }) => {
         row.isActive = isActive;
+        if (this.preview()?.id === data.id) this.preview.set(data);
         this.catalog.update((rows) =>
           rows.map((item) => (item.id === row.id ? { ...item, isActive } : item)),
         );
@@ -219,10 +230,28 @@ export class CategoriesPage implements OnInit {
     if (!row) return;
     this.error = '';
     this.notice = '';
+    this.statusError = '';
     this.preview.set(row);
     this.edit(row);
     this.editing.set(edit);
-    this.categoryDrawer()?.nativeElement.showModal();
+    const dialog = this.categoryDrawer()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    this.usage.set(null);
+    this.usageError.set('');
+    if (this.session.mode() === 'mysql') {
+      this.http
+        .get<ApiResponse<NonNullable<ReturnType<typeof this.usage>>>>(
+          '/api/v1/categories/' + id + '/usage',
+        )
+        .subscribe({
+          next: ({ data }) => {
+            if (this.preview()?.id === id) this.usage.set(data);
+          },
+          error: (error) => {
+            if (this.preview()?.id === id) this.usageError.set(errorKey(error));
+          },
+        });
+    }
   }
 
   edit(row: Category) {
