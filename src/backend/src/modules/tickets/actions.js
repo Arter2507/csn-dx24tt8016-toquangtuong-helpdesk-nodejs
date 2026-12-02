@@ -5,7 +5,7 @@ import { AppError } from '../../shared/errors.js';
 import { validate } from '../../middlewares/validate.js';
 import { idSchema } from '../categories/category.validator.js';
 import { insertEvent, ticketsMysql } from './mysql.repository.js';
-import { statuses } from './tickets.js';
+import { statuses, ticketListFields } from './tickets.js';
 import { canHandle, canMonitorTickets, isAdmin, isDispatcher, isTechnician } from './ticket-access.js';
 import { causeCodes, resolutionCodes } from './resolution.js';
 import { assignmentDueAt, awaitingAssignment } from './assignment-policy.js';
@@ -25,6 +25,11 @@ async function visibleTicket(req) {
 
 function requireDispatcher(req, res, next) {
   if (!isDispatcher(req.account)) return next(new AppError(403, 'FORBIDDEN'));
+  next();
+}
+
+function requireAssigner(req, res, next) {
+  if (!isDispatcher(req.account) && !isAdmin(req.account)) return next(new AppError(403, 'FORBIDDEN'));
   next();
 }
 
@@ -60,12 +65,30 @@ export function registerTicketActions(app) {
     ]);
     res.json({ success: true, data: { ...counts, activeChats: Number(chats[0]?.total ?? 0), tickets, chats }, meta: null });
   });
-  app.get('/api/v1/tickets/folders', requirePermission('ticket:list'), async (req, res) => {
-    if (!canMonitorTickets(req.account) && !isTechnician(req.account)) throw new AppError(403, 'FORBIDDEN');
-    const data = await ticketsMysql.folders(req.account);
-    res.json({ success: true, data, meta: null });
+  app.get('/api/v1/tickets/folders', requirePermission('ticket:list'),
+    validate(z.object({
+      ...ticketListFields, search: z.string().trim().max(100).optional(), filter: z.enum(statuses).optional(),
+    }), 'query'),
+    async (req, res) => {
+      if (!canMonitorTickets(req.account) && !isTechnician(req.account)) throw new AppError(403, 'FORBIDDEN');
+      const data = await ticketsMysql.folders(req.account, req.validated.query);
+      res.json({ success: true, data, meta: null });
+    });
+  app.get('/api/v1/tickets/overview-workload', requirePermission('ticket:list'), async (req, res) => {
+    if (!isAdmin(req.account)) throw new AppError(403, 'FORBIDDEN');
+    const org = req.account.organizationId;
+    const [rows] = await pool.execute(`
+      SELECT u.id, u.full_name AS name, COUNT(t.id) AS count
+      FROM organization_members m JOIN users u ON u.id = m.user_id
+      LEFT JOIN tickets t ON t.assignee_id = u.id AND t.archived_at IS NULL
+        AND t.status IN ('NEW', 'IN_PROGRESS')
+        AND t.requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
+      WHERE m.organization_id = ? AND m.role = 'TECHNICIAN' AND u.is_active = 1 AND u.password_hash IS NOT NULL
+      GROUP BY u.id, u.full_name
+      ORDER BY count DESC, name, u.id LIMIT 5`, [org, org]);
+    res.json({ success: true, data: rows.map(row => ({ ...row, id: Number(row.id), count: Number(row.count) })), meta: null });
   });
-  app.get('/api/v1/tickets/technicians', requirePermission('ticket:assign'), requireDispatcher,
+  app.get('/api/v1/tickets/technicians', requirePermission('ticket:assign'), requireAssigner,
     validate(z.object({ categoryId: z.coerce.number().int().positive().safe() }), 'query'),
     async (req, res) => {
       const data = await ticketsMysql.technicians(req.validated.query.categoryId, req.account.organizationId);
@@ -85,19 +108,26 @@ export function registerTicketActions(app) {
     res.json({ success: true, data, meta: null });
   });
   const route = '/api/v1/tickets/:id/';
-  app.get(route + 'assignee', requirePermission('ticket:assign'), requireDispatcher, validate(idSchema, 'params'), async (req, res) => {
+  app.get(route + 'assignee', requirePermission('ticket:assign'), requireAssigner, validate(idSchema, 'params'), async (req, res) => {
     const ticket = await visibleTicket(req);
     const data = await ticketsMysql.technicians(ticket.categoryId, req.account.organizationId);
     res.json({ success: true, data, meta: null });
   });
-  app.put(route + 'assignee', requirePermission('ticket:assign'), requireDispatcher,
+  app.put(route + 'assignee', requirePermission('ticket:assign'), requireAssigner,
     ...update(z.object({ ...version, assigneeId: id.nullable() }), body => body));
   app.put(route + 'priority', requirePermission('ticket:priority'), requireDispatcher,
     ...update(z.object({ ...version, priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']) }), body => body));
   app.put(route + 'triage', requirePermission('ticket:assign'), requirePermission('ticket:priority'), requireDispatcher,
     ...update(z.object({ ...version, priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']), assigneeId: id.nullable() }),
       body => body));
-  app.put(route + 'classification', (_req, _res, next) => next(new AppError(403, 'TICKET_IMMUTABLE')));
+  app.put(route + 'classification', requirePermission('ticket:view'), requirePermission('category:manage'),
+    validate(idSchema, 'params'), validate(z.object({ ...version, categoryId: id }).strict(), 'body'),
+    async (req, res) => {
+      if (!isAdmin(req.account)) throw new AppError(403, 'FORBIDDEN');
+      const current = await visibleTicket(req);
+      const data = await ticketsMysql.classify(current, req.validated.body, req.account);
+      res.json({ success: true, data, meta: null });
+    });
   app.post(route + 'transitions', requirePermission('ticket:edit', 'ticket:close'), ...update(z.object({
     ...version, toStatus: z.enum(statuses), note, cause: z.string().trim().max(800).optional(),
     causeCode: z.enum(causeCodes).optional(), resolutionCode: z.enum(resolutionCodes).optional(), firstContact: z.boolean().optional(),

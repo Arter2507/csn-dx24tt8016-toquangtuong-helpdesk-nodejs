@@ -21,6 +21,11 @@ export const ticketListFields = {
   createdMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
   unitId: z.coerce.number().int().nonnegative().safe().optional(),
   createdOn: z.iso.date().optional(),
+  createdSince: z.iso.date().optional(),
+  critical: z.literal('1').optional(),
+  work: z.literal('1').optional(),
+  reportFrom: z.iso.date().optional(),
+  reportTo: z.iso.date().optional(),
   requesterId: z.coerce.number().int().positive().optional(),
   assigneeId: z.coerce.number().int().nonnegative().optional()
 };

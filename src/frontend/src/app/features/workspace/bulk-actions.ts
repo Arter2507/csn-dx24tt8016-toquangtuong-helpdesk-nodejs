@@ -25,7 +25,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
   imports: [FormsModule, Translate, RouterLink, SelectionSummary, RowMenu, RightDrawer],
   template: `
     @if (selected().length) {
-      <div class="bulk-toolbar">
+      <div class="bulk-toolbar ticket-selection-toolbar">
         <app-selection-summary
           [count]="selected().length"
           [busy]="busy()"
@@ -34,7 +34,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
         @if (selected().length === 1) {
           <a
             class="secondary"
-            [routerLink]="['/tickets', selected()[0].id, 'view']"
+            [routerLink]="['/admin-management/tickets', selected()[0].id, 'view']"
             [queryParams]="scope()"
           >
             <i class="bi bi-eye" aria-hidden="true"></i>
@@ -42,24 +42,38 @@ import { RowMenu } from '../../shared/ui/row-menu';
           </a>
         } @else {
           @if (canAssign()) {
-            <button
-              type="button"
-              class="secondary"
-              [disabled]="!sameCategory() || hasConcluded() || busy()"
-              (click)="openBatch('assign')"
+            <span
+              class="bulk-tooltip"
+              [attr.tabindex]="assignReason() ? 0 : null"
+              [attr.data-tooltip]="assignReason() ? (assignReason() | t) : null"
+              [attr.aria-label]="assignReason() ? (assignReason() | t) : null"
             >
-              <i class="bi bi-person-check" aria-hidden="true"></i>{{ 'batch_assign' | t }}
-            </button>
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="!!assignReason() || busy()"
+                (click)="openBatch('assign')"
+              >
+                <i class="bi bi-person-check" aria-hidden="true"></i>{{ 'batch_assign' | t }}
+              </button>
+            </span>
           }
           @if (canMergeTickets()) {
-            <button
-              type="button"
-              class="secondary"
-              [disabled]="!canMerge() || busy()"
-              (click)="openBatch('merge')"
+            <span
+              class="bulk-tooltip"
+              [attr.tabindex]="mergeReason() ? 0 : null"
+              [attr.data-tooltip]="mergeReason() ? (mergeReason() | t) : null"
+              [attr.aria-label]="mergeReason() ? (mergeReason() | t) : null"
             >
-              <i class="bi bi-intersect" aria-hidden="true"></i>{{ 'batch_merge' | t }}
-            </button>
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="!!mergeReason() || busy()"
+                (click)="openBatch('merge')"
+              >
+                <i class="bi bi-intersect" aria-hidden="true"></i>{{ 'batch_merge' | t }}
+              </button>
+            </span>
           }
         }
         @if (canArchive() && selected().length === 1) {
@@ -82,16 +96,6 @@ import { RowMenu } from '../../shared/ui/row-menu';
           </app-row-menu>
         }
       </div>
-    }
-    @if ((canAssign() || canMergeTickets()) && selected().length >= 2) {
-      @if (!sameCategory()) {
-        <p class="muted batch-hint">{{ 'api_BATCH_CATEGORY' | t }}</p>
-      } @else if (canMergeTickets() && !sameRequester()) {
-        <p class="muted batch-hint">{{ 'api_BATCH_REQUESTER' | t }}</p>
-      }
-      @if (canAssign() && hasConcluded()) {
-        <p class="muted batch-hint">{{ 'api_BATCH_CLOSED' | t }}</p>
-      }
     }
     <dialog
       #batchDialog
@@ -209,11 +213,17 @@ export class BulkActions {
   readonly hasConcluded = computed(() =>
     this.selected().some((row) => ['RESOLVED', 'CLOSED'].includes(String(row['status']))),
   );
-  readonly canMerge = computed(
-    () =>
-      this.sameCategory() &&
-      this.sameRequester() &&
-      this.selected().some((row) => row['status'] !== 'CLOSED'),
+  readonly assignReason = computed(() =>
+    !this.sameCategory() ? 'api_BATCH_CATEGORY' : this.hasConcluded() ? 'api_BATCH_CLOSED' : '',
+  );
+  readonly mergeReason = computed(() =>
+    !this.sameCategory()
+      ? 'api_BATCH_CATEGORY'
+      : !this.sameRequester()
+        ? 'api_BATCH_REQUESTER'
+        : this.selected().every((row) => row['status'] === 'CLOSED')
+          ? 'api_BATCH_TARGET'
+          : '',
   );
   readonly batchRows = signal<Row[]>([]);
   readonly batchMode = signal<'assign' | 'merge'>('assign');

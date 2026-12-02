@@ -138,11 +138,63 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     const oldCookies = user.cookieHeader();
     await expectStatus(user.request('/auth/refresh', 'POST', {}), 200);
     await expectStatus(client().request('/auth/refresh', 'POST', {}, { Cookie: oldCookies }), 401);
-    assert.deepEqual((await login(tech, 'tech')).roleCodes, ['TECHNICIAN', 'USER']);
+    const technician = await login(tech, 'tech');
+    assert.deepEqual(technician.roleCodes, ['TECHNICIAN', 'USER']);
     assert.equal((await login(admin, 'admin')).role, 'OWNER');
+    await context.test('task details persist and private reminders are scoped to their creator', async () => {
+      const reminder = {
+        title: 'Nhắc việc kiểm thử', description: '', status: 'TODO', dueDate: '2026-12-02',
+        assigneeId: technician.id, priority: 'HIGH', checklist: [{ title: 'Kiểm tra kết nối', done: false }],
+        personal: true,
+      };
+      await expectStatus(admin.request('/tasks', 'POST', reminder), 403);
+      const task = await data(tech.request('/tasks', 'POST', reminder), 201);
+      assert.equal(task.personal, true);
+      assert.ok(!(await data(admin.request('/tasks'))).tasks.some(row => row.id === task.id));
+      await expectStatus(admin.request('/tasks/' + task.id, 'PATCH', { version: task.version, status: 'DONE' }), 404);
+      const edited = await data(tech.request('/tasks/' + task.id, 'PATCH', {
+        version: task.version, checklist: [{ title: 'Kiểm tra kết nối', done: true }],
+      }));
+      assert.equal(edited.priority, 'HIGH');
+      assert.deepEqual(edited.checklist, [{ title: 'Kiểm tra kết nối', done: true }]);
+      await expectStatus(tech.request('/tasks/' + task.id, 'DELETE', { version: task.version }), 409);
+      await expectStatus(tech.request('/tasks/' + task.id, 'DELETE', { version: edited.version }), 204);
+      assert.ok(!(await data(tech.request('/tasks'))).tasks.some(row => row.id === task.id));
+      const [[stored]] = await connection.execute('SELECT archived_at FROM task_items WHERE id = ?', [task.id]);
+      assert.ok(stored.archived_at);
+    });
+    await context.test('knowledge contributions stay private until reviewed', async () => {
+      const guide = { title: 'QA guide lifecycle', body: 'Original validated guide', visibility: 'PUBLIC', categoryId: 3 };
+      await expectStatus(tech.request('/knowledge', 'POST', {...guide, status:'PUBLISHED'}), 403);
+      const {id} = await data(tech.request('/knowledge', 'POST', guide), 201);
+      assert.equal((await data(tech.request('/knowledge/' + id))).status, 'DRAFT');
+      await expectStatus(user.request('/knowledge/' + id + '?publicOnly=true'), 404);
+      await data(tech.request('/knowledge/' + id, 'PUT', {...guide, status:'PENDING_REVIEW'}));
+      await expectStatus(tech.request('/knowledge/' + id + '/review','POST',{action:'approve'}),403);
+      await data(admin.request('/knowledge/' + id + '/review','POST',{action:'approve'}));
+      assert.equal((await data(user.request('/knowledge/' + id))).body,guide.body);
+      const revision = await data(tech.request('/knowledge/' + id,'PUT',{
+        ...guide, body:'Reviewed revision', status:'PENDING_REVIEW',
+      }));
+      assert.notEqual(revision.id,id);
+      assert.equal((await data(user.request('/knowledge/' + id))).body,guide.body);
+      await data(admin.request('/knowledge/' + revision.id + '/review','POST',{action:'approve'}));
+      assert.equal((await data(user.request('/knowledge/' + id))).body,'Reviewed revision');
+      assert.deepEqual(await data(user.request('/knowledge/' + id + '/activity','POST',{helpful:true})),{views:1,helpfulPercent:100});
+      assert.deepEqual(await data(user.request('/knowledge/' + id + '/activity','POST',{helpful:false})),{views:1,helpfulPercent:0});
+      await expectStatus(admin.request('/knowledge/' + id,'DELETE'),204);
+    });
     const tokenOf = invitation => new URLSearchParams(new URL(invitation.path, origin).hash.slice(1)).get('token');
     await expectStatus(user.request('/reports/tickets'), 403);
     assert.ok((await data(admin.request('/reports/tickets'))).length > 0);
+    await expectStatus(user.request('/categories/3/usage'), 403);
+    const usage = await data(admin.request('/categories/3/usage'));
+    const [[categoryCount]] = await connection.execute(
+      'SELECT COUNT(*) AS total FROM tickets WHERE category_id = 3 AND archived_at IS NULL',
+    );
+    assert.equal(usage.tickets, Number(categoryCount.total));
+    assert.ok(usage.units.every(unit => Number.isSafeInteger(unit.id) && unit.name));
+    await expectStatus(admin.request('/categories/99999/usage'), 404);
     const rolePath = '/organizations/roles';
     const rulesPath = '/organizations/employee-numbering';
     const roleInput = { name: 'QA cơ cấu', baseRole: 'USER', permissions: ['department:list', 'ticket:list', 'ticket:view'] };
@@ -234,7 +286,7 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.equal((await data(tech.request('/knowledge/' + internalGuide.id))).visibility, 'INTERNAL');
     assert.ok(!(await data(tech.request('/knowledge?publicOnly=true'))).some(row => row.id === internalGuide.id));
     await expectStatus(user.request('/knowledge/' + internalGuide.id), 404);
-    await expectStatus(tech.request('/knowledge', 'POST', knowledgeInput), 403);
+    await expectStatus(tech.request('/knowledge', 'POST', { ...knowledgeInput, status: 'PUBLISHED' }), 403);
     const archivedGuide = await data(admin.request('/knowledge', 'POST', { ...knowledgeInput, title: 'Bài viết sẽ lưu trữ' }), 201);
     await expectStatus(admin.request('/knowledge/' + archivedGuide.id, 'DELETE'), 204);
     await expectStatus(admin.request('/knowledge/' + archivedGuide.id), 404);
@@ -255,6 +307,16 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.match(datedFolder.period, /^\d{4}-(0[1-9]|1[0-2])$/);
     const folderList = await data(admin.request('/tickets?catalogCategoryId=3&createdMonth=' + datedFolder.period));
     assert.equal(folderList.length, folders.filter(row => row.categoryId === 3 && row.period === datedFolder.period).reduce((total, row) => total + row.total, 0));
+    const folderQuery = 'filter=CLOSED&priority=MEDIUM';
+    const filteredFolders = await data(admin.request('/tickets/folders?' + folderQuery));
+    const filteredTickets = await data(admin.request('/tickets?' + folderQuery));
+    assert.equal(filteredFolders.reduce((total, row) => total + row.total, 0), filteredTickets.length);
+    assert.ok(filteredFolders.every(row => row.processing === 0));
+    await expectStatus(admin.request('/tickets/folders?filter=INVALID'), 422);
+    const workload = await data(admin.request('/tickets/overview-workload'));
+    assert.ok(workload.some(person => person.id === 2));
+    assert.ok(workload.every(person => Number.isInteger(person.count)));
+    await expectStatus(tech.request('/tickets/overview-workload'), 403);
     const techFolders = await data(tech.request('/tickets/folders'));
     assert.equal(techFolders.reduce((total, row) => total + row.total, 0), (await data(tech.request('/tickets'))).length);
     const specialties = await data(admin.request('/users/2/categories'));
@@ -288,6 +350,8 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.equal(created.code, '0001');
     assert.equal(created.requesterId, 1);
     assert.equal(created.priority, 'URGENT');
+    const urgentTickets = await data(admin.request('/tickets?critical=1'));
+    assert.ok(urgentTickets.some(ticket => ticket.id === created.id));
     const attachment = created.attachments[0];
     assert.equal(attachment.name, 'minh-chung.pdf');
     assert.deepEqual(await readFile(join(uploadDir, attachment.id)), pdf);
@@ -299,7 +363,9 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(tech.request(path + '/comments', 'POST', { body: 'Chưa được giao.' }), 404);
     await expectStatus(user.request(path, 'PATCH', { version: created.version, assigneeId: 2 }), 403);
     await expectStatus(user.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 2 }), 403);
-    await expectStatus(admin.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 2 }), 403);
+    const candidates = await data(admin.request(path + '/assignee'));
+    assert.ok(candidates.some(person => person.id === 2));
+    await expectStatus(admin.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 5 }), 422);
     await expectStatus(dispatcher.request(path + '/assignee', 'PUT', { version: created.version, assigneeId: 5 }), 422);
     const blockedEdit = await expectStatus(user.request(path, 'PATCH', { title: 'Máy in báo lỗi', version: created.version }), 403);
     assert.equal((await blockedEdit.json()).error.code, 'TICKET_IMMUTABLE');
@@ -464,6 +530,18 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     assert.deepEqual((await data(tech.request('/tasks'))).tasks.find(item => item.id === task.id).tickets.map(ticket => ticket.id), [2, 3]);
     assert.deepEqual((await data(tech.request('/tasks/tickets?q=HD-003'))).map(ticket => ticket.id), [3]);
     assert.ok((await data(admin.request('/tasks'))).tasks.some(item => item.id === task.id));
+    const dispatchTasks = await data(dispatcher.request('/tasks'));
+    assert.equal(dispatchTasks.tasks.find(item => item.id === task.id).canEdit, false);
+    assert.ok(dispatchTasks.members.some(member => member.id === 2 && member.role === 'TECHNICIAN'));
+    await expectStatus(dispatcher.request('/tasks/' + task.id, 'PATCH', { version: task.version, status: 'DONE' }), 403);
+    const dispatchTask = await data(dispatcher.request('/tasks', 'POST', {
+      title: 'Điều phối kiểm tra thiết bị', description: '', status: 'TODO', assigneeId: 2,
+      dueDate: null, ticketIds: [3],
+    }), 201);
+    assert.equal(dispatchTask.tickets[0].id, 3);
+    const completed = await data(tech.request('/tasks/' + dispatchTask.id, 'PATCH', { version: dispatchTask.version, status: 'DONE' }));
+    assert.equal(completed.status, 'DONE');
+    assert.equal((await data(dispatcher.request('/tasks'))).tasks.find(item => item.id === dispatchTask.id).status, 'DONE');
 
     const slaPath = '/settings/sla';
     const policy = await data(admin.request(slaPath));
@@ -830,6 +908,27 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
     await expectStatus(tech.request('/auth/me/password', 'PATCH', { currentPassword: 'local-test-password', newPassword: 'next-test-password' }), 204);
     await expectStatus(tech.request('/auth/me'), 401);
     await login(tech, 'created', 'next-test-password');
+    await context.test('administrators can reclassify an open ticket and assign qualified staff', async () => {
+      const ticket = await data(user.request('/tickets', 'POST', {
+        title: 'Kiểm tra chuyển thư mục', description: 'Phiếu thử đã được tạo để kiểm tra điều phối.',
+        categoryId: 3, requesterId: 1,
+      }), 201);
+      const path = '/tickets/' + ticket.id;
+      const move = { version: ticket.version, categoryId: 2 };
+      await expectStatus(user.request(path + '/classification', 'PUT', move), 403);
+      const moved = await data(admin.request(path + '/classification', 'PUT', move));
+      assert.equal(moved.code, ticket.code);
+      assert.equal(moved.categoryId, 2);
+      assert.equal(moved.version, ticket.version + 1);
+      assert.equal(moved.resolutionDueAt, ticket.resolutionDueAt);
+      await expectStatus(admin.request(path + '/classification', 'PUT', move), 409);
+      const history = await data(admin.request(path + '/history'));
+      assert.ok(history.some(event => event.type === 'CATEGORY_CHANGED' &&
+        event.oldValue.categoryId === 3 && event.newValue.categoryId === 2));
+      const assigned = await data(admin.request(path + '/assignee', 'PUT', { version: moved.version, assigneeId: 2 }));
+      assert.equal(assigned.assigneeId, 2);
+    });
+
     await context.test('password recovery sends a one-use link and revokes active sessions', async () => {
       const before = receivedMail.length;
       const recovery = client();
@@ -893,6 +992,24 @@ test('MySQL enforces organization roles, sessions and ticket workflows', {
       await expireLiveSupport();
       assert.equal((await data(requester.request(path + '/' + idle.id))).session.closeReason, 'IDLE');
       await expectStatus(requester.request(path + '/' + idle.id + '/messages', 'POST', { body: 'Too late' }), 409);
+    });
+    await context.test('work queue honors individual technical specialties', async () => {
+      const workTechnician = client();
+      await login(workTechnician, 'tech');
+      const originalScope = await data(admin.request('/users/2/categories'));
+      const ownOutsideSpecialty = await data(workTechnician.request('/tickets', 'POST', {
+        title:'QA personal request outside assigned specialties', description:'Account routing scope', categoryId:4,
+      }),201);
+      try {
+        await data(admin.request('/users/2/categories','PUT',{categoryIds:[1,3]}));
+        assert.ok((await data(workTechnician.request('/tickets'))).some(row=>row.id===ownOutsideSpecialty.id));
+        assert.ok(!(await data(workTechnician.request('/tickets?work=1'))).some(row=>row.categoryId===4));
+        assert.ok(!(await data(workTechnician.request('/tickets/folders?work=1'))).some(row=>row.categoryId===4));
+        assert.ok(!(await data(admin.request('/tickets/technicians?categoryId=4'))).some(row=>row.id===2));
+      } finally {
+        await data(admin.request('/users/2/categories','PUT',{categoryIds:originalScope}));
+        await expectStatus(admin.request('/tickets/archive','POST',{ids:[ownOutsideSpecialty.id]}),200);
+      }
     });
     const adminCookies = admin.cookieHeader();
     await expectStatus(admin.request('/auth/logout', 'POST', {}), 204);

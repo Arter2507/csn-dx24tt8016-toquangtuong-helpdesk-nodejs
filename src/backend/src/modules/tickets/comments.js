@@ -33,18 +33,21 @@ function commentInput(req, supplement) {
   return value.data;
 }
 
-async function save(req, res, supplement) {
+async function save(req, res, supplement, share = false) {
   const ticket = await visibleTicket(req);
   const account = req.account;
   const { body, internal = false, version = ticket.version } = commentInput(req, supplement);
   const requester = account.id === ticket.requesterId;
   const tech = canHandle(account, ticket);
-  if (supplement ? !requester : !tech && (!requester || internal)) throw new AppError(403, 'FORBIDDEN');
+  const staffShare = share && canMonitorTickets(account);
+  if (share && !staffShare && (!tech || !ticket.canProcess)) throw new AppError(403, 'FORBIDDEN');
+  if (share && !['NEW','IN_PROGRESS','PENDING_CUSTOMER'].includes(ticket.status)) throw new AppError(409, 'CONFLICT');
+  if (supplement ? !requester : !tech && !staffShare && (!requester || internal)) throw new AppError(403, 'FORBIDDEN');
   const attachments = supplement ? await prepareAttachments([], req.files ?? []) : [];
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    if (!requester) {
+    if (!requester && !staffShare) {
       await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
       if (!await unitCanProcess(account, ticket.categoryId, conn)) throw new AppError(403, 'FORBIDDEN');
     }
@@ -59,9 +62,11 @@ async function save(req, res, supplement) {
     const expiresAt = chatExpiresAt(current);
     if (expiresAt && expiresAt.getTime() <= Date.now()) throw new AppError(409, 'CHAT_EXPIRED');
     const links = [...new Set(Array.from(body.matchAll(/(?:^|\s)\/knowledge\/(\d+)(?=\s|$)/g), match => match[1]))];
-    if (!internal && links.length) {
-      const [privateLinks] = await conn.query("SELECT 1 FROM knowledge_articles WHERE visibility = 'INTERNAL' AND id IN (?) LIMIT 1", [links]);
-      if (privateLinks.length) throw new AppError(422, 'KB_INTERNAL_LINK');
+    if (links.length) {
+      const [visibleLinks] = await conn.query(`SELECT id FROM knowledge_articles
+        WHERE organization_id = ? AND status = 'PUBLISHED' AND archived_at IS NULL
+        AND (? = 1 OR visibility = 'PUBLIC') AND id IN (?)`, [account.organizationId,internal,links]);
+      if (visibleLinks.length !== links.length) throw new AppError(422, 'KB_INTERNAL_LINK');
     }
     const [result] = await conn.execute(
       'INSERT INTO ticket_comments (ticket_id, author_id, body, is_internal, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3))',
@@ -118,4 +123,5 @@ export const ticketComments = {
   },
   create: (req, res) => save(req, res, false),
   supplement: (req, res) => save(req, res, true),
+  shareGuide: (req, res) => save(req, res, false, true),
 };

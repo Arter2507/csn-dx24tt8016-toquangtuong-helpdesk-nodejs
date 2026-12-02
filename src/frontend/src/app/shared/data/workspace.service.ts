@@ -27,13 +27,13 @@ export class WorkspaceService {
     return this.http.get<ApiResponse<Row[]>>('/api/v1/' + resource, { params });
   }
 
-  listAll(resource: Resource | 'reports/tickets') {
+  listAll(resource: Resource | 'reports/tickets', query: Record<string, string | number> = {}) {
     if (resource === 'users' && !this.session.can('member:list')) {
       return this.http
         .get<ApiResponse<Row[]>>('/api/v1/directory')
         .pipe(map((response) => response.data));
     }
-    const load = (page: number) => this.list(resource, { page, pageSize: 100 });
+    const load = (page: number) => this.list(resource, { ...query, page, pageSize: 100 });
     return load(1).pipe(
       expand((response) =>
         response.meta && response.meta.page < response.meta.totalPages
@@ -73,7 +73,7 @@ export class WorkspaceService {
   ticketAction(
     id: number,
     version: number,
-    action: 'transitions' | 'assignee' | 'priority' | 'triage' | 'sla-hold',
+    action: 'transitions' | 'assignee' | 'priority' | 'triage' | 'sla-hold' | 'classification',
     changes: Record<string, Value>,
   ) {
     const url = `/api/v1/tickets/${id}/${action}`;

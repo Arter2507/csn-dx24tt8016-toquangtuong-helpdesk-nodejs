@@ -29,6 +29,7 @@ DROP TABLE IF EXISTS ticket_comments;
 DROP TABLE IF EXISTS ticket_number_rules;
 DROP TABLE IF EXISTS tickets;
 DROP TABLE IF EXISTS technician_categories;
+DROP TABLE IF EXISTS knowledge_article_activity;
 DROP TABLE IF EXISTS knowledge_articles;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS auth_sessions;
@@ -199,6 +200,14 @@ CREATE TABLE technician_categories (
 -- tickets
 -- ---------------------------------------------------------------------------
 CREATE TABLE knowledge_articles (
+  organization_id TINYINT UNSIGNED NOT NULL,
+  author_id BIGINT UNSIGNED NULL,
+  status ENUM('DRAFT','PENDING_REVIEW','PUBLISHED') NOT NULL DEFAULT 'PUBLISHED',
+  source_article_id BIGINT UNSIGNED NULL,
+  source_updated_at DATETIME(3) NULL,
+  KEY idx_kb_org_workflow (organization_id, status, author_id),
+  CONSTRAINT fk_kb_org FOREIGN KEY (organization_id) REFERENCES organizations(id),
+  CONSTRAINT fk_kb_author FOREIGN KEY (author_id) REFERENCES users(id),
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   category_id BIGINT UNSIGNED NULL,
   title VARCHAR(200) NOT NULL,
@@ -211,6 +220,16 @@ CREATE TABLE knowledge_articles (
   FULLTEXT KEY ft_kb_content (title, body),
   CONSTRAINT fk_kb_category FOREIGN KEY (category_id) REFERENCES categories(id) ON UPDATE RESTRICT ON DELETE SET NULL
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE TABLE knowledge_article_activity (
+  article_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  viewed BOOLEAN NOT NULL DEFAULT FALSE,
+  helpful BOOLEAN NULL,
+  PRIMARY KEY (article_id, user_id),
+  CONSTRAINT fk_kb_activity_article FOREIGN KEY (article_id) REFERENCES knowledge_articles(id) ON DELETE CASCADE,
+  CONSTRAINT fk_kb_activity_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
 
 CREATE TABLE tickets (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -458,6 +477,10 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS task_items (
+  priority ENUM('LOW', 'MEDIUM', 'HIGH', 'URGENT') NOT NULL DEFAULT 'MEDIUM',
+  checklist JSON NULL,
+  archived_at DATETIME(3) NULL,
+  is_personal BOOLEAN NOT NULL DEFAULT FALSE,
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(160) NOT NULL,
   description TEXT NOT NULL,

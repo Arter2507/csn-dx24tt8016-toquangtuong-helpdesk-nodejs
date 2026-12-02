@@ -12,7 +12,7 @@ import { ticketSla, slaColumns, pauseResolution, resumeResolution } from '../sla
 import { coverageTimestamp, ticketDeadlines } from '../sla/policy.js';
 import { validateResolution } from './resolution.js';
 import { assignmentDueAt, awaitingAssignment } from './assignment-policy.js';
-import { ticketParticipantScope, unitAllows, unitCanProcess } from './unit-scope.js';
+import { specialtyAllows, ticketParticipantScope, unitAllows, unitCanProcess } from './unit-scope.js';
 
 function toIso(value) {
   if (!value) return null;
@@ -64,6 +64,7 @@ function mapTicket(row, attachments, history, assignments) {
     requesterId: Number(row.requesterId),
     requesterName: row.requesterName,
     requesterDepartment: row.requesterDepartment ?? null,
+    requesterUnitId: row.requesterUnitId == null ? null : Number(row.requesterUnitId),
     assigneeId: row.assigneeId == null ? null : Number(row.assigneeId),
     assigneeName: row.assigneeName ?? null,
     assigneePosition: row.assigneePosition ?? null,
@@ -81,6 +82,7 @@ function mapTicket(row, attachments, history, assignments) {
     feedbackHelpful: row.feedbackAnswer == null ? null : row.feedbackAnswer === 'true',
     autoAssignAt: row.status === 'NEW' && row.assigneeId == null ? toIso(row.autoAssignAt) : null,
     resolvedAt: toIso(row.resolvedAt),
+    closedAt: toIso(row.closedAt),
     chatExpiresAt: toIso(chatExpiresAt(row)),
     archivedAt: row.archivedAt ? toIso(row.archivedAt) : null,
     attachments,
@@ -140,6 +142,7 @@ const selectBase = `
     (SELECT u.full_name FROM users u WHERE u.id = tickets.requester_id) AS requesterName,
     (SELECT unit.name FROM organization_members m JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
       WHERE m.user_id = tickets.requester_id) AS requesterDepartment,
+    (SELECT m.unit_id FROM organization_members m WHERE m.user_id = tickets.requester_id) AS requesterUnitId,
     (SELECT m.position FROM organization_members m WHERE m.user_id = tickets.assignee_id) AS assigneePosition,
     created_at AS createdAt, updated_at AS updatedAt, archived_at AS archivedAt, resolved_at AS resolvedAt, closed_at AS closedAt,
     ${slaColumns}
@@ -155,6 +158,103 @@ const categoryBranch = predicate => `category_id IN (
 )`;
 
 const vietnamCreatedAt = "CONVERT_TZ(tickets.created_at, '+00:00', '+07:00')";
+
+
+function ticketListConditions(q, account) {
+  const conditions = ['archived_at IS NULL'];
+  const values = [];
+  if (account) {
+    conditions.push('requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)');
+    values.push(account.organizationId);
+  }
+  if (account && !canMonitorTickets(account)) {
+    const scope = ticketParticipantScope(account, 'tickets', q.work === '1');
+    conditions.push(scope.sql);
+    values.push(...scope.args);
+  }
+
+  if (q.search) {
+    const byCode = q.search.startsWith('#');
+    const text = byCode ? q.search.slice(1) : q.search;
+    const pattern = '%' + text.replace(/[!%_]/g, character => '!' + character) + '%';
+    const matches = "COLLATE utf8mb4_0900_ai_ci LIKE ? ESCAPE '!'";
+    if (byCode) {
+      conditions.push(`display_code ${matches}`);
+      values.push(pattern);
+    } else {
+      conditions.push(`(display_code ${matches} OR title ${matches} OR description ${matches}
+        OR ${categoryBranch(`name ${matches} OR code ${matches}`)})`);
+      values.push(pattern, pattern, pattern, pattern, pattern);
+    }
+  }
+  if (q.filter) {
+    conditions.push('status = ?');
+    values.push(q.filter);
+  }
+  if (q.priority) {
+    conditions.push('priority = ?');
+    values.push(q.priority);
+  }
+  if (q.categoryId) {
+    conditions.push(categoryBranch('id = ?'));
+    values.push(q.categoryId);
+  }
+  if (q.catalogCategoryId || q.createdYear || q.createdMonth || q.unitId !== undefined) {
+    if (!canMonitorTickets(account) && !isTechnician(account)) throw new AppError(403, 'FORBIDDEN');
+    conditions.push(`requester_id IN (SELECT user_id FROM organization_members
+      WHERE organization_id = ? ${q.unitId === 0 ? 'AND unit_id IS NULL' : q.unitId ? 'AND unit_id = ?' : ''})`);
+    values.push(account.organizationId);
+    if (q.unitId) values.push(q.unitId);
+    if (q.catalogCategoryId) {
+      conditions.push('category_id = ?');
+      values.push(q.catalogCategoryId);
+    }
+    if (q.createdMonth || q.createdYear) {
+      conditions.push(q.createdMonth
+        ? `DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') = ?`
+        : `DATE_FORMAT(${vietnamCreatedAt}, '%Y') = ?`);
+      values.push(q.createdMonth ?? q.createdYear);
+    }
+  }
+  if (q.requesterId) {
+    conditions.push('requester_id = ?');
+    values.push(q.requesterId);
+  }
+  if (q.assigneeId !== undefined) {
+    if (Number(q.assigneeId) === 0) conditions.push('assignee_id IS NULL');
+    else {
+      conditions.push('assignee_id = ?');
+      values.push(q.assigneeId);
+    }
+  }
+  if (q.createdOn) {
+    conditions.push(`DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = ?`);
+    values.push(q.createdOn);
+  }
+
+  if (q.createdSince) {
+    conditions.push(`created_at >= CONVERT_TZ(?, '+07:00', '+00:00')`);
+    values.push(q.createdSince + ' 00:00:00');
+  }
+  if (q.reportFrom && q.reportTo) {
+    const inPeriod = column => `(${column} >= CONVERT_TZ(?, '+07:00', '+00:00')
+      AND ${column} < DATE_ADD(CONVERT_TZ(?, '+07:00', '+00:00'), INTERVAL 1 DAY))`;
+    conditions.push(`(${inPeriod('created_at')} OR ${inPeriod('resolved_at')} OR ${inPeriod('closed_at')})`);
+    values.push(q.reportFrom, q.reportTo, q.reportFrom, q.reportTo, q.reportFrom, q.reportTo);
+  }
+  if (q.critical) {
+    conditions.push(`status NOT IN ('RESOLVED', 'CLOSED') AND (
+      priority = 'URGENT' OR
+      (first_response_at IS NULL AND response_due_at IS NOT NULL AND
+        UTC_TIMESTAMP(3) >= COALESCE(response_risk_at, TIMESTAMPADD(MINUTE, -30, response_due_at))) OR
+      (resolved_at IS NULL AND resolution_due_at IS NOT NULL AND (
+        sla_hold_at > resolution_due_at OR (sla_hold_at IS NULL AND
+        UTC_TIMESTAMP(3) >= COALESCE(resolution_risk_at, TIMESTAMPADD(MINUTE, -30, resolution_due_at)))
+      ))
+    )`);
+  }
+  return { where: ` WHERE ${conditions.join(' AND ')}`, values };
+}
 
 async function assertActiveCategory(categoryId, db = pool) {
   const [rows] = await db.execute(
@@ -185,7 +285,7 @@ SELECT u.id, u.full_name AS fullName, m.position,
      WHERE u.is_active = 1 AND u.password_hash IS NOT NULL AND m.role = 'TECHNICIAN'
        AND m.organization_id = ?
        AND ${unitAllows('?')}
-       AND (unit.scope_categories IS NOT NULL OR EXISTS (SELECT 1 FROM technician_categories tc JOIN specialties s ON s.id = tc.category_id WHERE tc.user_id = u.id))`;
+       AND ${specialtyAllows('u.id', 'SELECT id FROM specialties')}`;
 
 const unassignedAndDue = awaitingAssignment + ' AND ' + assignmentDueAt + ' <= UTC_TIMESTAMP(3)';
 
@@ -289,21 +389,25 @@ export const ticketsMysql = {
     }
   },
 
-  async folders(account) {
-    const scope = canMonitorTickets(account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(account);
+  async folders(account, q = {}) {
+    const { where, values } = ticketListConditions(q, account);
     const [rows] = await pool.execute(
-      `SELECT c.id AS categoryId, c.name AS categoryName, u.id AS unitId, u.name AS unitName,
-              DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') AS period, COUNT(*) AS total
-       FROM tickets
+      `SELECT c.id AS categoryId, c.name AS categoryName, c.code AS categoryCode,
+              u.id AS unitId, u.name AS unitName, DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') AS period,
+              tickets.assignee_id AS assigneeId, a.full_name AS assigneeName,
+              SUM(tickets.status = 'IN_PROGRESS') AS processing, COUNT(*) AS total
+       FROM (SELECT id, category_id, requester_id, assignee_id, created_at, status FROM tickets${where}) AS tickets
        JOIN categories c ON c.id = tickets.category_id
        JOIN organization_members m ON m.user_id = tickets.requester_id AND m.organization_id = ?
        LEFT JOIN organization_units u ON u.organization_id = m.organization_id AND u.id = m.unit_id
-       WHERE tickets.archived_at IS NULL AND ${scope.sql}
-       GROUP BY c.id, c.name, u.id, u.name, period
-       ORDER BY period DESC, c.name, u.name`, [account.organizationId, ...scope.args],
+       LEFT JOIN users a ON a.id = tickets.assignee_id
+       GROUP BY c.id, c.name, c.code, u.id, u.name, period, tickets.assignee_id, a.full_name
+       ORDER BY period DESC, c.name, u.name, a.full_name`, [...values, account.organizationId],
     );
     return rows.map(row => ({
-      ...row, categoryId: Number(row.categoryId), unitId: Number(row.unitId), total: Number(row.total),
+      ...row, categoryId: Number(row.categoryId), unitId: Number(row.unitId),
+      assigneeId: row.assigneeId == null ? null : Number(row.assigneeId),
+      total: Number(row.total), processing: Number(row.processing),
     }));
   },
   async technicians(categoryId, organizationId, db = pool) {
@@ -313,78 +417,7 @@ export const ticketsMysql = {
     return rows.map(row => ({ ...row, id: Number(row.id), workload: Number(row.workload), online: technicianOnline(row.id) }));
   },
   async list(q, account) {
-    const conditions = ['archived_at IS NULL'];
-    const values = [];
-    if (account) {
-      conditions.push('requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)');
-      values.push(account.organizationId);
-    }
-    if (account && !canMonitorTickets(account)) {
-      const scope = ticketParticipantScope(account);
-      conditions.push(scope.sql);
-      values.push(...scope.args);
-    }
-
-    if (q.search) {
-      const byCode = q.search.startsWith('#');
-      const text = byCode ? q.search.slice(1) : q.search;
-      const pattern = '%' + text.replace(/[!%_]/g, character => '!' + character) + '%';
-      const matches = "COLLATE utf8mb4_0900_ai_ci LIKE ? ESCAPE '!'";
-      if (byCode) {
-        conditions.push(`display_code ${matches}`);
-        values.push(pattern);
-      } else {
-        conditions.push(`(display_code ${matches} OR title ${matches} OR description ${matches}
-          OR ${categoryBranch(`name ${matches} OR code ${matches}`)})`);
-        values.push(pattern, pattern, pattern, pattern, pattern);
-      }
-    }
-    if (q.filter) {
-      conditions.push('status = ?');
-      values.push(q.filter);
-    }
-    if (q.priority) {
-      conditions.push('priority = ?');
-      values.push(q.priority);
-    }
-    if (q.categoryId) {
-      conditions.push(categoryBranch('id = ?'));
-      values.push(q.categoryId);
-    }
-    if (q.catalogCategoryId || q.createdYear || q.createdMonth || q.unitId !== undefined) {
-      if (!canMonitorTickets(account) && !isTechnician(account)) throw new AppError(403, 'FORBIDDEN');
-      conditions.push(`requester_id IN (SELECT user_id FROM organization_members
-        WHERE organization_id = ? ${q.unitId === 0 ? 'AND unit_id IS NULL' : q.unitId ? 'AND unit_id = ?' : ''})`);
-      values.push(account.organizationId);
-      if (q.unitId) values.push(q.unitId);
-      if (q.catalogCategoryId) {
-        conditions.push('category_id = ?');
-        values.push(q.catalogCategoryId);
-      }
-      if (q.createdMonth || q.createdYear) {
-        conditions.push(q.createdMonth
-          ? `DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') = ?`
-          : `DATE_FORMAT(${vietnamCreatedAt}, '%Y') = ?`);
-        values.push(q.createdMonth ?? q.createdYear);
-      }
-    }
-    if (q.requesterId) {
-      conditions.push('requester_id = ?');
-      values.push(q.requesterId);
-    }
-    if (q.assigneeId !== undefined) {
-      if (Number(q.assigneeId) === 0) conditions.push('assignee_id IS NULL');
-      else {
-        conditions.push('assignee_id = ?');
-        values.push(q.assigneeId);
-      }
-    }
-    if (q.createdOn) {
-      conditions.push(`DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = ?`);
-      values.push(q.createdOn);
-    }
-
-    const where = ` WHERE ${conditions.join(' AND ')}`;
+    const { where, values } = ticketListConditions(q, account);
     const [countRows] = await pool.execute(
       `SELECT COUNT(*) AS total FROM tickets${where}`,
       values,
@@ -495,6 +528,38 @@ export const ticketsMysql = {
       conn.release();
     }
     return this.find(ticketId);
+  },
+
+  async classify(current, { categoryId, version }, account) {
+    if (current.version !== version) throw new AppError(409, 'CONFLICT');
+    if (current.archivedAt || ['RESOLVED', 'CLOSED'].includes(current.status)) {
+      throw new AppError(409, 'TICKET_IMMUTABLE');
+    }
+    if (current.categoryId === categoryId) return current;
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
+      const [[category]] = await conn.execute('SELECT id FROM categories WHERE id = ? AND is_active = 1 FOR SHARE', [categoryId]);
+      if (!category) throw new AppError(422, 'INVALID_CATEGORY');
+      if (current.assigneeId !== null) {
+        await assertActiveTechnician(current.assigneeId, categoryId, account.organizationId, conn);
+      }
+      const [result] = await conn.execute(`UPDATE tickets SET category_id = ?, version = version + 1,
+        updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND version = ? AND archived_at IS NULL`,
+      [categoryId, current.id, version]);
+      if (!result.affectedRows) throw new AppError(409, 'CONFLICT');
+      await insertEvent(conn, current.id, account.id, 'CATEGORY_CHANGED',
+        { categoryId: current.categoryId }, { categoryId });
+      await conn.commit();
+      publishTickets(account.organizationId);
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
+    return this.find(current.id, account);
   },
 
   async update(current, patch, account) {
