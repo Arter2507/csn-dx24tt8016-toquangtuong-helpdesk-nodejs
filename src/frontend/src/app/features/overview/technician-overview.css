@@ -1,0 +1,193 @@
+.tech-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.tech-heading h1 {
+  font-size: 1.35rem;
+}
+.tech-metrics,
+.tech-main,
+.tech-extras {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.tech-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tech-main {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.tech-extras {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tech-metric {
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+}
+.tech-metric div {
+  display: grid;
+  gap: 0.1rem;
+}
+.tech-metric strong {
+  font-size: 1.7rem;
+  line-height: 1.15;
+}
+.tech-metric small,
+.tech-ticket-tags small {
+  color: var(--ds-text-muted);
+}
+.tech-at-risk {
+  border-color: var(--ds-warning, #ce7b26);
+}
+.tech-metric .stat-icon {
+  flex: none;
+}
+.tech-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.tech-tabs button {
+  font-size: 0.85rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.55rem;
+}
+.tech-tabs [aria-pressed='true'],
+.tech-week [aria-pressed='true'] {
+  background: var(--ds-primary);
+  color: var(--ds-on-primary, white);
+}
+.tech-items {
+  list-style: none;
+  padding: 0;
+  margin: 0.45rem 0;
+}
+.tech-items li + li {
+  border-top: 1px solid var(--ds-border);
+}
+.tech-ticket,
+.tech-calendar-task,
+.tech-shortcut {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.6rem 0.25rem;
+  width: 100%;
+  text-align: start;
+}
+.tech-ticket {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ds-text);
+  justify-content: space-between;
+}
+.tech-ticket:hover,
+.tech-shortcut:hover,
+.tech-calendar-task:hover {
+  background: var(--ds-surface-soft);
+}
+.tech-ticket-summary {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.tech-ticket-summary code {
+  color: var(--ds-primary);
+}
+.tech-ticket-tags {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tech-ticket-tags .tech-deadline-warning {
+  color: var(--ds-danger, #a83331);
+  font-weight: 700;
+}
+.tech-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.tech-week button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.35rem 0.1rem;
+  min-height: 3.4rem;
+  min-width: 0;
+  border-radius: 0.55rem;
+}
+.tech-week button span {
+  font-size: 0.73rem;
+}
+.tech-week .tech-today {
+  outline: 1px solid var(--ds-primary);
+}
+.tech-calendar-count {
+  border-radius: 999px;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  padding: 0 0.3em;
+}
+.tech-main h3 {
+  font-size: 0.95rem;
+  margin-block: 0.65rem 0.35rem;
+}
+.tech-calendar-task strong,
+.tech-shortcut i:last-child {
+  margin-inline-end: auto;
+}
+.tech-shortcut i:last-child {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+.tech-performance div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+}
+.tech-performance dd {
+  margin: 0;
+  font-weight: 700;
+}
+.tech-extras textarea {
+  width: 100%;
+  resize: vertical;
+}
+.tech-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+@media (max-width: 1040px) {
+  .tech-main {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .tech-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tech-extras {
+    grid-template-columns: 1fr;
+  }
+  .tech-heading {
+    flex-wrap: wrap;
+  }
+  .tech-ticket-tags {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}

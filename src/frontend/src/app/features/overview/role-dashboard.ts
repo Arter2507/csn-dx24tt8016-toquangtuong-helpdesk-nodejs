@@ -6,7 +6,8 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { auditTime, forkJoin, merge, timer } from 'rxjs';
+import { auditTime, catchError, forkJoin, merge, of, timer } from 'rxjs';
+import { QuickTicket } from '../workspace/quick-ticket';
 import { Notifications } from '../notifications/notifications';
 import {
   ticketPriorities,
@@ -14,7 +15,7 @@ import {
   ticketStatuses,
 } from '../../shared/data/workspace-labels';
 import { WorkspaceService } from '../../shared/data/workspace.service';
-import { Row, TicketDetails } from '../../shared/data/workspace.types';
+import { Row, SlaMetric, TicketDetails } from '../../shared/data/workspace.types';
 import { ApiResponse } from '../../core/http/api-response';
 import { calendarDay } from '../../shared/date/calendar-date';
 import type { Task } from '../tasks/tasks';
@@ -36,7 +37,8 @@ const newest = (a: Row, b: Row) =>
   String(b['updatedAt'] ?? '').localeCompare(String(a['updatedAt'] ?? '')) || b.id - a.id;
 
 @Component({
-  imports: [Translate, Loading, RouterLink, NgTemplateOutlet],
+  imports: [Translate, Loading, RouterLink, NgTemplateOutlet, QuickTicket],
+  styleUrl: './technician-overview.css',
   templateUrl: './role-dashboard.html',
 })
 export class RoleDashboard implements OnInit {
@@ -65,11 +67,150 @@ export class RoleDashboard implements OnInit {
   readonly noteChanged = signal(false);
 
   readonly technician = computed(() => this.role() === 'technician');
+  readonly workTabs = [
+    { key: 'assigned', label: 'tech_all_assigned' },
+    { key: 'working', label: 'tech_working' },
+    { key: 'mine', label: 'tech_created' },
+  ] as const;
+  readonly workFilter = signal<'assigned' | 'working' | 'mine'>('assigned');
+  readonly now = signal(Date.now());
+  readonly names = computed(
+    () => new Map((this.data()?.users ?? []).map((row) => [row.id, String(row['fullName'])])),
+  );
+  readonly workLists = computed(() => ({
+    assigned: this.tickets(),
+    working: this.tickets().filter((row) => row['status'] === 'IN_PROGRESS'),
+    mine: (this.data()?.tickets ?? []).filter((row) => row['requesterId'] === this.account()),
+  }));
+  readonly notStarted = computed(
+    () =>
+      this.tickets().filter((row) => row['status'] === 'NEW' || row['status'] === 'ASSIGNED')
+        .length,
+  );
+  readonly soon = computed(
+    () =>
+      this.tickets().filter((row) => {
+        const cutoff = this.now() + 1800000;
+        return this.openClocks(row).some((clock) => {
+          const deadline = Date.parse(clock.dueAt);
+          return deadline > this.now() && deadline <= cutoff;
+        });
+      }).length,
+  );
+  readonly techTiles = computed(() => [
+    {
+      title: 'tech_sla_soon',
+      value: this.soon(),
+      hint: 'tech_next_30_minutes',
+      icon: 'bi-exclamation-triangle',
+      tone: 'warning',
+      active: this.soon() > 0,
+    },
+    {
+      title: 'in_progress',
+      value: this.processing(),
+      hint: 'tech_working',
+      icon: 'bi-arrow-repeat',
+      tone: 'info',
+      active: false,
+    },
+    {
+      title: 'assigned_to_you',
+      value: this.tickets().length,
+      hint: 'tech_not_started',
+      icon: 'bi-person-check',
+      tone: 'primary',
+      active: false,
+    },
+    {
+      title: 'tech_waiting',
+      value: this.tickets().filter((row) =>
+        ['PENDING_CUSTOMER', 'RESOLVED'].includes(String(row['status'])),
+      ).length,
+      hint: 'tech_waiting_hint',
+      icon: 'bi-clock-history',
+      tone: 'warning',
+      active: false,
+    },
+  ]);
+  readonly techPriorityRows = computed(() =>
+    [...this.workLists()[this.workFilter()]]
+      .filter(
+        (row) =>
+          this.workFilter() === 'mine' || !['RESOLVED', 'CLOSED'].includes(String(row['status'])),
+      )
+      .sort(
+        (a, b) =>
+          priorityRank(b) - priorityRank(a) || this.deadline(a) - this.deadline(b) || newest(a, b),
+      )
+      .slice(0, 5),
+  );
+  readonly performance = computed(() => {
+    const weekday = new Date(this.today + 'T12:00:00Z').getUTCDay();
+    const start = shiftDay(this.today, -((weekday + 6) % 7));
+    const completed = (this.tickets() as (Row & TicketDetails)[]).filter((row) => {
+      const date = dateKey(row, 'resolvedAt') || dateKey(row, 'closedAt');
+      return (
+        ['RESOLVED', 'CLOSED'].includes(String(row['status'])) &&
+        date >= start &&
+        date <= this.today
+      );
+    });
+    const clocks = completed
+      .flatMap((row) => [row.sla?.resolution])
+      .filter((clock) => clock?.state === 'met' || clock?.state === 'missed');
+    const ratings = completed
+      .map((row) => row.feedbackHelpful)
+      .filter((rating) => typeof rating === 'boolean');
+    const rate = (count: number, total: number) =>
+      total ? Math.round((count * 100) / total) + '%' : '—';
+    return {
+      completed: completed.length,
+      sla: rate(clocks.filter((clock) => clock?.state === 'met').length, clocks.length),
+      csat: rate(ratings.filter(Boolean).length, ratings.length),
+    };
+  });
+
+  private openClocks(row: Row & TicketDetails) {
+    if (['RESOLVED', 'CLOSED'].includes(String(row['status']))) return [];
+    return [row.sla?.response, row.sla?.resolution].filter(
+      (clock): clock is SlaMetric => !!clock && ['open', 'near', 'overdue'].includes(clock.state),
+    );
+  }
+  nextSla(row: Row) {
+    return this.openClocks(row).sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))[0];
+  }
+  private deadline(row: Row) {
+    const clock = this.nextSla(row);
+    return clock ? Date.parse(clock.dueAt) : Infinity;
+  }
+  techDate(value: string) {
+    const time = Date.parse(value);
+    return Number.isFinite(time)
+      ? new Intl.DateTimeFormat(this.i18n.language(), {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(time)
+      : '—';
+  }
+  workQuery(filter: 'assigned' | 'working' | 'mine') {
+    if (filter === 'mine') return { requesterId: this.account() };
+    return {
+      assigneeId: this.account(),
+      ...(filter === 'working' ? { status: 'IN_PROGRESS' } : {}),
+    };
+  }
   readonly account = computed(
     () =>
       this.session.account()?.id ?? (this.technician() ? this.technicianId : this.requesterId()),
   );
   readonly profile = computed(() => this.data()?.users.find((row) => row.id === this.account()));
+  readonly displayName = computed(
+    () => this.session.account()?.fullName || String(this.profile()?.['fullName'] ?? ''),
+  );
   readonly scope = computed(() =>
     this.technician() ? { assigneeId: this.account() } : { requesterId: this.account() },
   );
@@ -185,8 +326,12 @@ export class RoleDashboard implements OnInit {
   }
 
   load() {
+    this.now.set(Date.now());
     this.error.set(false);
-    forkJoin({ tickets: this.workspace.listAll('tickets'), users: this.workspace.listAll('users') })
+    forkJoin({
+      tickets: this.workspace.listAll('tickets'),
+      users: this.workspace.listAll('users').pipe(catchError(() => of([]))),
+    })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (data) => this.data.set(data),
