@@ -9,7 +9,7 @@ import { config } from '../../configs/env.js';
 import { AppError } from '../../shared/errors.js';
 import { demoRepository } from '../categories/demo.repository.js';
 import { demoProfiles } from '../accounts/profile.routes.js';
-import { demoTasks } from '../tasks/task.routes.js';
+import { demoTasks, taskChecklist } from '../tasks/task.routes.js';
 import { ensureAttachmentDirectory, getAttachmentPath } from '../tickets/attachments.js';
 import { tickets } from '../tickets/tickets.js';
 import { legacyTicketCode, restoreDemoNumberRules } from '../tickets/numbering.js';
@@ -20,11 +20,11 @@ import { policySchema, slaPlanSchema } from '../sla/policy.js';
 const invalid = () => new AppError(422, 'RESTORE_INVALID', 'Bản sao thiếu dữ liệu, hỏng hoặc khác chế độ');
 const tables = ['categories', 'technician_categories', 'tickets', 'ticket_comments', 'ticket_events',
   'ticket_attachments', 'notifications', 'user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
-  'live_support_sessions', 'live_support_messages'];
+  'knowledge_article_activity', 'live_support_sessions', 'live_support_messages'];
 const optional = new Set(['user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
-  'live_support_sessions', 'live_support_messages']);
+  'knowledge_article_activity', 'live_support_sessions', 'live_support_messages']);
 const versionedTables = new Set(['tickets', 'task_items']);
-const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy', 'images', 'sla_plan']);
+const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy', 'images', 'sla_plan', 'checklist']);
 
 function value(column, input) {
   if (jsonColumns.has(column) && input !== null) return JSON.stringify(input);
@@ -54,6 +54,7 @@ async function mysqlRestore(data) {
     })));
     if (data.sla_settings?.some(row => !policySchema.safeParse(row.policy).success)) throw invalid();
     if (data.tickets.some(row => row.sla_plan != null && !slaPlanSchema.safeParse(row.sla_plan).success)) throw invalid();
+    if (data.task_items?.some(row => row.checklist != null && !taskChecklist.safeParse(row.checklist).success)) throw invalid();
   } catch {
     throw invalid();
   }
@@ -73,6 +74,11 @@ async function mysqlRestore(data) {
       'SELECT a.id, c.code FROM knowledge_articles a JOIN categories c ON c.id = a.category_id',
     );
     for (const row of data.tickets) row.display_code ??= legacyTicketCode(row.id);
+    if (data.knowledge_articles?.some(row => row.organization_id == null)) {
+      const [[organization]] = await conn.query('SELECT id FROM organizations ORDER BY id LIMIT 1');
+      if (!organization) throw invalid();
+      for (const row of data.knowledge_articles) row.organization_id ??= organization.id;
+    }
     for (const table of included.filter(table => versionedTables.has(table))) {
       const [current] = await conn.query('SELECT id, version FROM ' + table);
       refreshVersions(current, data[table]);
