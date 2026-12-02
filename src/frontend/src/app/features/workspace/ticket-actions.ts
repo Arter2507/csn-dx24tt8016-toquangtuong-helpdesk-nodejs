@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Session } from '../../core/auth/session';
@@ -6,6 +6,8 @@ import { I18n, Translate, errorKey } from '../../core/i18n/i18n';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { Row, TechnicianOption, TicketDetails, Value } from '../../shared/data/workspace.types';
 import { ticketPriorities } from '../../shared/data/workspace-labels';
+
+export type TicketIntent = 'assign' | 'resolve' | 'reopen';
 
 export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
   return session.mode() === 'demo' && ticket['status'] !== 'CLOSED' && !ticket.mergedInto;
@@ -15,18 +17,25 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
   selector: 'app-ticket-actions',
   imports: [Translate, FormsModule],
   template: `
-    <div class="iam-actions">
-      @if (canTriage()) {
-        <button class="secondary" type="button" (click)="openAssign()">
-          {{ 'ticket_triage' | t }}
-        </button>
-      }
-      @for (action of available(); track action.label) {
-        <button class="secondary" type="button" [disabled]="busy()" (click)="selectAction(action)">
-          {{ action.label | t }}
-        </button>
-      }
-    </div>
+    @if (!intentOnly()) {
+      <div class="iam-actions">
+        @if (canTriage() && !assignOnly()) {
+          <button class="secondary" type="button" (click)="openAssign()">
+            {{ 'ticket_triage' | t }}
+          </button>
+        }
+        @for (action of available(); track action.label) {
+          <button
+            class="secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="selectAction(action)"
+          >
+            {{ action.label | t }}
+          </button>
+        }
+      </div>
+    }
     @if (panel() === 'assign') {
       <form class="iam-fields ticket-action-form" (ngSubmit)="assign()">
         @if (canAssign()) {
@@ -64,7 +73,7 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
             }
           </label>
         }
-        @if (canSetPriority()) {
+        @if (canSetPriority() && !assignOnly()) {
           <label class="field">
             {{ 'priority' | t }}
             <select name="priority" [(ngModel)]="priority">
@@ -87,12 +96,17 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
           >
             {{ 'save_changes' | t }}
           </button>
-          <button class="text-button" type="button" [disabled]="busy()" (click)="panel.set(null)">
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="busy()"
+            (click)="panel.set(null); discarded.emit()"
+          >
             {{ 'cancel' | t }}
           </button>
         </div>
       </form>
-    } @else if (canGiveFeedback() && !feedbackDismissed()) {
+    } @else if (!skipFeedback() && canGiveFeedback() && !feedbackDismissed()) {
       <form class="ticket-action-form field" (ngSubmit)="sendFeedback()">
         <strong>{{ 'binary_feedback' | t }}</strong>
         <div class="iam-actions">
@@ -203,7 +217,12 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
           <button class="primary" type="submit" [disabled]="busy() || !canSubmitNote">
             {{ selected?.label | t }}
           </button>
-          <button class="text-button" type="button" [disabled]="busy()" (click)="panel.set(null)">
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="busy()"
+            (click)="panel.set(null); discarded.emit()"
+          >
             {{ 'cancel' | t }}
           </button>
         </div>
@@ -214,7 +233,7 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
     }
   `,
 })
-export class TicketActions {
+export class TicketActions implements OnInit {
   readonly ticket = input.required<Row & TicketDetails>();
   readonly changed = output<Row & TicketDetails>();
   private readonly session = inject(Session);
@@ -286,6 +305,28 @@ export class TicketActions {
       !['RESOLVED', 'CLOSED'].includes(String(this.ticket()['status'])),
   );
   readonly requesterOnly = input(false);
+  readonly skipFeedback = input(false);
+  readonly assignOnly = input(false);
+  readonly intent = input<TicketIntent | null>(null);
+  readonly intentOnly = input(false);
+  readonly discarded = output<void>();
+
+  ngOnInit() {
+    const intent = this.intent();
+    if (!intent) return;
+    if (
+      intent === 'assign' &&
+      this.canAssign() &&
+      this.canTriage() &&
+      this.ticket()['status'] === 'NEW'
+    ) {
+      this.openAssign();
+      return;
+    }
+    const action = this.available().find(({ label }) => label === 'ticket_' + intent);
+    if (action) this.selectAction(action);
+    else this.error.set('desk_move_unavailable');
+  }
 
   dirty() {
     return (
@@ -309,7 +350,7 @@ export class TicketActions {
   readonly available = computed(() => {
     const ticket = this.ticket();
     const account = this.session.account();
-    if (ticket.mergedInto || !account) return [];
+    if (this.assignOnly() || ticket.mergedInto || !account) return [];
     const canHandle =
       !this.requesterOnly() &&
       this.session.can('ticket:edit') &&
@@ -350,6 +391,7 @@ export class TicketActions {
     const current = this.ticket()['assigneeId'];
     this.assigneeId = typeof current === 'number' ? current : null;
     if (!this.canAssign()) return;
+    this.technicians.set([]);
     this.loadingOptions.set(true);
     this.service
       .assignableTechnicians(Number(this.ticket()['categoryId']), this.ticket().id)
@@ -435,7 +477,7 @@ export class TicketActions {
   }
 
   assign() {
-    if (this.canAssign() && this.canSetPriority())
+    if (this.canAssign() && this.canSetPriority() && !this.assignOnly())
       this.save('triage', { assigneeId: this.assigneeId, priority: this.priority });
     else if (this.canAssign()) this.save('assignee', { assigneeId: this.assigneeId });
     else if (this.canSetPriority()) this.save('priority', { priority: this.priority });

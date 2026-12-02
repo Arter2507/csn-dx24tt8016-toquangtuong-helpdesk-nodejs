@@ -138,8 +138,12 @@
         <app-ticket-actions
           [ticket]="row"
           [requesterOnly]="personal()"
+          [intent]="intent()"
           (changed)="update($event)"
         />
+      }
+      @if (secured() && withConversation()) {
+        <app-drawer-conversation [ticket]="row" (sent)="refresh()" />
       }
       @if (secured()) {
         <section class="drawer-section" aria-labelledby="ticket-activity-title">
@@ -172,6 +176,11 @@
       }
     </div>
     <footer class="drawer-footer">
+      @if (canWriteGuide(row)) {
+        <button type="button" class="secondary" (click)="writeGuide(drawer, row.id)">
+          <i class="bi bi-book" aria-hidden="true"></i>{{ 'knowledge_from_ticket' | t }}
+        </button>
+      }
       <button type="button" class="primary drawer-primary" (click)="navigate(drawer, row.id)">
         <i class="bi bi-chat-dots" aria-hidden="true"></i>{{ 'ticket_open_full' | t }}
       </button>

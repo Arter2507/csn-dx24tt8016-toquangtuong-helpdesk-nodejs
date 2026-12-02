@@ -16,7 +16,9 @@ import { Row, TicketAudit, TicketDetails } from '../../shared/data/workspace.typ
 import { Loading } from '../../shared/ui/loading';
 import { TicketSupplement } from './ticket-supplement';
 import { TicketSla } from './ticket-sla';
-import { TicketActions } from './ticket-actions';
+import { TicketActions, TicketIntent } from './ticket-actions';
+import { DrawerConversation } from './drawer-conversation';
+
 import { Notifications } from '../notifications/notifications';
 import { RightDrawer } from '../../shared/ui/right-drawer';
 import { AssignmentCountdown } from '../../shared/ui/assignment-countdown';
@@ -28,6 +30,7 @@ import { AssignmentCountdown } from '../../shared/ui/assignment-countdown';
     Translate,
     Loading,
     TicketActions,
+    DrawerConversation,
     TicketSla,
     TicketSupplement,
     RightDrawer,
@@ -39,6 +42,8 @@ export class QuickTicket {
   readonly names = input.required<Map<number, string>>();
   readonly scope = input.required<Record<string, string | null>>();
   readonly personal = input(false);
+  readonly withConversation = input(false);
+  readonly intent = signal<TicketIntent | null>(null);
   readonly changed = output<Row & TicketDetails>();
   private readonly service = inject(WorkspaceService);
   private readonly session = inject(Session);
@@ -47,9 +52,32 @@ export class QuickTicket {
   private readonly actions = viewChild(TicketActions);
   private readonly supplement = viewChild(TicketSupplement);
   private readonly sla = viewChild(TicketSla);
+  private readonly conversation = viewChild(DrawerConversation);
   readonly hasUnsaved = () =>
-    Boolean(this.actions()?.dirty() || this.supplement()?.dirty() || this.sla()?.dirty());
+    Boolean(
+      this.actions()?.dirty() ||
+      this.supplement()?.dirty() ||
+      this.sla()?.dirty() ||
+      this.conversation()?.dirty(),
+    );
   readonly account = this.session.account;
+  canWriteGuide(ticket: Row & TicketDetails) {
+    const account = this.account();
+    return (
+      this.secured() &&
+      ['RESOLVED', 'CLOSED'].includes(String(ticket['status'])) &&
+      (this.session.hasRole('ADMIN') ||
+        (this.session.hasRole('TECHNICIAN') &&
+          ticket.canProcess &&
+          ticket['assigneeId'] === account?.id))
+    );
+  }
+  writeGuide(drawer: RightDrawer, id: number) {
+    if (drawer.close())
+      void this.router.navigate(['/admin-management/knowledge'], {
+        queryParams: { fromTicket: id },
+      });
+  }
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly ticket = signal<(Row & TicketDetails) | null>(null);
   readonly history = signal<TicketAudit[]>([]);
@@ -133,8 +161,9 @@ export class QuickTicket {
     }
   }
 
-  open(id: number) {
+  open(id: number, intent: TicketIntent | null = null) {
     this.reset();
+    this.intent.set(intent);
     const request = this.request;
     this.dialog().nativeElement.showModal();
     this.busy.set(true);
@@ -202,6 +231,7 @@ export class QuickTicket {
 
   reset() {
     this.request++;
+    this.intent.set(null);
     this.ticket.set(null);
     this.history.set([]);
     this.error.set('');
