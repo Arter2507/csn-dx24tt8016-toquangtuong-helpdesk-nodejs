@@ -38,8 +38,8 @@ const management = [
 const coordination = ['ticket:assign', 'ticket:priority', 'chat:queue', 'chat:claim', 'chat:close', 'chat:convert'];
 
 export const permissionsByRole = {
-  OWNER: [...common, ...management],
-  ADMIN: [...common, ...management],
+  OWNER: [...common, ...management, 'ticket:assign'],
+  ADMIN: [...common, ...management, 'ticket:assign'],
   DISPATCHER: [...common, ...coordination],
   TECHNICIAN: [...common, 'ticket:edit'],
   USER: common,

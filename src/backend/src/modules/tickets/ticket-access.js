@@ -16,7 +16,8 @@ export function authorizeUpdate(account, ticket, changes) {
   const assigned = isTechnician(account) && account.id === ticket.assigneeId;
   const deny = () => new AppError(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
   if (changes.categoryId !== ticket.categoryId ||
-    (!dispatcher && (changes.priority !== ticket.priority || changes.assigneeId !== ticket.assigneeId))) throw deny();
+    (!dispatcher && changes.priority !== ticket.priority) ||
+    (!dispatcher && !isAdmin(account) && changes.assigneeId !== ticket.assigneeId)) throw deny();
   if (changes.priority !== ticket.priority && !hasPermission(account, 'ticket:priority')) throw deny();
   if (changes.assigneeId !== ticket.assigneeId && !hasPermission(account, 'ticket:assign')) throw deny();
   if (changes.assigneeId !== ticket.assigneeId && ['RESOLVED', 'CLOSED'].includes(ticket.status)) throw deny();
