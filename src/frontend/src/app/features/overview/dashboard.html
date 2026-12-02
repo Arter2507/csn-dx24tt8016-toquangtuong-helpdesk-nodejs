@@ -1,170 +1,264 @@
-<div class="page-heading">
-  <div>
-    <h1>{{ 'support_overview' | t }}</h1>
-    <p>{{ 'admin_track_incoming_requests_assignments_and_progress' | t }}</p>
-  </div>
-  <div class="heading-actions">
-    <button
-      type="button"
-      [attr.aria-label]="'refresh_data' | t"
-      [attr.title]="'refresh_data' | t"
-      class="icon-button refresh-icon"
-      (click)="load()"
-    >
-      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-    </button>
-    <a class="primary" routerLink="/tickets/new"
-      ><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'new_request' | t }}</a
-    >
-  </div>
-</div>
-@if (error()) {
-  <div class="notice error" role="alert">
-    {{ 'we_couldnt_load_the_overview' | t }}
-    <button class="secondary" (click)="load()">{{ 'try_again' | t }}</button>
-  </div>
-} @else if (tickets(); as rows) {
-  <div class="stack">
-    <div class="admin-summary">
-      <section class="panel welcome">
-        <div>
-          <h2>{{ 'hello' | t }}</h2>
-          <p>{{ 'admin_welcome_description' | t }}</p>
-        </div>
-        <span class="brand-mark"><i class="bi bi-headset" aria-hidden="true"></i></span>
-      </section>
-      <section class="panel admin-shortcuts">
-        <div>
-          <h2><i class="bi bi-inboxes" aria-hidden="true"></i> {{ 'assignment_queue' | t }}</h2>
-          <p class="muted">
-            {{ unassigned() }} {{ 'new_requests_waiting_for_someone_to_pick_them_up' | t }}
-          </p>
-        </div>
-        <div class="heading-actions">
-          <a
-            class="secondary"
-            routerLink="/tickets"
-            [queryParams]="{ assigneeId: 0, status: 'NEW' }"
-            >{{ 'view_unassigned_requests' | t }}</a
-          >
-          <a class="text-button" routerLink="/reports"
-            ><i class="bi bi-bar-chart" aria-hidden="true"></i> {{ 'reports' | t }}</a
-          >
-        </div>
-      </section>
+<div class="admin-dashboard">
+  <header class="panel summary-card dashboard-header">
+    <div>
+      <h1>{{ 'dashboard_system_overview' | t }}</h1>
+      <p>{{ 'dashboard_system_intro' | t }}</p>
     </div>
-    <helpdesk-stat-cards [tickets]="rows" />
-    <helpdesk-sla-metrics [tickets]="rows" />
-    <div class="charts">
-      <section class="panel">
-        <h2>{{ 'requests_by_day' | t }}</h2>
-        <p class="section-note">{{ 'last_7_days_by_date_added_request_count' | t }}</p>
-        @if (hasTrend()) {
-          <ul class="chart-columns">
-            @for (day of trend(); track day.date) {
-              <li
-                class="column"
-                [style.--bar-size.px]="day.count ? 4 + (day.count / trendMax()) * 104 : 0"
+    <div class="heading-actions">
+      <select
+        name="dashboard-period"
+        [attr.aria-label]="'dashboard_period' | t"
+        [ngModel]="days()"
+        (ngModelChange)="selectPeriod($event)"
+      >
+        @for (period of periods; track period.days) {
+          <option [ngValue]="period.days">{{ period.label | t }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        class="icon-button refresh-icon"
+        [attr.aria-label]="'refresh_data' | t"
+        [title]="'refresh_data' | t"
+        (click)="refresh.next()"
+        [disabled]="pending()"
+      >
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      </button>
+      @if (session.can('ticket:create')) {
+        <a class="primary" routerLink="/admin-management/tickets/new"
+          ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'new_request' | t }}</a
+        >
+      }
+    </div>
+  </header>
+  @if (error()) {
+    <div class="notice error" role="alert">
+      {{ 'we_couldnt_load_the_overview' | t }}
+      <button type="button" class="text-button" (click)="refresh.next()">
+        {{ 'try_again' | t }}
+      </button>
+    </div>
+  }
+  @if (pending() && !tickets()) {
+    <app-loading />
+  }
+  @if (tickets(); as rows) {
+    <div class="dashboard-body" [attr.aria-busy]="pending()">
+      <div class="dashboard-kpis">
+        @for (card of metrics(); track card.label) {
+          <section
+            class="panel summary-card dashboard-kpi"
+            [class.needs-dispatch]="card.tone === 'orange' && card.count > 0"
+          >
+            <div>
+              <span class="dashboard-kpi-icon" [attr.data-ink]="card.tone"
+                ><i class="bi" [class]="card.icon" aria-hidden="true"></i
+              ></span>
+              <h2>{{ card.label | t }}</h2>
+            </div>
+            <strong>{{ card.count }}</strong>
+            @if (card.tone === 'orange') {
+              <button
+                class="text-button"
+                type="button"
+                (click)="
+                  filter.set('unassigned'); quickDispatch.scrollIntoView({ block: 'nearest' })
+                "
               >
-                <span class="column-track"
-                  ><span class="column-fill">{{ day.count }}</span></span
+                {{ card.note | t }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </button>
+            } @else {
+              <small>{{ card.note | t: { count: card.value } }}</small>
+            }
+          </section>
+        }
+      </div>
+      <helpdesk-sla-metrics [tickets]="rows" [compact]="true" />
+      <div class="dashboard-analysis">
+        <section class="panel summary-card">
+          <h2>{{ 'dashboard_volume' | t }}</h2>
+          <p class="section-note">{{ periodLabel() | t }}</p>
+          <ul class="dashboard-bars">
+            @for (point of trend(); track point.start) {
+              <li
+                [style.--bar-height.%]="(100 * point.count) / trendMax()"
+                [title]="point.range + ' · ' + point.count"
+              >
+                <span class="dashboard-bar"
+                  ><strong>{{ point.count }}</strong></span
                 >
-                <time [attr.datetime]="day.date">{{ day.label }}</time>
+                <time [attr.datetime]="point.start" [attr.aria-label]="point.range">{{
+                  point.label
+                }}</time>
               </li>
             }
           </ul>
-        } @else {
-          <div class="empty-data">
-            <i class="bi bi-bar-chart" aria-hidden="true"></i>
-            <p>{{ 'no_requests_in_this_period' | t }}</p>
+        </section>
+        <helpdesk-status-chart [tickets]="rows" [period]="periodLabel()" [compact]="true" />
+        <section class="panel summary-card dashboard-workload">
+          <h2>{{ 'dashboard_workload' | t }}</h2>
+          <p class="section-note">{{ 'dashboard_workload_hint' | t }}</p>
+          <ul>
+            @for (person of workload(); track person.id) {
+              <li>
+                <div>
+                  <span>{{ person.name }}</span
+                  ><strong>{{ person.count }}</strong>
+                </div>
+                <meter
+                  min="0"
+                  [max]="workloadMax()"
+                  [value]="person.count"
+                  [attr.aria-label]="person.name"
+                ></meter>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'dashboard_no_staff' | t }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+      <section class="panel summary-card dashboard-dispatch" #quickDispatch>
+        <header class="table-command-strip">
+          <h2>{{ 'dashboard_quick_dispatch' | t }}</h2>
+          <div class="summary-tabs" [attr.aria-label]="'active_filters' | t" role="group">
+            @for (tab of queueTabs; track tab.value) {
+              <button
+                type="button"
+                [attr.aria-pressed]="filter() === tab.value"
+                (click)="filter.set(tab.value)"
+              >
+                {{ tab.label | t }} <span>{{ queues()[tab.value].length }}</span>
+              </button>
+            }
           </div>
+          <div class="toolbar-actions">
+            <a
+              class="text-button"
+              routerLink="/admin-management/tickets"
+              [queryParams]="{
+                createdSince: since(),
+                critical: filter() === 'critical' ? '1' : null,
+                assigneeId: filter() === 'unassigned' ? 0 : null,
+                status: filter() === 'unassigned' ? 'NEW' : null,
+              }"
+              >{{ 'see_all' | t }} <i class="bi bi-chevron-right" aria-hidden="true"></i
+            ></a>
+          </div>
+        </header>
+        @if (queue().length) {
+          <div
+            class="table-scroll"
+            role="region"
+            [attr.aria-label]="'dashboard_quick_dispatch' | t"
+            tabindex="0"
+          >
+            <table
+              appDataTable="dashboard-dispatch"
+              (rowPreview)="detail.open($event)"
+              class="dashboard-table"
+            >
+              <thead>
+                <tr>
+                  <th scope="col" data-column-min="96" data-column-weight="0.8">
+                    {{ 'ticket_number_label' | t }}
+                  </th>
+                  <th scope="col" data-column-min="170" data-column-weight="1.6">
+                    {{ 'title' | t }}
+                  </th>
+                  <th scope="col" data-column-min="128" data-column-weight="1.1">
+                    {{ 'requester' | t }}
+                  </th>
+                  <th scope="col" data-column-min="125" data-column-weight="1.15">
+                    {{ 'assigned_to_2' | t }}
+                  </th>
+                  <th scope="col" data-column-min="94" data-column-weight="0.8">
+                    {{ 'priority' | t }}
+                  </th>
+                  <th scope="col" data-column-min="105" data-column-weight="1.0">
+                    {{ 'status' | t }}
+                  </th>
+                  <th scope="col" data-column-min="82" data-column-weight="0.65">
+                    {{ 'actions' | t }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of queue(); track row.id) {
+                  <tr [attr.data-row-id]="row.id">
+                    <td>
+                      <button
+                        type="button"
+                        class="text-button ticket-code"
+                        (click)="detail.open(row.id)"
+                      >
+                        {{ ticketReference(row) }}
+                      </button>
+                    </td>
+                    <td>
+                      <strong>{{ row['title'] }}</strong
+                      ><small>{{ categories().get(+(row['categoryId'] ?? 0)) }}</small>
+                    </td>
+                    <td>
+                      {{ row['requesterName'] }}<small>{{ row['requesterDepartment'] }}</small>
+                    </td>
+                    <td>
+                      @if (row['assigneeName']; as name) {
+                        <span class="summary-assignee"
+                          ><app-entity-mark [name]="name.toString()" /> {{ name }}</span
+                        >
+                      } @else {
+                        <app-ticket-quick-actions
+                          [ticket]="row"
+                          [assignOnly]="true"
+                          (changed)="refresh.next()"
+                        />
+                      }
+                    </td>
+                    <td>
+                      <span class="badge summary-priority" [attr.data-priority]="row['priority']">{{
+                        priority(row['priority'])?.label | t
+                      }}</span>
+                    </td>
+                    <td>
+                      <span
+                        class="badge badge-dot"
+                        [attr.data-tone]="status(row['status'])?.tone"
+                        >{{ status(row['status'])?.label | t }}</span
+                      >
+                    </td>
+                    <td>
+                      <div class="dashboard-row-actions">
+                        <button
+                          type="button"
+                          class="icon-button"
+                          [attr.aria-label]="'view_action' | t"
+                          [title]="'view_action' | t"
+                          (click)="detail.open(row.id)"
+                        >
+                          <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                        @if (row['assigneeName']) {
+                          <app-ticket-quick-actions
+                            [ticket]="row"
+                            [assignOnly]="true"
+                            [iconOnly]="true"
+                            (changed)="refresh.next()"
+                          />
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-data">{{ 'no_matching_results' | t }}</p>
         }
       </section>
-      <helpdesk-status-chart [tickets]="rows" period="all_time" />
     </div>
-    <section class="panel">
-      <div class="section-heading">
-        <h2>{{ 'recent_requests' | t }}</h2>
-        <a class="text-button" routerLink="/tickets"
-          >{{ 'see_all' | t }} <i class="bi bi-chevron-right" aria-hidden="true"></i
-        ></a>
-      </div>
-      @if (recent().length) {
-        <div
-          class="table-scroll"
-          role="region"
-          [attr.aria-label]="'recent_requests' | t"
-          tabindex="0"
-        >
-          <table
-            appDataTable="dashboard-recent"
-            (rowPreview)="recentDrawer.open($event)"
-            class="recent-table"
-          >
-            <thead>
-              <tr>
-                <th scope="col">{{ 'code' | t }}</th>
-                <th scope="col">{{ 'title' | t }}</th>
-                <th scope="col">{{ 'priority' | t }}</th>
-                <th scope="col">{{ 'status' | t }}</th>
-                <th scope="col">{{ 'actions' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of recent(); track row.id) {
-                <tr [attr.data-row-id]="row.id">
-                  <td>
-                    <a class="ticket-code" [routerLink]="['/tickets', row.id, 'view']">{{
-                      ticketReference(row)
-                    }}</a>
-                  </td>
-                  <td>{{ row['title'] }}</td>
-                  <td>
-                    <span class="badge" [attr.data-tone]="priority(row['priority'])?.tone"
-                      ><i
-                        class="bi"
-                        [class]="priority(row['priority'])?.icon ?? ''"
-                        aria-hidden="true"
-                      ></i
-                      >{{ priority(row['priority'])?.label | t }}</span
-                    >
-                  </td>
-                  <td>
-                    <span class="badge badge-dot" [attr.data-tone]="status(row['status'])?.tone">{{
-                      status(row['status'])?.label | t
-                    }}</span>
-                  </td>
-                  <td>
-                    <app-row-menu
-                      [menuId]="'dashboard-actions-' + row.id"
-                      [rowName]="row['title']?.toString() || ''"
-                      [split]="true"
-                      (preview)="recentDrawer.open(row.id)"
-                    >
-                      <a
-                        class="row-menu-item"
-                        [routerLink]="['/admin-management/tickets', row.id, 'view']"
-                      >
-                        <i class="bi bi-chat-dots" aria-hidden="true"></i
-                        >{{ 'ticket_open_full' | t }}
-                      </a>
-                    </app-row-menu>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <div class="empty-data">
-          <i class="bi bi-inbox" aria-hidden="true"></i>
-          <p>{{ 'you_havent_sent_any_support_requests_yet' | t }}</p>
-        </div>
-      }
-    </section>
-  </div>
-} @else {
-  <app-loading />
-}
-
-<app-quick-ticket #recentDrawer [names]="ticketNames" [scope]="{}" />
+  }
+</div>
+<app-quick-ticket #detail [names]="names" [scope]="{}" (changed)="refresh.next()" />

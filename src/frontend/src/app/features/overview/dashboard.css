@@ -1,0 +1,201 @@
+.dashboard-header,
+.dashboard-body,
+.admin-dashboard {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.dashboard-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 1rem 1.15rem;
+}
+.dashboard-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.3rem;
+}
+.dashboard-header p {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.dashboard-header select {
+  width: auto;
+}
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.dashboard-kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.85rem;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.dashboard-kpi:hover {
+  transform: translateY(-2px);
+}
+.dashboard-kpi > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.dashboard-kpi-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--tint);
+}
+.dashboard-kpi h2 {
+  margin: 0;
+  font-size: 0.83rem;
+}
+.dashboard-kpi > strong {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-kpi > small {
+  color: var(--ds-text-muted);
+}
+.dashboard-kpi .text-button {
+  padding: 0;
+  justify-self: start;
+  min-height: 0;
+}
+.dashboard-analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: 0.85rem;
+}
+.dashboard-analysis > * {
+  min-width: 0;
+}
+.dashboard-analysis h2,
+.dashboard-dispatch h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.dashboard-dispatch .toolbar-actions {
+  flex-direction: row-reverse;
+}
+.dashboard-dispatch .table-command-strip {
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.dashboard-bars {
+  list-style: none;
+  padding: 0;
+  margin: 1.55rem 0 0;
+  height: 10rem;
+  display: flex;
+  position: relative;
+  gap: 0.35rem;
+}
+.dashboard-bars::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 1.55rem;
+  border-block: 1px dashed var(--summary-border);
+  mask-image: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 9px);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(25% - 1px),
+    var(--summary-border) calc(25% - 1px) 25%
+  );
+}
+.dashboard-bars li {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 1.55rem;
+  justify-items: center;
+  align-items: end;
+  flex: 1;
+  min-width: 0;
+}
+.dashboard-bar {
+  width: min(72%, 42px);
+  height: var(--bar-height);
+  background: var(--summary-accent);
+  border-radius: 6px 6px 0 0;
+  position: relative;
+  transition: height 180ms ease;
+}
+.dashboard-bar > strong {
+  position: absolute;
+  bottom: calc(100% + 0.15rem);
+  width: 100%;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.dashboard-bars time {
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+.dashboard-workload ul {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+  margin: 1rem 0 0;
+}
+.dashboard-workload li div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+.dashboard-workload meter {
+  width: 100%;
+  height: 0.55rem;
+  display: block;
+}
+.dashboard-workload meter::-webkit-meter-bar {
+  background: var(--ds-surface-soft);
+  border: 0;
+}
+.dashboard-workload meter::-webkit-meter-optimum-value {
+  background: var(--summary-accent);
+}
+.dashboard-table {
+  min-width: 780px;
+  table-layout: auto;
+}
+.dashboard-table td:first-child,
+.dashboard-table td:nth-last-child(-n + 3) {
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .dashboard-analysis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1000px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 710px) {
+  .dashboard-header,
+  .dashboard-analysis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-kpi,
+  .dashboard-bar {
+    transition: none;
+  }
+}
