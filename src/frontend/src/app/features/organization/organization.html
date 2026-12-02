@@ -33,6 +33,11 @@
             <p class="muted">{{ 'organization_help' | t }}</p>
           </div>
           <div class="iam-actions">
+            @if (organization()) {
+              <button class="secondary" type="button" (click)="showOrganization()">
+                <i class="bi bi-building" aria-hidden="true"></i>{{ 'org_information' | t }}
+              </button>
+            }
             @if (session.hasRole('OWNER') ? organization() : null; as org) {
               <button
                 class="secondary"
@@ -43,10 +48,14 @@
                 <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
               </button>
             }
-            <a class="secondary" routerLink="/users"
-              ><i class="bi bi-people" aria-hidden="true"></i>{{ 'members' | t }}</a
-            >
-            <a class="primary" routerLink="/users/new">{{ 'add_member' | t }}</a>
+            @if (session.can('member:list')) {
+              <a class="secondary" routerLink="/admin-management/users"
+                ><i class="bi bi-people" aria-hidden="true"></i>{{ 'members' | t }}</a
+              >
+            }
+            @if (session.can('member:create')) {
+              <a class="primary" routerLink="/admin-management/users/new">{{ 'add_member' | t }}</a>
+            }
           </div>
         </div>
         @if (error()) {
@@ -58,82 +67,174 @@
         @if (saved()) {
           <p class="notice" role="status">{{ 'organization_saved' | t }}</p>
         }
-        @if (organization(); as org) {
-          @if (editing()) {
-            <form class="iam-form" #fields="ngForm" (ngSubmit)="save()">
-              <div class="iam-fields">
-                <div class="field">
-                  <label for="organization-name">{{ 'organization_name' | t }}</label>
-                  <input
-                    #organizationName
-                    id="organization-name"
-                    name="name"
-                    required
-                    maxlength="150"
-                    [(ngModel)]="form.name"
-                  />
-                </div>
-                <div class="field">
-                  <label for="organization-code">{{ 'organization_code' | t }}</label>
-                  <input
-                    id="organization-code"
-                    name="code"
-                    required
-                    maxlength="30"
-                    pattern="[A-Za-z0-9_\-]+"
-                    [(ngModel)]="form.code"
-                  />
-                </div>
-              </div>
-              <div class="field">
-                <label for="organization-description">{{ 'description' | t }}</label>
-                <textarea
-                  id="organization-description"
-                  name="description"
-                  maxlength="1000"
-                  [(ngModel)]="form.description"
-                ></textarea>
-              </div>
-              <div class="iam-actions">
-                <button class="primary" type="submit" [disabled]="fields.invalid || busy()">
-                  {{ 'save_changes' | t }}
-                </button>
-                <button
-                  class="secondary"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="editing.set(false)"
-                >
-                  {{ 'cancel' | t }}
-                </button>
-              </div>
-            </form>
-          } @else {
-            <dl class="iam-fields iam-metadata">
-              <div>
-                <dt>{{ 'organization_name' | t }}</dt>
-                <dd>{{ org.name }}</dd>
-              </div>
-              <div>
-                <dt>{{ 'organization_code' | t }}</dt>
-                <dd>{{ org.code }}</dd>
-              </div>
-              <div>
-                <dt>{{ 'member_role_owner' | t }}</dt>
-                <dd>{{ org.ownerName || '—' }}</dd>
-              </div>
-              <div>
-                <dt>{{ 'description' | t }}</dt>
-                <dd>{{ org.description || '—' }}</dd>
-              </div>
-            </dl>
-          }
-        } @else if (busy()) {
+        @if (!organization() && busy()) {
           <p class="muted" role="status">{{ 'loading' | t }}</p>
         }
       </section>
 
       @if (organization(); as org) {
+        <dialog
+          #orgDetails
+          appRightDrawer
+          #detailDrawer="rightDrawer"
+          class="entity-drawer org-details"
+          [dirty]="organizationDirty"
+          aria-labelledby="org-detail-title"
+          (close)="editing.set(false)"
+        >
+          <span
+            class="drawer-resize"
+            (pointerdown)="detailDrawer.resize($event)"
+            aria-hidden="true"
+          ></span>
+          <form class="drawer-workflow" #fields="ngForm" (ngSubmit)="save()">
+            <header class="drawer-header">
+              <div>
+                <div class="drawer-identity">
+                  <code>{{ org.code }}</code
+                  ><span class="entity-status" data-state="ACTIVE">{{
+                    'member_status_active' | t
+                  }}</span>
+                </div>
+                <h2 id="org-detail-title">{{ org.name }}</h2>
+              </div>
+              <button
+                type="button"
+                class="icon-button"
+                (click)="detailDrawer.close()"
+                [disabled]="busy()"
+                [attr.aria-label]="'close' | t"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </header>
+            <div class="drawer-body">
+              @if (editing()) {
+                @if (error()) {
+                  <p class="notice error" role="alert">{{ error() | t }}</p>
+                }
+                <div class="stack">
+                  <label class="field"
+                    >{{ 'organization_name' | t
+                    }}<input
+                      #organizationName
+                      name="name"
+                      required
+                      maxlength="150"
+                      [(ngModel)]="form.name"
+                  /></label>
+                  <label class="field"
+                    >{{ 'organization_code' | t
+                    }}<input
+                      name="code"
+                      required
+                      maxlength="30"
+                      pattern="[A-Za-z0-9_\-]+"
+                      [(ngModel)]="form.code"
+                  /></label>
+                  <label class="field"
+                    >{{ 'description' | t
+                    }}<textarea
+                      name="description"
+                      maxlength="1000"
+                      [(ngModel)]="form.description"
+                    ></textarea>
+                  </label>
+                </div>
+              } @else {
+                <section class="entity-section">
+                  <h3>{{ 'org_information' | t }}</h3>
+                  <dl class="entity-values">
+                    <div>
+                      <dt>{{ 'organization_code' | t }}</dt>
+                      <dd>
+                        <code>{{ org.code }}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{{ 'member_role_owner' | t }}</dt>
+                      <dd>{{ org.ownerName || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ 'description' | t }}</dt>
+                      <dd>{{ org.description || '—' }}</dd>
+                    </div>
+                    @if (session.can('settings:numbering')) {
+                      <div>
+                        <dt>{{ 'employee_numbering' | t }}</dt>
+                        <dd>
+                          @if (employeeRule(); as rule) {
+                            {{
+                              (rule.prefixType === 'INITIALS'
+                                ? 'org_number_initials'
+                                : 'org_number_prefix'
+                              ) | t: { prefix: rule.prefix || '—' }
+                            }}
+                            · {{ 'org_number_digits' | t: { count: rule.digits } }} ·
+                            {{
+                              (rule.numberType === 'RANDOM'
+                                ? 'org_number_random'
+                                : 'org_number_sequential'
+                              ) | t
+                            }}
+                            @if (rule.departmentSuffix) {
+                              · {{ 'org_number_unit_suffix' | t }}
+                            }
+                          } @else {
+                            —
+                          }
+                        </dd>
+                      </div>
+                    }
+                    @if (session.can('settings:sla')) {
+                      <div>
+                        <dt>{{ 'org_default_sla' | t }}</dt>
+                        <dd>
+                          @if (slaPolicy(); as sla) {
+                            {{ (sla.enabled ? 'sla_standard' : 'org_sla_disabled') | t }}
+                          } @else {
+                            —
+                          }
+                        </dd>
+                      </div>
+                    }
+                    <div>
+                      <dt>{{ 'org_total_units' | t }}</dt>
+                      <dd>{{ units().length }}</dd>
+                    </div>
+                    @if (session.can('member:list')) {
+                      <div>
+                        <dt>{{ 'org_total_members' | t }}</dt>
+                        <dd>{{ treeMembers().length }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+              }
+            </div>
+            @if (session.hasRole('OWNER')) {
+              <footer class="drawer-footer">
+                @if (editing()) {
+                  <button
+                    type="button"
+                    class="secondary"
+                    [disabled]="busy()"
+                    (click)="cancelOrganizationEdit()"
+                  >
+                    {{ 'cancel' | t }}
+                  </button>
+                  <button type="submit" class="primary" [disabled]="fields.invalid || busy()">
+                    {{ 'save_changes' | t }}
+                  </button>
+                } @else {
+                  <button type="button" class="primary" (click)="edit(org)">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
+                  </button>
+                }
+              </footer>
+            }
+          </form>
+        </dialog>
         <dialog #memberConfirm class="confirm-dialog" aria-labelledby="member-confirm-title">
           @if (pendingMember(); as member) {
             <h2 id="member-confirm-title">
@@ -156,6 +257,7 @@
         </dialog>
         <dialog
           appRightDrawer
+          class="entity-drawer"
           #orgMemberDrawer
           #memberDetails="rightDrawer"
           [attr.aria-label]="'members' | t"
@@ -167,16 +269,26 @@
           ></span>
           @if (viewedMember(); as person) {
             <header class="drawer-header">
-              <div>
-                <div class="drawer-identity">
-                  @if (person.employeeCode) {
-                    <span class="status-badge">{{ person.employeeCode }}</span>
-                  }
-                  <span class="iam-status" [attr.data-status]="person.status">{{
-                    statusLabel(person.status) | t
-                  }}</span>
+              <div class="entity-heading">
+                <app-entity-mark
+                  [name]="person.name"
+                  [src]="
+                    person.hasAvatar && session.can('member:view')
+                      ? '/api/v1/users/' + person.id + '/avatar'
+                      : ''
+                  "
+                />
+                <div>
+                  <h2>{{ person.name }}</h2>
+                  <div class="drawer-identity">
+                    @if (person.employeeCode) {
+                      <code>{{ person.employeeCode }}</code>
+                    }
+                    <span class="entity-status" [attr.data-state]="person.status">{{
+                      statusLabel(person.status) | t
+                    }}</span>
+                  </div>
                 </div>
-                <h2>{{ person.name }}</h2>
               </div>
               <button
                 class="icon-button"
@@ -188,55 +300,85 @@
               </button>
             </header>
             <div class="drawer-body">
-              <dl class="drawer-highlights">
-                <div>
-                  <dt>{{ 'department' | t }}</dt>
-                  <dd>{{ person.department || '—' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'member_position' | t }}</dt>
-                  <dd>{{ person.position || '—' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'role' | t }}</dt>
-                  <dd>{{ roleLabel(person.role) | t }}</dd>
-                </div>
-              </dl>
+              <section class="entity-section">
+                <h3>{{ 'member_work_details' | t }}</h3>
+                <dl class="entity-values">
+                  <div>
+                    <dt>{{ 'member_department' | t }}</dt>
+                    <dd>{{ person.department || ('not_recorded' | t) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'member_position' | t }}</dt>
+                    <dd>{{ person.position || ('not_recorded' | t) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'member_system_role' | t }}</dt>
+                    <dd>{{ roleLabel(person.role) | t }}</dd>
+                  </div>
+                </dl>
+              </section>
             </div>
             @if (canManageMember(person)) {
               <footer class="drawer-footer">
-                <a class="primary" [routerLink]="['/admin-management/users', person.id, 'edit']">
+                <a
+                  class="primary"
+                  routerLink="/admin-management/users"
+                  [queryParams]="{ member: person.id, edit: 1 }"
+                >
                   <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit_member' | t }}
                 </a>
               </footer>
             }
           }
         </dialog>
-        <ng-template #memberActions let-member>
+        <ng-template #memberActions let-member let-compact="compact">
           @if (session.can('member:view', 'member:edit')) {
             <app-row-menu
               [menuId]="'org-member-actions-' + member.id"
               [rowName]="member.name"
-              [split]="true"
-              [hasMenu]="canManageMember(member)"
+              [split]="!compact"
+              [compact]="compact"
+              [hasMenu]="compact || canManageMember(member)"
               (preview)="previewMember(member)"
             >
-              <a class="row-menu-item" [routerLink]="['/users', member.id, 'edit']">
-                <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit_member' | t }}
-              </a>
-              <button
-                class="row-menu-item"
-                type="button"
-                [disabled]="busy()"
-                (click)="pendingMember.set(member); memberConfirm.showModal()"
-              >
-                <i
-                  class="bi"
-                  [class]="member.status === 'DISABLED' ? 'bi-unlock' : 'bi-lock'"
-                  aria-hidden="true"
-                ></i>
-                {{ (member.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
-              </button>
+              @if (session.can('member:view') && compact) {
+                <button type="button" class="row-menu-item" (click)="previewMember(member)">
+                  <i class="bi bi-person" aria-hidden="true"></i>{{ 'org_view_member' | t }}
+                </button>
+              }
+              @if (canManageMember(member)) {
+                <a
+                  class="row-menu-item"
+                  routerLink="/admin-management/users"
+                  [queryParams]="{ member: member.id, edit: 1 }"
+                >
+                  <i class="bi bi-pencil" aria-hidden="true"></i
+                  >{{ (session.can('roles:manage') ? 'org_change_role' : 'edit_member') | t }}
+                </a>
+                @if (session.can('roles:manage') && member.role !== 'USER') {
+                  <button
+                    type="button"
+                    class="row-menu-item"
+                    [disabled]="busy()"
+                    (click)="removeFromRole(member)"
+                  >
+                    <i class="bi bi-person-dash" aria-hidden="true"></i>{{ 'org_remove_role' | t }}
+                  </button>
+                }
+                <button
+                  class="row-menu-item"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="pendingMember.set(member); memberConfirm.showModal()"
+                >
+                  <i
+                    class="bi"
+                    [class]="member.status === 'DISABLED' ? 'bi-unlock' : 'bi-lock'"
+                    aria-hidden="true"
+                  ></i>
+                  {{ (member.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
+                </button>
+              }
             </app-row-menu>
           }
         </ng-template>
@@ -256,29 +398,73 @@
             </nav>
             <div class="org-view-content">
               @if (view() === 'list') {
-                <div class="iam-hierarchy-list">
+                <div class="iam-hierarchy-list org-role-groups">
                   @for (group of hierarchy(); track group.role) {
-                    <section>
-                      <h3>
-                        {{ roleLabel(group.role) | t }}
-                        <span class="muted">({{ group.members.length }})</span>
-                      </h3>
-                      <ul>
-                        @for (member of group.members; track member.id) {
-                          <li>
-                            {{ member.name }} <span class="muted">{{ member.department }}</span
-                            ><span class="iam-status">{{ statusLabel(member.status) | t }}</span>
-                            <ng-container
-                              *ngTemplateOutlet="
-                                memberActions;
-                                context: { $implicit: member, compact: false }
-                              "
-                            />
-                          </li>
-                        } @empty {
-                          <li class="muted">{{ 'no_members' | t }}</li>
+                    <section class="panel org-role-group">
+                      <header>
+                        <h3>
+                          {{ roleLabel(group.role) | t }}
+                          <span class="badge">{{ group.members.length }}</span>
+                        </h3>
+                        @if (canAssignRole(group.role)) {
+                          <a
+                            class="secondary"
+                            routerLink="/admin-management/users/new"
+                            [queryParams]="{ role: group.role }"
+                            ><i class="bi bi-plus-lg" aria-hidden="true"></i
+                            >{{ 'add_member' | t }}</a
+                          >
                         }
-                      </ul>
+                      </header>
+                      @if (group.members.length) {
+                        <div class="table-scroll">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th scope="col">{{ 'name' | t }}</th>
+                                <th scope="col">{{ 'org_identity_fields' | t }}</th>
+                                <th scope="col">{{ 'member_department' | t }}</th>
+                                <th scope="col">{{ 'status' | t }}</th>
+                                <th scope="col">{{ 'actions' | t }}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (member of group.members; track member.id) {
+                                <tr>
+                                  <th scope="row">
+                                    <span class="org-person"
+                                      ><app-entity-mark
+                                        [name]="member.name"
+                                        [src]="memberAvatar(member)"
+                                      />{{ member.name }}</span
+                                    >
+                                  </th>
+                                  <td>
+                                    <code>{{ member.employeeCode || '—' }}</code
+                                    ><small class="org-member-email">{{ member.email }}</small>
+                                  </td>
+                                  <td>{{ member.department || ('org_unassigned_unit' | t) }}</td>
+                                  <td>
+                                    <span class="entity-status" [attr.data-state]="member.status">{{
+                                      statusLabel(member.status) | t
+                                    }}</span>
+                                  </td>
+                                  <td>
+                                    <ng-container
+                                      *ngTemplateOutlet="
+                                        memberActions;
+                                        context: { $implicit: member, compact: true }
+                                      "
+                                    />
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      } @else {
+                        <p class="muted">{{ 'no_members' | t }}</p>
+                      }
                     </section>
                   }
                 </div>
@@ -289,9 +475,10 @@
                   [members]="treeMembers()"
                   [memberActions]="memberActions"
                   [chart]="view() === 'graph'"
-                  [editUnits]="false"
+                  [categories]="categories()"
                   (changed)="load()"
                   (editOrganization)="edit(org)"
+                  (viewOrganization)="showOrganization()"
                 />
               }
             </div>

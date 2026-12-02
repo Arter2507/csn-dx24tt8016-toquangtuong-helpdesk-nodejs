@@ -1,7 +1,11 @@
+import { EntityMark } from '../../shared/ui/entity-mark';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DataTable } from '../../shared/ui/data-table';
 import { HttpClient } from '@angular/common/http';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   ElementRef,
@@ -32,6 +36,8 @@ export interface TreeMember {
   id: number;
   name: string;
   employeeCode: string | null;
+  hasAvatar?: boolean;
+  position?: string;
   unitId: number | null;
   role: MemberRole;
   status: MemberStatus;
@@ -83,6 +89,8 @@ function byParent<T>(rows: T[], parent: (row: T) => number | null) {
     Translate,
     OrgCanvas,
     RightDrawer,
+    EntityMark,
+    RouterLink,
   ],
   templateUrl: './unit-tree.html',
 })
@@ -102,10 +110,48 @@ export class UnitTree {
     input.required<TemplateRef<{ $implicit: TreeMember; compact: boolean }>>();
   readonly changed = output<void>();
   readonly editOrganization = output<void>();
+  readonly viewOrganization = output<void>();
   readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   private readonly i18n = inject(I18n);
   readonly statusLabel = memberStatusLabel;
+  readonly roleLabel = memberRoleLabel;
+
+  constructor() {
+    const query = inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed());
+    afterNextRender(() => {
+      if (!this.departmentsOnly()) return;
+      query.subscribe((params) => {
+        const id = Number(params.get('unit'));
+        if (Number.isSafeInteger(id) && id > 0) this.openUnit(id);
+      });
+    });
+  }
+
+  avatarFor(member: TreeMember) {
+    return member.hasAvatar && this.session.can('member:view')
+      ? '/api/v1/users/' + member.id + '/avatar'
+      : '';
+  }
+
+  membersIn(id: number) {
+    return this.members().filter((member) => member.unitId === id);
+  }
+
+  childrenOf(id: number) {
+    return this.units().filter((unit) => unit.parentId === id);
+  }
+
+  unitDepth(unit: OrganizationUnit) {
+    let depth = 1;
+    while (unit.parentId !== null && depth <= this.units().length) {
+      const parent = this.units().find((row) => row.id === unit.parentId);
+      if (!parent) break;
+      unit = parent;
+      depth++;
+    }
+    return depth;
+  }
   readonly search = signal('');
   readonly status = signal('');
   readonly appliedStatus = computed(() => {
@@ -237,7 +283,8 @@ export class UnitTree {
     this.editing.set(undefined);
     this.error.set('');
     this.saved.set('');
-    this.detail().nativeElement.showModal();
+    const dialog = this.detail().nativeElement;
+    if (!dialog.open) dialog.showModal();
   }
 
   memberCount(unitId: number) {

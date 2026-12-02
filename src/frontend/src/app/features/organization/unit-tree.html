@@ -61,6 +61,7 @@
 
 <dialog
   appRightDrawer
+  class="entity-drawer"
   #unitDrawer
   #drawer="rightDrawer"
   [dirty]="dirty"
@@ -68,41 +69,34 @@
 >
   <span class="drawer-resize" aria-hidden="true" (pointerdown)="drawer.resize($event)"></span>
   <header class="drawer-header">
-    <div>
-      @if (previewUnit(); as unit) {
-        <div class="drawer-identity">
-          <span class="status-badge">{{ unit.code }}</span>
-          <span class="iam-status" [attr.data-status]="unit.isActive ? 'ACTIVE' : 'DISABLED'">{{
-            (unit.isActive ? 'org_department_status_active' : 'org_department_status_inactive') | t
-          }}</span>
-        </div>
-        <h2>{{ unit.name }}</h2>
-      } @else {
-        <h2>{{ 'unit_add' | t }}</h2>
-      }
-    </div>
-    <div class="iam-actions">
-      @if (previewUnit(); as unit) {
-        @if (editing() === undefined && editUnits() && session.can('department:edit')) {
-          <button
-            class="secondary"
-            type="button"
-            (click)="edit(unit)"
-            [hidden]="!session.can('department:edit')"
-          >
-            {{ 'edit' | t }}
-          </button>
+    <div class="entity-heading">
+      <app-entity-mark icon="bi-building" />
+      <div>
+        @if (previewUnit(); as unit) {
+          <h2>{{ unit.name }}</h2>
+          <div class="drawer-identity">
+            <code>{{ unit.code }}</code>
+            <span>{{ 'unit_depth' | t: { depth: unitDepth(unit) } }}</span>
+            <span class="entity-status" [attr.data-state]="unit.isActive ? 'ACTIVE' : 'DISABLED'">
+              {{
+                (unit.isActive ? 'org_department_status_active' : 'org_department_status_inactive')
+                  | t
+              }}
+            </span>
+          </div>
+        } @else {
+          <h2>{{ 'unit_add' | t }}</h2>
         }
-      }
-      <button
-        class="icon-button"
-        type="button"
-        (click)="drawer.close()"
-        [attr.aria-label]="'close' | t"
-      >
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-      </button>
+      </div>
     </div>
+    <button
+      class="icon-button"
+      type="button"
+      (click)="drawer.close()"
+      [attr.aria-label]="'close' | t"
+    >
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
   </header>
   <div class="drawer-body">
     @if (error()) {
@@ -113,6 +107,7 @@
     }
     @if (editing() !== undefined) {
       <form class="unit-editor" #unitForm="ngForm" #unitEditor (ngSubmit)="save()">
+        <h3 class="entity-group-title">{{ 'unit_info' | t }}</h3>
         <div class="number-rule-fields">
           <label class="field"
             >{{ 'name' | t }}<input name="name" [(ngModel)]="form.name" required maxlength="100"
@@ -144,7 +139,7 @@
         <fieldset class="iam-fields">
           <legend>{{ 'department_permissions' | t }}</legend>
           <label class="field"
-            >{{ 'profile_location' | t
+            >{{ 'unit_work_location' | t
             }}<input name="location" maxlength="200" [(ngModel)]="form.workLocation"
           /></label>
           <label class="checkbox-field"
@@ -187,49 +182,130 @@
 
     @if (editing() === undefined) {
       @if (previewUnit(); as unit) {
-        <dl class="drawer-highlights">
-          <div>
-            <dt>{{ 'unit_parent' | t }}</dt>
-            <dd>{{ parentName(unit) }}</dd>
-          </div>
-          @if (session.can('member:list')) {
+        <section class="entity-section">
+          <h3>{{ 'unit_info' | t }}</h3>
+          <dl class="entity-values">
             <div>
-              <dt>{{ 'members' | t }}</dt>
-              <dd>{{ memberCount(unit.id) }}</dd>
+              <dt>{{ 'unit_parent' | t }}</dt>
+              <dd>{{ parentName(unit) }}</dd>
             </div>
-          }
-          <div>
-            <dt>{{ 'profile_location' | t }}</dt>
-            <dd>{{ unit.workLocation || '—' }}</dd>
-          </div>
-        </dl>
-        <fieldset class="iam-fieldset">
-          <legend>{{ 'department_permissions' | t }}</legend>
-          <p>
-            {{
-              (unit.canProcessTickets ? 'department_allow_processing' : 'department_no_processing')
-                | t
-            }}
-          </p>
-          @if (unit.scopeCategories; as scope) {
-            <ul>
-              @for (category of categories(); track category.id) {
-                @if (scope.includes(category.id)) {
-                  <li>{{ category.name }}</li>
-                }
+            <div>
+              <dt>{{ 'unit_work_location' | t }}</dt>
+              <dd>{{ unit.workLocation || ('not_recorded' | t) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'department_permissions' | t }}</dt>
+              <dd>
+                <span
+                  class="entity-status"
+                  [attr.data-state]="
+                    unit.isActive && unit.canProcessTickets ? 'ACTIVE' : 'DISABLED'
+                  "
+                >
+                  {{
+                    (unit.canProcessTickets
+                      ? 'department_allow_processing'
+                      : 'department_no_processing'
+                    ) | t
+                  }}
+                </span>
+              </dd>
+            </div>
+            @let scope = unit.scopeCategories;
+            @if (unit.canProcessTickets && scope) {
+              <div>
+                <dt>{{ 'ticket_types' | t }}</dt>
+                <dd class="entity-chips">
+                  @for (category of categories(); track category.id) {
+                    @if (scope.includes(category.id)) {
+                      <span class="badge">{{ category.name }}</span>
+                    }
+                  }
+                  @if (!scope.length) {
+                    {{ 'not_recorded' | t }}
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+        @if (session.can('member:list')) {
+          @let people = membersIn(unit.id);
+          <section class="entity-section">
+            <h3>{{ 'unit_people_count' | t: { count: people.length } }}</h3>
+            <ul class="entity-rows">
+              @for (person of people; track person.id) {
+                <li>
+                  @if (session.can('member:view')) {
+                    <a
+                      routerLink="/admin-management/users"
+                      [queryParams]="{ member: person.id }"
+                      class="entity-row-button"
+                    >
+                      <app-entity-mark [name]="person.name" [src]="avatarFor(person)" />
+                      <strong>{{ person.name }}</strong>
+                      <small>{{ roleLabel(person.role) | t }}</small>
+                      <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                  } @else {
+                    <span class="entity-row-button">
+                      <app-entity-mark [name]="person.name" [src]="avatarFor(person)" />
+                      <strong>{{ person.name }}</strong
+                      ><small>{{ roleLabel(person.role) | t }}</small>
+                    </span>
+                  }
+                </li>
+              } @empty {
+                <li class="muted">{{ 'unit_no_people' | t }}</li>
               }
             </ul>
-          }
-        </fieldset>
+          </section>
+        }
+        @let children = childrenOf(unit.id);
+        <section class="entity-section">
+          <h3>{{ 'unit_children_count' | t: { count: children.length } }}</h3>
+          <ul class="entity-rows">
+            @for (child of children; track child.id) {
+              <li>
+                <button class="entity-row-button" type="button" (click)="openUnit(child.id)">
+                  <i class="bi bi-diagram-3" aria-hidden="true"></i><strong>{{ child.name }}</strong
+                  ><code>{{ child.code }}</code>
+                  @if (session.can('member:list')) {
+                    <small>{{
+                      'directory_member_count' | t: { count: memberCount(child.id) }
+                    }}</small>
+                  }
+                  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'unit_no_children' | t }}</li>
+            }
+          </ul>
+        </section>
         @if (unit.updatedAt) {
-          <fieldset class="iam-fieldset">
-            <legend>{{ 'history' | t }}</legend>
-            <span>{{ 'record_updated' | t }} · {{ unit.updatedAt | date: 'short' }}</span>
-          </fieldset>
+          <section class="entity-section entity-history">
+            <h3>{{ 'directory_system_data' | t }}</h3>
+            <dl class="entity-values">
+              <div>
+                <dt>{{ 'record_updated' | t }}</dt>
+                <dd>{{ unit.updatedAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
+              </div>
+            </dl>
+          </section>
         }
       }
     }
   </div>
+  @if (previewUnit(); as unit) {
+    @if (editing() === undefined && editUnits() && session.can('department:edit')) {
+      <footer class="drawer-footer">
+        <button type="button" class="primary" (click)="edit(unit)">
+          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
+        </button>
+      </footer>
+    }
+  }
 </dialog>
 
 @if (error()) {
@@ -251,33 +327,58 @@
   }
   <ng-template #chartNode let-node>
     <li>
-      <div class="org-chart-node" [class.org-chart-root]="node.key === 'organization'">
-        <i
-          class="bi"
-          [class]="
-            node.key === 'organization' ? 'bi-building' : node.unit ? 'bi-diagram-2' : 'bi-person'
-          "
-          aria-hidden="true"
-        ></i>
-        <div>
-          <strong>{{ node.name }}</strong>
-          <small
-            >{{ node.type | t }}
+      <div
+        class="org-chart-node"
+        [class.org-chart-root]="node.key === 'organization'"
+        [class.org-chart-unit]="!node.member"
+        data-row-actions
+      >
+        @if (node.member; as person) {
+          <app-entity-mark [name]="person.name" [src]="avatarFor(person)" />
+        } @else {
+          <i
+            class="bi"
+            [class]="node.key === 'organization' ? 'bi-building' : 'bi-diagram-2'"
+            aria-hidden="true"
+          ></i>
+        }
+        <div class="org-chart-copy">
+          @if (node.key === 'organization') {
+            <button type="button" class="text-button chart-name" (click)="viewOrganization.emit()">
+              {{ node.name }}
+            </button>
+          } @else if (node.unit) {
+            <button type="button" class="text-button chart-name" (click)="openUnit(node.unit.id)">
+              {{ node.name }}
+            </button>
+          } @else {
+            <strong class="chart-name">{{ node.name }}</strong>
+          }
+          <small class="chart-meta">
             @if (node.code) {
-              · {{ node.code }}
+              <code>{{ node.code }}</code>
+            }
+            @if (node.member) {
+              {{ node.member.position || (node.type | t) }}
+            } @else if (session.can('member:list')) {
+              {{
+                'directory_member_count'
+                  | t
+                    : {
+                        count: node.unit
+                          ? memberCount(node.unit.id)
+                          : node.key === 'organization'
+                            ? members().length
+                            : node.children.length,
+                      }
+              }}
             }
           </small>
-          @if (node.key === 'organization' && organization().ownerName) {
-            <small>{{ 'member_role_owner' | t }} · {{ organization().ownerName }}</small>
-          }
-          @if (node.status && node.status !== 'ACTIVE') {
-            <small>{{ statusLabel(node.status) | t }}</small>
-          }
         </div>
         <ng-container *ngTemplateOutlet="nodeActions; context: { $implicit: node }" />
         @if (node.children.length) {
           <button
-            class="unit-tree-toggle"
+            class="unit-tree-toggle chart-branch-toggle"
             type="button"
             [attr.aria-expanded]="!collapsed().has(node.key)"
             [attr.aria-label]="'unit_toggle' | t: { name: node.name }"
@@ -291,6 +392,7 @@
           </button>
         }
       </div>
+
       @if (node.children.length && !collapsed().has(node.key)) {
         <ul>
           @for (child of node.children; track child.key) {
@@ -403,10 +505,16 @@
     <app-row-menu
       [menuId]="'unit-actions-' + unit.id"
       [rowName]="unit.name"
-      [split]="true"
-      [hasMenu]="editUnits() && session.can('department:edit', 'department:archive')"
+      [split]="!chart()"
+      [compact]="chart()"
+      [hasMenu]="chart() || (editUnits() && session.can('department:edit', 'department:archive'))"
       (preview)="openUnit(unit.id)"
     >
+      @if (chart()) {
+        <button type="button" class="row-menu-item" (click)="openUnit(unit.id)">
+          <i class="bi bi-building" aria-hidden="true"></i>{{ 'org_information' | t }}
+        </button>
+      }
       @if (editUnits() && session.can('department:edit')) {
         <button type="button" class="row-menu-item" [disabled]="busy()" (click)="edit(unit)">
           <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'unit_edit' | t }}

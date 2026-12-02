@@ -49,12 +49,11 @@ export class DirectoryPage {
         description: 'access_roles_help',
       },
       {
-        path: '/admin-management/settings',
-        params: { section: 'numbering' },
+        path: '/admin-management/categories/employee-numbering',
         permission: 'settings:numbering',
         icon: 'bi-hash',
-        label: 'employee_numbering',
-        description: 'employee_numbering_help',
+        label: 'numbering_settings',
+        description: 'numbering_settings_help',
       },
     ].filter((entry) => this.session.can(entry.permission)),
   );

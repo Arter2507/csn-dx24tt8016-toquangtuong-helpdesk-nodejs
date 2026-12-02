@@ -1,3 +1,4 @@
+import { EntityMark } from '../../shared/ui/entity-mark';
 import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -21,6 +22,7 @@ import {
   finalize,
   firstValueFrom,
   forkJoin,
+  map,
   Subject,
   switchMap,
   timer,
@@ -67,6 +69,7 @@ const emptyForm = {
     DatePipe,
     NgTemplateOutlet,
     AvatarUploader,
+    EntityMark,
     RightDrawer,
     FormsModule,
     RouterLink,
@@ -112,6 +115,7 @@ export class MembersPage implements OnInit {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly feedback = signal('');
+  readonly copiedContact = signal('');
   readonly invitation = signal<(Invitation & { url: string }) | null>(null);
   readonly avatarRevision = signal(0);
   readonly employeeCode = signal('');
@@ -146,6 +150,25 @@ export class MembersPage implements OnInit {
           this.page.set(meta);
         });
       this.load();
+      if (this.session.can('member:view')) {
+        this.route.queryParamMap
+          .pipe(
+            switchMap((params) => {
+              const id = Number(params.get('member'));
+              return Number.isSafeInteger(id) && id > 0
+                ? this.http.get<ApiResponse<Member>>(membersUrl + '/' + id).pipe(
+                    map(({ data }) => ({ data, edit: params.get('edit') === '1' })),
+                    catchError((err) => {
+                      this.error.set(errorKey(err));
+                      return EMPTY;
+                    }),
+                  )
+                : EMPTY;
+            }),
+            takeUntilDestroyed(this.destroy),
+          )
+          .subscribe(({ data, edit }) => this.showMember(data, edit));
+      }
     }
     if (this.session.can('member:create', 'member:edit'))
       this.http.get<ApiResponse<OrganizationUnit[]>>('/api/v1/organizations/units').subscribe({
@@ -160,6 +183,8 @@ export class MembersPage implements OnInit {
     }
     if (this.mode() === 'edit') this.loadMember();
     if (this.mode() === 'create') {
+      const role = this.route.snapshot.queryParamMap.get('role') as Member['role'];
+      if (this.session.can('roles:manage') && this.assignable.includes(role)) this.form.role = role;
       this.codeQueries
         .pipe(
           switchMap(({ name, unitId }) =>
@@ -238,12 +263,27 @@ export class MembersPage implements OnInit {
   openMember(id: number, edit = false) {
     const row = this.rows().find((item) => item.id === id);
     if (!row || !this.session.can('member:view', 'member:edit')) return;
+    this.showMember(row, edit);
+  }
+
+  async copyContact(value: string, field: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      this.copiedContact.set(field);
+    } catch {
+      this.error.set('drawer_copy_error');
+    }
+  }
+
+  private showMember(row: Member, edit = false) {
     this.error.set('');
+    this.copiedContact.set('');
     this.feedback.set('');
     this.invitation.set(null);
     this.populate(row);
     this.drawerEditing.set(edit && this.canEdit(row));
-    this.drawer()?.nativeElement.showModal();
+    const dialog = this.drawer()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
     this.loadSpecialties(row);
   }
 
@@ -330,6 +370,7 @@ export class MembersPage implements OnInit {
       .subscribe({
         next: ({ data }) => {
           this.rows.update((rows) => rows.map((row) => (row.id === member.id ? data : row)));
+          if (this.member()?.id === data.id) this.populate(data);
           if (this.status && this.status !== data.status) this.load();
           else this.busy.set(false);
           this.feedback.set('member_saved');

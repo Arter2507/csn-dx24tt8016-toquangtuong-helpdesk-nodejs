@@ -474,6 +474,7 @@
 </ng-template>
 <dialog
   appRightDrawer
+  class="entity-drawer"
   #memberDrawer
   #controls="rightDrawer"
   [dirty]="dirty"
@@ -483,32 +484,26 @@
   @if (mode() === 'list') {
     @if (member(); as row) {
       <header class="drawer-header">
-        <div>
-          <div class="drawer-identity">
-            @if (row.employeeCode) {
-              <span class="status-badge">{{ row.employeeCode }}</span>
-            }
-            <span class="iam-status" [attr.data-status]="row.status">{{
-              statusLabel(row.status) | t
-            }}</span>
+        <div class="entity-heading">
+          <app-entity-mark [name]="row.fullName" [src]="row.hasAvatar ? avatarUrl(row) : ''" />
+          <div>
+            <h2>{{ row.fullName }}</h2>
+            <div class="drawer-identity">
+              <code>{{ row.employeeCode || ('not_recorded' | t) }}</code>
+              <span class="entity-status" [attr.data-state]="row.status">{{
+                statusLabel(row.status) | t
+              }}</span>
+            </div>
           </div>
-          <h2>{{ row.fullName }}</h2>
         </div>
-        <div class="iam-actions">
-          @if (!drawerEditing() && canEdit(row)) {
-            <button class="secondary" type="button" (click)="drawerEditing.set(true)">
-              {{ 'edit' | t }}
-            </button>
-          }
-          <button
-            class="icon-button"
-            type="button"
-            (click)="controls.close()"
-            [attr.aria-label]="'close' | t"
-          >
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-          </button>
-        </div>
+        <button
+          class="icon-button"
+          type="button"
+          (click)="controls.close()"
+          [attr.aria-label]="'close' | t"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
       </header>
       <div class="drawer-body">
         @if (error()) {
@@ -528,45 +523,113 @@
         @if (drawerEditing()) {
           <ng-container [ngTemplateOutlet]="memberFields" />
         } @else {
-          <dl class="drawer-highlights">
-            <div>
-              <dt>{{ 'member_department' | t }}</dt>
-              <dd>{{ row.department || '—' }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'member_position' | t }}</dt>
-              <dd>{{ row.position || '—' }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'role' | t }}</dt>
-              <dd>{{ row.accessRoleName || (roleLabel(row.role) | t) }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'member_sla_policy' | t }}</dt>
-              <dd>
-                {{ (row.customerTier === 'PRIORITY' ? 'sla_priority_group' : 'sla_standard') | t }}
-              </dd>
-            </div>
-          </dl>
-          <fieldset class="iam-fieldset">
-            <legend>{{ 'member_personal_details' | t }}</legend>
-            <div class="iam-person">
-              @if (row.hasAvatar) {
-                <img [src]="avatarUrl(row)" alt="" width="48" height="48" />
+          <section class="entity-section">
+            <h3>{{ 'member_contact_details' | t }}</h3>
+            <dl class="entity-values">
+              <div>
+                <dt>
+                  <i class="bi bi-envelope" aria-hidden="true"></i>{{ 'member_work_email' | t }}
+                </dt>
+                <dd>
+                  {{ row.email }}
+                  <button
+                    class="icon-button entity-copy"
+                    type="button"
+                    (click)="copyContact(row.email, 'email')"
+                    [attr.aria-label]="'copy_email' | t"
+                  >
+                    <i
+                      class="bi"
+                      [class]="copiedContact() === 'email' ? 'bi-check-lg' : 'bi-copy'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt><i class="bi bi-telephone" aria-hidden="true"></i>{{ 'member_phone' | t }}</dt>
+                <dd>
+                  {{ row.phone || ('not_recorded' | t) }}
+                  @if (row.phone) {
+                    <button
+                      class="icon-button entity-copy"
+                      type="button"
+                      (click)="copyContact(row.phone, 'phone')"
+                      [attr.aria-label]="'copy_phone' | t"
+                    >
+                      <i
+                        class="bi"
+                        [class]="copiedContact() === 'phone' ? 'bi-check-lg' : 'bi-copy'"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
+                  }
+                </dd>
+              </div>
+            </dl>
+            @if (copiedContact()) {
+              <span class="visually-hidden" role="status">{{ 'contact_copied' | t }}</span>
+            }
+          </section>
+          <section class="entity-section">
+            <h3>{{ 'member_work_details' | t }}</h3>
+            <dl class="entity-values">
+              <div>
+                <dt>{{ 'member_department' | t }}</dt>
+                <dd>
+                  @if (row.unitId && session.can('department:list')) {
+                    <a
+                      class="entity-link"
+                      routerLink="/admin-management/categories/departments"
+                      [queryParams]="{ unit: row.unitId }"
+                    >
+                      {{ row.department }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                  } @else {
+                    {{ row.department || ('not_recorded' | t) }}
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'member_position' | t }}</dt>
+                <dd>{{ row.position || ('not_recorded' | t) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'member_system_role' | t }}</dt>
+                <dd>{{ roleLabel(row.role) | t }}</dd>
+              </div>
+              @if (row.accessRoleName) {
+                <div>
+                  <dt>{{ 'access_role_assignment' | t }}</dt>
+                  <dd>{{ row.accessRoleName }}</dd>
+                </div>
               }
-              <span
-                >{{ row.email }}<small class="muted">{{ row.phone || '—' }}</small></span
-              >
-            </div>
-          </fieldset>
-          @if (row.joinedAt) {
-            <fieldset class="iam-fieldset">
-              <legend>{{ 'history' | t }}</legend>
-              <span>{{ 'member_joined_at' | t }} · {{ row.joinedAt | date: 'short' }}</span>
-              @if (row.updatedAt) {
-                <p>{{ 'record_updated' | t }} · {{ row.updatedAt | date: 'short' }}</p>
-              }
-            </fieldset>
+              <div>
+                <dt>{{ 'member_sla_policy' | t }}</dt>
+                <dd>
+                  {{ (row.customerTier === 'PRIORITY' ? 'member_sla_high' : 'sla_standard') | t }}
+                </dd>
+              </div>
+            </dl>
+          </section>
+          @if (row.joinedAt || row.updatedAt) {
+            <section class="entity-section entity-history">
+              <h3>{{ 'directory_system_data' | t }}</h3>
+              <dl class="entity-values">
+                @if (row.joinedAt) {
+                  <div>
+                    <dt>{{ 'member_joined_at' | t }}</dt>
+                    <dd>{{ row.joinedAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
+                  </div>
+                }
+                @if (row.updatedAt) {
+                  <div>
+                    <dt>{{ 'record_updated' | t }}</dt>
+                    <dd>{{ row.updatedAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
           }
         }
         @if (drawerEditing()) {
@@ -594,6 +657,26 @@
           }
         }
       </div>
+      @if (!drawerEditing() && canEdit(row)) {
+        <footer class="drawer-footer">
+          <button class="secondary" type="button" [disabled]="busy()" (click)="changeStatus(row)">
+            <i
+              class="bi"
+              [class]="row.status === 'DISABLED' ? 'bi-unlock' : 'bi-lock'"
+              aria-hidden="true"
+            ></i>
+            {{ (row.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
+          </button>
+          <button
+            class="primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="drawerEditing.set(true)"
+          >
+            <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
+          </button>
+        </footer>
+      }
     }
   }
 </dialog>

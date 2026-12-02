@@ -1,10 +1,11 @@
+import { EntityMark } from '../../shared/ui/entity-mark';
 import { RightDrawer } from '../../shared/ui/right-drawer';
 import { HttpClient } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiResponse } from '../../core/http/api-response';
 import { WorkspaceService } from '../../shared/data/workspace.service';
@@ -16,7 +17,7 @@ import {
   MemberStatus,
   OrganizationUnit,
 } from '../../shared/data/iam';
-import { errorKey, Translate } from '../../core/i18n/i18n';
+import { errorKey, I18n, Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 import { SettingsNav } from '../settings/settings-nav';
 import { TreeMember, UnitTree } from './unit-tree';
@@ -46,13 +47,16 @@ const views = [
     SettingsNav,
     UnitTree,
     RightDrawer,
+    EntityMark,
   ],
   templateUrl: './organization.html',
+  styleUrl: './organization.css',
 })
 export class OrganizationPage {
   private readonly http = inject(HttpClient);
   private readonly workspace = inject(WorkspaceService);
   readonly session = inject(Session);
+  private readonly i18n = inject(I18n);
   readonly roles = memberRoles;
   readonly roleLabel = memberRoleLabel;
   readonly statusLabel = memberStatusLabel;
@@ -63,7 +67,7 @@ export class OrganizationPage {
   readonly hierarchy = signal<
     {
       role: MemberRole;
-      members: (TreeMember & { department: string })[];
+      members: (TreeMember & { department: string; email: string })[];
     }[]
   >([]);
   readonly treeMembers = computed(() => this.hierarchy().flatMap((group) => group.members));
@@ -84,7 +88,62 @@ export class OrganizationPage {
     this.memberDrawer()?.nativeElement.showModal();
   }
   private readonly organizationName = viewChild<ElementRef<HTMLInputElement>>('organizationName');
+  private readonly details = viewChild<ElementRef<HTMLDialogElement>>('orgDetails');
+  readonly employeeRule = signal<{
+    prefix: string;
+    digits: number;
+    prefixType: string;
+    numberType: string;
+    departmentSuffix: boolean;
+  } | null>(null);
+  readonly slaPolicy = signal<{ enabled: boolean } | null>(null);
   form = { name: '', code: '', description: '' };
+  private editBaseline = '';
+  readonly organizationDirty = () =>
+    this.editing() && this.editBaseline !== JSON.stringify(this.form);
+
+  showOrganization() {
+    this.editing.set(false);
+    const dialog = this.details()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  cancelOrganizationEdit() {
+    if (!this.organizationDirty() || window.confirm(this.i18n.text('unsaved_drawer_changes')))
+      this.editing.set(false);
+  }
+
+  memberAvatar(member: TreeMember) {
+    return member.hasAvatar && this.session.can('member:view')
+      ? '/api/v1/users/' + member.id + '/avatar'
+      : '';
+  }
+
+  canAssignRole(role: MemberRole) {
+    if (!this.session.can('member:create') || role === 'OWNER') return false;
+    if (role === 'USER') return true;
+    return this.session.can('roles:manage') && (role !== 'ADMIN' || this.session.hasRole('OWNER'));
+  }
+
+  removeFromRole(member: TreeMember) {
+    if (
+      !this.canManageMember(member) ||
+      !this.session.can('roles:manage') ||
+      member.role === 'USER' ||
+      this.busy()
+    )
+      return;
+    if (!window.confirm(this.i18n.text('org_remove_role_confirm', { name: member.name }))) return;
+    this.error.set('');
+    this.busy.set(true);
+    this.http.patch('/api/v1/users/' + member.id, { role: 'USER', accessRoleId: null }).subscribe({
+      next: () => this.load(),
+      error: (error) => {
+        this.error.set(errorKey(error));
+        this.busy.set(false);
+      },
+    });
+  }
 
   constructor() {
     inject(ActivatedRoute)
@@ -93,6 +152,28 @@ export class OrganizationPage {
         this.view.set(views.find((view) => view.key === params.get('view'))?.key ?? 'tree');
       });
     this.load();
+    if (!this.departments()) {
+      if (this.session.can('settings:numbering')) {
+        this.http
+          .get<ApiResponse<NonNullable<ReturnType<typeof this.employeeRule>>>>(
+            '/api/v1/organizations/employee-numbering',
+          )
+          .pipe(
+            catchError(() => of(null)),
+            takeUntilDestroyed(),
+          )
+          .subscribe((response) => this.employeeRule.set(response?.data ?? null));
+      }
+      if (this.session.can('settings:sla')) {
+        this.http
+          .get<ApiResponse<{ enabled: boolean }>>('/api/v1/settings/sla')
+          .pipe(
+            catchError(() => of(null)),
+            takeUntilDestroyed(),
+          )
+          .subscribe((response) => this.slaPolicy.set(response?.data ?? null));
+      }
+    }
   }
 
   load() {
@@ -118,9 +199,11 @@ export class OrganizationPage {
                 .map((row) => ({
                   id: Number(row['id']),
                   name: String(row['fullName']),
+                  hasAvatar: Boolean(row['hasAvatar']),
                   employeeCode: row['employeeCode'] == null ? null : String(row['employeeCode']),
                   unitId: row['unitId'] == null ? null : Number(row['unitId']),
                   role,
+                  email: String(row['email'] ?? ''),
                   department: String(row['department'] ?? ''),
                   position: String(row['position'] ?? ''),
                   status: row['status'] as MemberStatus,
@@ -133,11 +216,15 @@ export class OrganizationPage {
   }
 
   edit(organization: Organization) {
+    if (!this.session.hasRole('OWNER')) return;
+    const dialog = this.details()?.nativeElement;
+    if (dialog && !dialog.open) this.showOrganization();
     this.form = {
       name: organization.name,
       code: organization.code,
       description: organization.description,
     };
+    this.editBaseline = JSON.stringify(this.form);
     this.editing.set(true);
     this.saved.set(false);
     this.error.set('');

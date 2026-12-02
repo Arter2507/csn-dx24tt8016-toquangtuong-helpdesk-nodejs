@@ -6,7 +6,7 @@
 </header>
 <div class="directory-grid">
   @for (entry of entries(); track entry.path) {
-    <a class="directory-card" [routerLink]="entry.path" [queryParams]="entry.params">
+    <a class="directory-card" [routerLink]="entry.path">
       <span class="directory-card-top">
         <span class="directory-icon"
           ><i class="bi" [class]="entry.icon" aria-hidden="true"></i
