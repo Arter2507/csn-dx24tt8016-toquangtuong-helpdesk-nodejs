@@ -1,54 +1,68 @@
-@if (!embedded()) {
-  <div class="page-heading">
-    <div>
-      <h1>
-        {{
-          mode() === 'list'
+<div
+  class="page-heading"
+  [class.summary-card]="managementList"
+  [class.integrated-ticket-heading]="managementList"
+>
+  <div>
+    <h1>
+      {{
+        mode() === 'list'
+          ? isTicket
+            ? ((personal() ? 'my_support_requests' : 'support_requests') | t)
+            : ('users' | t)
+          : mode() === 'create'
             ? isTicket
-              ? ((personal() ? 'my_support_requests' : 'support_requests') | t)
-              : ('users' | t)
-            : mode() === 'create'
-              ? isTicket
-                ? ('create_a_support_request' | t)
-                : ('add_user' | t)
-              : isTicket
-                ? readOnly
-                  ? ('request_details' | t)
-                  : ('edit_request' | t)
-                : ('edit_user' | t)
+              ? ('create_a_support_request' | t)
+              : ('add_user' | t)
+            : isTicket
+              ? readOnly
+                ? ('request_details' | t)
+                : ('edit_request' | t)
+              : ('edit_user' | t)
+      }}
+    </h1>
+    @if (mode() === 'list') {
+      <p>
+        {{
+          isTicket
+            ? ((personal() ? 'help_track_hint' : 'ticket_management_intro') | t)
+            : ('manage_accounts_roles_and_access' | t)
         }}
-      </h1>
-      @if (mode() === 'list') {
-        <p>
-          {{
-            isTicket
-              ? ((personal() ? 'help_track_hint' : 'track_and_handle_technical_support_requests')
-                | t)
-              : ('manage_accounts_roles_and_access' | t)
-          }}
-        </p>
-      }
-    </div>
-    <div class="heading-actions">
-      @if (editing && isTicket) {
-        <strong class="ticket-code">{{ ticketReference(editing) }}</strong>
-      }
-      @if (!secured) {
-        <span class="badge" data-tone="neutral">{{ 'demo_data' | t }}</span>
-      }
-      @if (mode() === 'list' && isTicket && !personal()) {
-        <a class="secondary" routerLink="/admin-management/tickets/folders"
-          ><i class="bi bi-folder2" aria-hidden="true"></i>{{ 'ticket_folders' | t }}</a
-        >
-      }
-      @if (mode() !== 'list') {
-        <a class="text-button" [routerLink]="[listPath]" [queryParams]="scope"
-          ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
-        >
-      }
-    </div>
+      </p>
+    }
   </div>
-}
+  <div class="heading-actions">
+    @if (editing && isTicket) {
+      <strong class="ticket-code">{{ ticketReference(editing) }}</strong>
+    }
+    @if (!secured) {
+      <span class="badge" data-tone="neutral">{{ 'demo_data' | t }}</span>
+    }
+    @if (allowFolders) {
+      <div class="summary-tabs" role="group" [attr.aria-label]="'ticket_view' | t">
+        <button type="button" [attr.aria-pressed]="!folderView" (click)="changeView('list')">
+          <i class="bi bi-list-ul" aria-hidden="true"></i> {{ 'folder_list_view' | t }}
+        </button>
+        <button type="button" [attr.aria-pressed]="folderView" (click)="changeView('folders')">
+          <i class="bi bi-folder2" aria-hidden="true"></i> {{ 'folder_view' | t }}
+        </button>
+      </div>
+    }
+    @if (managementList && canCreate) {
+      <a
+        class="primary"
+        [routerLink]="[listPath, 'new']"
+        [queryParams]="requesterId ? { requesterId } : null"
+        ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'new_request' | t }}</a
+      >
+    }
+    @if (mode() !== 'list') {
+      <a class="text-button" [routerLink]="[listPath]" [queryParams]="scope"
+        ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_list' | t }}</a
+      >
+    }
+  </div>
+</div>
 @if (isTicket && editing && secured) {
   <section class="panel ticket-actions-bar" [attr.aria-label]="'actions' | t">
     <div class="iam-actions">
@@ -121,7 +135,11 @@
 }
 
 @if (mode() === 'list') {
-  <section class="panel">
+  <section
+    class="panel"
+    [class.summary-card]="managementList"
+    [class.integrated-tickets]="managementList"
+  >
     @if (!personal() && isTicket && (requesterId || assigneeId)) {
       <p class="notice">
         {{
@@ -137,7 +155,7 @@
       </p>
     }
     @if (
-      !embedded() &&
+      !folderView &&
       (folderScope['catalogCategoryId'] ||
         folderScope['createdYear'] ||
         folderScope['createdMonth'] ||
@@ -148,13 +166,39 @@
         <a class="notice-link" [routerLink]="listPath">{{ 'see_all_requests' | t }}</a>
       </p>
     }
-    <div class="table-command-strip">
+    @if (managementList && (createdSince || critical)) {
+      <div class="applied-filters">
+        @if (createdSince) {
+          <span class="badge">{{
+            'folder_since' | t: { date: (createdSince | date: 'dd/MM/yyyy') ?? createdSince }
+          }}</span>
+        }
+        @if (critical) {
+          <span class="badge">{{ 'dashboard_critical' | t }}</span>
+        }
+      </div>
+    }
+    <div
+      class="table-command-strip"
+      [class.ticket-selection-active]="managementList && selection.ids().size > 0"
+    >
       <form
         class="toolbar"
         [class.ticket-toolbar]="isTicket"
         [class.users-toolbar]="!isTicket"
+        [class.integrated-ticket-toolbar]="managementList"
         (ngSubmit)="applyFilters()"
       >
+        @if (folderView) {
+          <label class="field"
+            >{{ 'folder_group' | t }}
+            <select name="group" [ngModel]="folderBy" (ngModelChange)="folderRoute({}, $event)">
+              @for (group of folderGroups; track group.value) {
+                <option [ngValue]="group.value">{{ group.label | t }}</option>
+              }
+            </select>
+          </label>
+        }
         <div
           class="field search-field ticket-search-box"
           (focusin)="searchOpen = true"
@@ -188,7 +232,13 @@
                   <li>
                     <a [routerLink]="[listPath, row.id, itemMode(row)]" [queryParams]="scope">
                       <span>{{ ticketReference(row) }} · {{ row['title'] }}</span>
-                      <small class="muted">{{ categoryName(+(row['categoryId'] ?? 0)) }}</small>
+                      <small class="muted"
+                        ><span
+                          class="badge ticket-category-color"
+                          [style.--ink]="folderColors.get('category-' + row['categoryId'])"
+                          >{{ categoryName(+(row['categoryId'] ?? 0)) }}</span
+                        ></small
+                      >
                     </a>
                   </li>
                 } @empty {
@@ -264,7 +314,7 @@
             [attr.title]="'refresh_data' | t"
             class="icon-button refresh-icon"
             [disabled]="busy"
-            (click)="load(page)"
+            (click)="refreshList()"
           >
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
           </button>
@@ -278,7 +328,7 @@
           </button>
         </div>
       </form>
-      @if (!selection.ids().size && canCreate) {
+      @if (!managementList && !selection.ids().size && canCreate) {
         <a
           class="primary"
           [routerLink]="[listPath, 'new']"
@@ -287,7 +337,7 @@
           >{{ isTicket ? ('new_request' | t) : ('add_user' | t) }}</a
         >
       }
-      @if (canDelete || canBatchAssign || canMerge) {
+      @if (!(folderView && folderGrid) && (canDelete || canBatchAssign || canMerge)) {
         <app-bulk-actions
           [selection]="selection"
           [rows]="rows"
@@ -299,6 +349,63 @@
         />
       }
     </div>
+    @if (folderView) {
+      <app-ticket-folders
+        [group]="folderBy"
+        [scope]="folderScope"
+        [rows]="folderRows"
+        [categories]="categoryOptions"
+        [includeEmpty]="includeEmptyFolders"
+        [categoryNames]="categoryPaths"
+        [unitNames]="folderUnitNames"
+        (selected)="folderRoute($event)"
+      />
+      <header class="folder-results-heading">
+        <h2>
+          @if (selectedFolderName; as folder) {
+            {{ 'folder_results_named' | t: { name: folder, count: total } }}
+          } @else {
+            {{ 'folder_results_total' | t: { count: total } }}
+          }
+        </h2>
+        <div class="summary-tabs" role="group" [attr.aria-label]="'status' | t">
+          @for (state of quickStatuses; track state) {
+            <button
+              type="button"
+              [disabled]="batchBusy()"
+              [attr.aria-pressed]="filter === state"
+              (click)="applyStatus(state)"
+            >
+              {{ (state ? status(state)?.label : 'all') | t }}
+            </button>
+          }
+        </div>
+        <div
+          class="summary-tabs folder-layout-toggle"
+          role="group"
+          [attr.aria-label]="'ticket_view' | t"
+        >
+          <button
+            type="button"
+            [attr.title]="'folder_cards_view' | t"
+            [attr.aria-label]="'folder_cards_view' | t"
+            [attr.aria-pressed]="folderGrid"
+            (click)="selection.clear(); folderGrid = true"
+          >
+            <i class="bi bi-grid" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            [attr.title]="'folder_table_view' | t"
+            [attr.aria-label]="'folder_table_view' | t"
+            [attr.aria-pressed]="!folderGrid"
+            (click)="folderGrid = false"
+          >
+            <i class="bi bi-table" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+    }
     @if (busy) {
       <app-loading />
     } @else if (!error) {
@@ -320,8 +427,63 @@
           }
         </div>
       }
-      @if (rows.length) {
-        @if (isTicket) {
+      @if (rows.length && folderView && folderGrid) {
+        <div class="folder-ticket-grid">
+          @for (row of rows; track row.id) {
+            <article class="folder-ticket">
+              <header>
+                <span class="badge summary-priority" [attr.data-priority]="row['priority']">{{
+                  priority(row['priority'])?.label | t
+                }}</span>
+                <code>{{ ticketReference(row) }}</code>
+                <app-ticket-quick-actions
+                  [ticket]="row"
+                  [categories]="categoryOptions"
+                  [categoryNames]="categoryPaths"
+                  [folderLink]="{
+                    view: 'folders',
+                    by: 'category',
+                    catalogCategoryId: +(row['categoryId'] ?? 0),
+                  }"
+                  (changed)="changeTicket($event)"
+                />
+              </header>
+              <button
+                type="button"
+                class="text-button folder-ticket-open"
+                (click)="quickTicket()?.open(row.id)"
+              >
+                {{ row['title'] }}
+              </button>
+              <p class="muted">
+                {{ row['createdAt']?.toString() | date: 'dd/MM/yyyy HH:mm' : '+0700' }} ·
+                <span
+                  class="badge ticket-category-color"
+                  [style.--ink]="folderColors.get('category-' + row['categoryId'])"
+                  >{{ categoryName(+(row['categoryId'] ?? 0)) }}</span
+                >
+              </p>
+              <footer>
+                @if (row['assigneeName']; as name) {
+                  <span class="summary-assignee"
+                    ><app-entity-mark [name]="name.toString()" /> {{ name }}</span
+                  >
+                } @else {
+                  <app-ticket-quick-actions
+                    [ticket]="row"
+                    [assignOnly]="true"
+                    (changed)="changeTicket($event)"
+                  />
+                }
+                <span class="badge badge-dot" [attr.data-tone]="ticketStatus(row)?.tone">{{
+                  ticketStatus(row)?.label | t
+                }}</span>
+              </footer>
+            </article>
+          }
+        </div>
+      } @else if (rows.length) {
+        @if (isTicket && !managementList) {
           <p class="table-scroll-hint muted">
             <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
             {{ 'scroll_sideways_to_see_the_other_columns' | t }}
@@ -334,10 +496,11 @@
           tabindex="0"
         >
           <table
-            appDataTable="ticket-list"
+            [appDataTable]="managementList ? 'management-ticket-list-v2' : 'ticket-list'"
             [customPreview]="true"
             [class.ticket-table]="isTicket"
             class="admin-data-table"
+            [class.integrated-ticket-table]="managementList"
             animate.enter="page-content-enter"
           >
             <thead>
@@ -356,21 +519,51 @@
                     />
                   </th>
                 }
-                <th scope="col">{{ 'ticket_number_label' | t }}</th>
-                <th scope="col">{{ isTicket ? ('title' | t) : ('full_name' | t) }}</th>
+                <th
+                  scope="col"
+                  [attr.data-column-min]="managementList ? 88 : null"
+                  [attr.data-column-weight]="managementList ? 0.8 : null"
+                >
+                  {{ 'ticket_number_label' | t }}
+                </th>
+                <th
+                  scope="col"
+                  [attr.data-column-min]="managementList ? 150 : null"
+                  [attr.data-column-weight]="managementList ? 1.6 : null"
+                >
+                  {{ isTicket ? ('title' | t) : ('full_name' | t) }}
+                </th>
                 @if (isTicket) {
-                  <th scope="col">{{ 'category' | t }}</th>
-                  <th scope="col">{{ 'priority' | t }}</th>
+                  <th scope="col" [attr.data-column-min]="managementList ? 100 : null">
+                    {{ (managementList ? 'ticket_category_column' : 'category') | t }}
+                  </th>
+                  @if (managementList) {
+                    <th scope="col" data-column-min="126" data-column-weight="1.1">
+                      {{ 'requester' | t }}
+                    </th>
+                    <th scope="col" data-column-min="120">{{ 'assigned_to_2' | t }}</th>
+                  }
+                  <th scope="col" [attr.data-column-min]="managementList ? 94 : null">
+                    {{ 'priority' | t }}
+                  </th>
                 } @else {
                   <th scope="col">{{ 'email' | t }}</th>
                   <th scope="col">{{ 'role' | t }}</th>
                 }
-                <th scope="col">{{ 'status' | t }}</th>
+                <th scope="col" [attr.data-column-min]="managementList ? 125 : null">
+                  {{ 'status' | t }}
+                </th>
                 @if (isTicket) {
-                  <th scope="col">{{ 'assigned_to_2' | t }}</th>
-                  <th scope="col">{{ 'updated' | t }}</th>
+                  @if (!managementList) {
+                    <th scope="col">{{ 'assigned_to_2' | t }}</th>
+                  }
+                  <th scope="col" [attr.data-column-min]="managementList ? 140 : null">
+                    {{ 'updated' | t }}
+                  </th>
                 }
-                <th scope="col">{{ 'actions' | t }}</th>
+                <th scope="col" [attr.data-column-min]="managementList ? 136 : null">
+                  {{ 'actions' | t }}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -433,9 +626,41 @@
                     }
                   </td>
                   @if (isTicket) {
-                    <td>{{ categoryName(+(row['categoryId'] ?? 0)) }}</td>
+                    <td class="ticket-category-cell">
+                      <span
+                        class="badge ticket-category-color"
+                        [style.--ink]="folderColors.get('category-' + row['categoryId'])"
+                        >{{ categoryName(+(row['categoryId'] ?? 0)) }}</span
+                      >
+                    </td>
+                    @if (managementList) {
+                      <td class="ticket-requester-cell">
+                        {{ row['requesterName'] ?? accountNames.get(+(row['requesterId'] ?? 0))
+                        }}<small>{{ row['requesterDepartment'] }}</small>
+                      </td>
+                      <td>
+                        @if (
+                          row['assigneeName'] ?? accountNames.get(+(row['assigneeId'] ?? 0));
+                          as name
+                        ) {
+                          <span class="summary-assignee"
+                            ><app-entity-mark [name]="name.toString()" /> {{ name }}</span
+                          >
+                        } @else {
+                          <app-ticket-quick-actions
+                            [ticket]="row"
+                            [assignOnly]="true"
+                            (changed)="changeTicket($event)"
+                          />
+                        }
+                      </td>
+                    }
                     <td>
-                      <span class="badge" [attr.data-tone]="priority(row['priority'])?.tone"
+                      <span
+                        class="badge"
+                        [class.summary-priority]="managementList"
+                        [attr.data-priority]="row['priority']"
+                        [attr.data-tone]="priority(row['priority'])?.tone"
                         ><i
                           class="bi"
                           [class]="priority(row['priority'])?.icon ?? ''"
@@ -446,10 +671,15 @@
                     </td>
                     <td>
                       <span class="badge badge-dot" [attr.data-tone]="ticketStatus(row)?.tone">{{
-                        ticketStatus(row)?.label | t
+                        (managementList && row['status'] === 'RESOLVED'
+                          ? 'ticket_resolved_short'
+                          : ticketStatus(row)?.label
+                        ) | t
                       }}</span>
                     </td>
-                    <td>{{ accountNames.get(+(row['assigneeId'] ?? 0)) ?? 'unassigned' | t }}</td>
+                    @if (!managementList) {
+                      <td>{{ accountNames.get(+(row['assigneeId'] ?? 0)) ?? 'unassigned' | t }}</td>
+                    }
                     <td class="aux-cell">
                       {{ row['updatedAt']?.toString() | date: 'dd/MM/yyyy HH:mm' : '+0700' }}
                     </td>

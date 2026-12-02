@@ -1,77 +1,129 @@
-<header class="page-heading">
-  <div>
-    <h1>{{ 'ticket_folders' | t }}</h1>
-    <p>{{ 'ticket_folders_intro' | t }}</p>
-  </div>
-  <a class="secondary" [routerLink]="tickets"
-    ><i class="bi bi-list-ul" aria-hidden="true"></i>{{ 'see_all_requests' | t }}</a
-  >
-</header>
-<div class="folder-toolbar">
-  <nav class="portal-choices" [attr.aria-label]="'ticket_folders' | t">
-    <a class="secondary" [routerLink]="directory" [attr.aria-current]="!byUnit() ? 'page' : null">{{
-      'folder_by_category' | t
-    }}</a>
-    <a
-      class="secondary"
-      [routerLink]="directory"
-      [queryParams]="{ by: 'unit' }"
-      [attr.aria-current]="byUnit() ? 'page' : null"
-      >{{ 'folder_by_unit' | t }}</a
-    >
-  </nav>
-  <button
-    class="icon-button refresh-icon"
-    type="button"
-    [attr.aria-label]="'refresh_data' | t"
-    [title]="'refresh_data' | t"
-    (click)="load()"
-  >
-    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-  </button>
-</div>
-@if (!byUnit() && selectedCategory(); as group) {
-  <nav class="folder-trail" [attr.aria-label]="'breadcrumbs' | t">
-    <a [routerLink]="directory">{{ 'folder_by_category' | t }}</a>
-    <i class="bi bi-chevron-right" aria-hidden="true"></i>
-    @if (selectedYear(); as activeYear) {
-      <a [routerLink]="directory" [queryParams]="{ category: group.categoryId }">{{
-        group.categoryName
-      }}</a>
-      <i class="bi bi-chevron-right" aria-hidden="true"></i
-      ><span aria-current="page">{{ activeYear }}</span>
+<section class="integrated-folders" [attr.aria-label]="'ticket_folders' | t">
+  <header class="folder-section-heading">
+    @if (trail().length) {
+      <nav class="folder-trail" [attr.aria-label]="'breadcrumbs' | t">
+        <button class="text-button" type="button" (click)="pick({})">
+          <i class="bi bi-folder2-open" aria-hidden="true"></i> {{ 'folder_root' | t }}
+        </button>
+        @for (item of trail(); track $index) {
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          @if ($last) {
+            <strong aria-current="location">{{ item.label }}</strong>
+          } @else {
+            <button class="text-button" type="button" (click)="pick(item.scope)">
+              {{ item.label }}
+            </button>
+          }
+        }
+      </nav>
     } @else {
-      <span aria-current="page">{{ group.categoryName }}</span>
+      <h2>
+        {{ 'folder_root' | t }} <span>({{ cards().length }})</span>
+      </h2>
     }
-  </nav>
-}
-@if (error()) {
-  <p class="notice error" role="alert">{{ error() | t }}</p>
-} @else if (rows()) {
-  <div class="ticket-folders">
-    @for (card of cards(); track card.key) {
-      <a
-        class="ticket-folder"
-        [routerLink]="card.path"
-        [queryParams]="card.query"
-        [attr.aria-current]="
-          card.key === createdMonth() || card.key === 'unit-' + unitId() ? 'page' : null
-        "
-      >
-        <i class="bi bi-folder2" aria-hidden="true"></i>
-        <strong>{{ card.label | t }}</strong>
-        <span>{{ 'folder_count' | t: { count: card.total } }}</span>
-      </a>
-    } @empty {
-      <p class="panel muted">{{ 'no_matching_results' | t }}</p>
-    }
-  </div>
-  @if (showingTickets()) {
-    <section aria-labelledby="folder-results">
-      <h2 id="folder-results">{{ 'folder_results' | t }}</h2>
-      <app-workspace resource="tickets" mode="list" [embedded]="true" />
-    </section>
+  </header>
+  @if (cards().length) {
+    <div class="integrated-folder-grid">
+      @for (card of folderPage().rows; track card.key) {
+        <article class="integrated-folder" [style.--ink]="colors.get(card.key)">
+          <button class="folder-pick" type="button" (click)="pick(card.scope)" [title]="card.label">
+            <strong
+              ><i class="bi bi-folder2" aria-hidden="true"></i>
+              <span>{{ card.label }}</span></strong
+            >
+            <span class="folder-card-footer">
+              <span class="folder-avatars">
+                @for (name of card.people.slice(0, 3); track $index) {
+                  <span [title]="name"><app-entity-mark [name]="name" /></span>
+                }
+                @if (card.people.length > 3) {
+                  <span class="folder-others">+{{ card.people.length - 3 }}</span>
+                }
+              </span>
+              <span class="folder-card-count"
+                ><b>{{ 'folder_count' | t: { count: card.total } }}</b>
+                <small>{{ 'folder_processing' | t: { count: card.processing } }}</small>
+              </span>
+            </span>
+          </button>
+          <div class="folder-menu">
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="'actions' | t"
+              [attr.popovertarget]="'folder-menu-' + card.key"
+              (click)="positionMenu($event, menu)"
+            >
+              <i class="bi bi-three-dots" aria-hidden="true"></i>
+            </button>
+            <div
+              class="folder-menu-body"
+              popover="auto"
+              #menu
+              [id]="'folder-menu-' + card.key"
+              (toggle)="resetRename(card.key, menu)"
+            >
+              <button
+                class="text-button"
+                type="button"
+                (click)="togglePin(card.key); menu.hidePopover()"
+              >
+                <i class="bi bi-pin-angle" aria-hidden="true"></i>
+                {{ (pinned(card.key) ? 'folder_unpin' : 'folder_pin') | t }}
+              </button>
+              <button class="text-button" type="button" (click)="startRename(card)">
+                <i class="bi bi-pencil" aria-hidden="true"></i> {{ 'folder_rename' | t }}
+              </button>
+              @if (!trail().length && group() === 'category' && session.can('category:manage')) {
+                <a class="text-button" routerLink="/admin-management/categories/ticket-types">{{
+                  'folder_configure' | t
+                }}</a>
+              } @else if (!trail().length && group() === 'unit' && session.can('department:list')) {
+                <a
+                  class="text-button"
+                  routerLink="/admin-management/categories/departments"
+                  [queryParams]="{ unit: card.scope['unitId'] || null }"
+                  >{{ 'folder_configure' | t }}</a
+                >
+              }
+              <button type="button" class="text-button" (click)="startColor(card)">
+                <i class="bi bi-palette" aria-hidden="true"></i>{{ 'folder_color' | t }}
+              </button>
+              @if (coloring() === card.key) {
+                <app-color-wheel [color]="colorDraft()" (changed)="colorDraft.set($event)" />
+                <div class="folder-color-actions">
+                  <button type="button" class="text-button" (click)="saveColor(card.key, '', menu)">
+                    {{ 'folder_color_default' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="primary"
+                    (click)="saveColor(card.key, colorDraft(), menu)"
+                  >
+                    {{ 'save_changes' | t }}
+                  </button>
+                </div>
+              }
+              @if (editing() === card.key) {
+                <form (ngSubmit)="rename(card.key); menu.hidePopover()">
+                  <label class="field"
+                    >{{ 'folder_alias' | t
+                    }}<input name="alias" type="text" maxlength="60" [(ngModel)]="alias"
+                  /></label>
+                  <button type="submit" class="primary">{{ 'save_changes' | t }}</button>
+                </form>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+    <app-page-stepper
+      [page]="folderPage().page"
+      [pages]="folderPage().pages"
+      (moved)="page.set($event)"
+    />
+  } @else if (!trail().length) {
+    <p class="muted">{{ 'no_matching_results' | t }}</p>
   }
-} @else {
-  <app-loading />
-}
+</section>

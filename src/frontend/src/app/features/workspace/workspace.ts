@@ -1,3 +1,9 @@
+import { HttpClient } from '@angular/common/http';
+import { of } from 'rxjs';
+import { ApiResponse } from '../../core/http/api-response';
+import { EntityMark } from '../../shared/ui/entity-mark';
+import { TicketFolders, FolderCount, FolderGroup, FolderScope } from './ticket-folders';
+import { TicketQuickActions } from './ticket-quick-actions';
 import { DataTable } from '../../shared/ui/data-table';
 import { RowMenu } from '../../shared/ui/row-menu';
 import { BulkActions } from './bulk-actions';
@@ -19,6 +25,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Preferences } from '../../core/preferences/preferences';
+import { FolderColors } from './folder-colors';
 import { Session } from '../../core/auth/session';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -61,6 +68,9 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
   selector: 'app-workspace',
   imports: [
     DataTable,
+    EntityMark,
+    TicketFolders,
+    TicketQuickActions,
     Translate,
     Loading,
     RowMenu,
@@ -80,9 +90,9 @@ export class Workspace implements OnInit {
   readonly resource = input.required<Resource>();
   readonly mode = input<'list' | 'create' | 'edit' | 'view'>('list');
   readonly personal = input(false);
-  readonly embedded = input(false);
   readonly id = input<string>();
   private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   readonly i18n = inject(I18n);
   readonly selection = new RowSelection();
@@ -107,7 +117,96 @@ export class Workspace implements OnInit {
   history: TicketEvent[] = [];
   requesterId = '';
   assigneeId = '';
-  folderScope: Record<string, string> = {};
+  folderScope: FolderScope = {};
+  folderView = false;
+  folderBy: FolderGroup = 'category';
+  folderGrid = true;
+  folderRows: FolderCount[] = [];
+  folderUnitNames = new Map<number, string>();
+  readonly folderGroups = [
+    { value: 'category', label: 'folder_by_category' },
+    { value: 'unit', label: 'folder_by_unit' },
+    { value: 'date', label: 'folder_by_date' },
+  ] as const;
+  readonly quickStatuses = ['', 'IN_PROGRESS', 'PENDING_CUSTOMER', 'CLOSED'];
+  createdSince = '';
+  critical = '';
+
+  get managementList() {
+    return this.mode() === 'list' && this.isTicket && !this.personal();
+  }
+
+  get allowFolders() {
+    return (
+      this.managementList &&
+      this.secured &&
+      (this.session.allows('ADMIN') ||
+        this.session.hasRole('DISPATCHER') ||
+        this.session.hasRole('TECHNICIAN'))
+    );
+  }
+
+  get includeEmptyFolders() {
+    const { search, filter, priority, categoryId } = this.applied;
+    return !(
+      search ||
+      filter ||
+      priority ||
+      categoryId ||
+      this.assigneeId ||
+      this.requesterId ||
+      this.createdSince ||
+      this.critical
+    );
+  }
+
+  refreshList() {
+    if (this.folderView) this.optionsLoaded = false;
+    void this.load(this.page);
+  }
+
+  get selectedFolderName() {
+    if (this.folderScope['createdMonth']) {
+      return new Intl.DateTimeFormat(this.i18n.language(), {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(this.folderScope['createdMonth'] + '-01T00:00:00Z'));
+    }
+    if (this.folderScope['createdYear']) return this.folderScope['createdYear'];
+    if (this.folderScope['catalogCategoryId'])
+      return this.categoryName(+this.folderScope['catalogCategoryId']);
+    const unit = this.folderScope['unitId'];
+    return unit === undefined
+      ? ''
+      : (this.folderUnitNames.get(+unit) ?? this.i18n.text('org_unassigned_unit'));
+  }
+
+  folderRoute(scope: FolderScope, by = this.folderBy, view = 'folders') {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        view,
+        by,
+        catalogCategoryId: null,
+        unitId: null,
+        createdYear: null,
+        createdMonth: null,
+        ...scope,
+      },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  changeView(view: 'list' | 'folders') {
+    if ((view === 'folders') === this.folderView) return;
+    this.folderRoute({}, this.folderBy, view);
+  }
+
+  applyStatus(status: string) {
+    this.filter = status;
+    this.applyFilters();
+  }
   todayRows: Row[] = [];
   todayBusy = false;
   todayError = false;
@@ -183,6 +282,7 @@ export class Workspace implements OnInit {
   readonly quickTicket = viewChild(QuickTicket);
   readonly batchBusy = computed(() => this.bulk()?.busy() ?? false);
   readonly session = inject(Session);
+  readonly folderColors = inject(FolderColors);
   private readonly notifications = inject(Notifications);
   private readonly preferences = inject(Preferences);
   senderId: number | null = null;
@@ -345,6 +445,7 @@ export class Workspace implements OnInit {
       void this.loadComments(row.id);
     }
     this.rows = this.rows.map((item) => (item.id === row.id ? row : item));
+    if (this.managementList) void this.load(this.page, true);
     this.view.markForCheck();
   }
 
@@ -368,6 +469,10 @@ export class Workspace implements OnInit {
       ...this.folderScope,
       requesterId: this.requesterId || null,
       assigneeId: this.assigneeId || null,
+      createdSince: this.createdSince || null,
+      critical: this.critical || null,
+      view: this.folderView ? 'folders' : null,
+      by: this.folderView ? this.folderBy : null,
     };
   }
 
@@ -376,11 +481,22 @@ export class Workspace implements OnInit {
       ? String(this.session.account()?.id ?? this.preferences.account())
       : (params.get('requesterId') ?? '');
     this.assigneeId = this.personal() ? '' : (params.get('assigneeId') ?? '');
+    this.createdSince = this.personal() ? '' : (params.get('createdSince') ?? '');
+    this.critical = !this.personal() && params.get('critical') === '1' ? '1' : '';
+    this.folderView = this.allowFolders && params.get('view') === 'folders';
+    this.folderBy =
+      params.get('by') === 'unit' ? 'unit' : params.get('by') === 'date' ? 'date' : 'category';
     this.folderScope = this.personal()
       ? {}
       : Object.fromEntries(
           ['catalogCategoryId', 'createdMonth', 'createdYear', 'unitId']
-            .filter((key) => params.has(key))
+            .filter((key) => {
+              const value = params.get(key);
+              if (!value) return false;
+              if (key === 'createdMonth') return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+              if (key === 'createdYear') return /^\d{4}$/.test(value);
+              return /^\d+$/.test(value);
+            })
             .map((key) => [key, params.get(key)!]),
         );
   }
@@ -411,11 +527,15 @@ export class Workspace implements OnInit {
     this.noticeCode = result?.code ?? '';
     if (this.mode() === 'list') {
       this.order = this.isTicket ? 'recent' : 'asc';
+      let previous: ParamMap | undefined;
       this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
         this.routeScope(params);
-        this.search = params.get('q') ?? '';
-        const filter = params.get('status') ?? '';
-        this.filter = this.filters.some((item) => item.value === filter) ? filter : '';
+        if (!previous || params.get('q') !== previous.get('q')) this.search = params.get('q') ?? '';
+        if (!previous || params.get('status') !== previous.get('status')) {
+          const filter = params.get('status') ?? '';
+          this.filter = this.filters.some((item) => item.value === filter) ? filter : '';
+        }
+        previous = params;
         this.applyFilters();
       });
       if (this.isTicket && this.secured) {
@@ -981,22 +1101,14 @@ export class Workspace implements OnInit {
     this.search = this.filter = this.priorityFilter = '';
     this.categoryFilter = 0;
     this.order = this.isTicket ? 'recent' : 'asc';
-    if (
-      this.route.snapshot.queryParamMap.has('q') ||
-      this.route.snapshot.queryParamMap.has('status')
-    ) {
-      if (this.embedded()) {
-        void this.router.navigate([], {
-          relativeTo: this.route,
-          queryParams: { q: null, status: null },
-          queryParamsHandling: 'merge',
-        });
-      } else {
-        void this.router.navigate([this.listPath], { queryParams: this.scope });
-      }
-    } else {
-      this.applyFilters();
-    }
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('q') || params.has('status') || this.createdSince || this.critical) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { q: null, status: null, createdSince: null, critical: null },
+        queryParamsHandling: 'merge',
+      });
+    } else this.applyFilters();
   }
 
   async load(page: number, background = false) {
@@ -1008,22 +1120,53 @@ export class Workspace implements OnInit {
     try {
       if (this.isTicket && !this.optionsLoaded) await this.loadOptions();
       if (request !== this.request || this.destroy.destroyed) return;
-      const result = await firstValueFrom(
-        this.service.list(this.resource(), {
-          search,
-          filter,
-          priority,
-          categoryId: categoryId || '',
-          page,
-          pageSize: this.pageSize,
-          requesterId: this.requesterId,
-          assigneeId: this.assigneeId,
-          ...this.folderScope,
-          sortBy: order === 'recent' ? 'id' : this.displayField,
-          sortOrder: order === 'asc' ? 'asc' : 'desc',
+      const filters = {
+        search,
+        filter,
+        priority,
+        categoryId: categoryId || '',
+        requesterId: this.requesterId,
+        assigneeId: this.assigneeId,
+        createdSince: this.createdSince,
+        critical: this.critical,
+        work:
+          this.isTicket && this.secured && !this.personal() && this.session.hasRole('TECHNICIAN')
+            ? '1'
+            : '',
+      };
+      const folderParams = Object.fromEntries(
+        Object.entries(filters).filter(([, value]) => value !== ''),
+      );
+      const { result, folders } = await firstValueFrom(
+        forkJoin({
+          result: this.service.list(this.resource(), {
+            ...filters,
+            ...this.folderScope,
+            page,
+            pageSize: this.pageSize,
+            sortBy: order === 'recent' ? 'id' : this.displayField,
+            sortOrder: order === 'asc' ? 'asc' : 'desc',
+          }),
+          folders: this.folderView
+            ? this.http.get<ApiResponse<FolderCount[]>>('/api/v1/tickets/folders', {
+                params: folderParams,
+              })
+            : of(null),
         }),
       );
       if (request !== this.request || this.destroy.destroyed) return;
+      const lastPage = result.meta?.totalPages || 1;
+      if (page > lastPage) {
+        await this.load(lastPage, background);
+        return;
+      }
+      this.folderRows = folders?.data ?? [];
+      if (folders) {
+        this.folderUnitNames = new Map(this.folderUnitNames);
+        for (const row of folders.data) {
+          if (row.unitName) this.folderUnitNames.set(row.unitId, row.unitName);
+        }
+      }
       this.rows = result.data;
       this.page = result.meta?.page ?? page;
       this.pageSize = result.meta?.pageSize ?? 20;
