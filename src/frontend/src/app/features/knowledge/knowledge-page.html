@@ -1,164 +1,453 @@
-<section class="panel iam-panel knowledge-page">
-  <div class="iam-section-heading">
-    <h1>{{ crumb() | t }}</h1>
+<section class="knowledge-page" [class.knowledge-staff]="!publicOnly()">
+  <header class="page-heading knowledge-heading">
+    <div>
+      <h1>{{ (!publicOnly() ? 'knowledge_staff_title' : crumb()) | t }}</h1>
+      @if (!publicOnly()) {
+        <p>{{ 'knowledge_staff_description' | t }}</p>
+      }
+    </div>
     <div class="iam-actions">
       @if (id()) {
         <a class="secondary" [routerLink]="basePath">{{ 'back_to_list' | t }}</a>
-      }
-      @if (!publicOnly() && session.hasRole('ADMIN') && !form()) {
-        @if (current(); as article) {
-          <button type="button" class="secondary" (click)="edit(article)">{{ 'edit' | t }}</button>
-          <button type="button" class="text-button" (click)="askRemove(article, confirm)">
-            {{ 'delete_action' | t }}
-          </button>
-        } @else if (!id()) {
-          <button type="button" class="primary" (click)="edit()">{{ 'knowledge_add' | t }}</button>
-        }
+      } @else if (contributor()) {
+        <button type="button" class="primary" (click)="edit()">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'knowledge_write' | t }}
+        </button>
       }
     </div>
-  </div>
-  <dialog class="confirm-dialog" #confirm>
-    <h2>{{ 'knowledge_delete_confirm' | t }}</h2>
-    <p>{{ deleteTarget()?.title }}</p>
-    <div class="iam-actions">
-      <button type="button" class="secondary" (click)="confirm.close()">{{ 'cancel' | t }}</button>
-      <button type="button" class="danger-button" (click)="confirm.close(); remove()">
-        {{ 'delete_action' | t }}
-      </button>
-    </div>
-  </dialog>
+  </header>
   @if (error()) {
     <p class="notice error" role="alert">{{ error() | t }}</p>
   }
-  @if (form(); as draft) {
-    <form class="iam-form" #editor="ngForm" (ngSubmit)="save(draft)">
-      <label class="field"
-        >{{ 'title' | t }}<input name="title" [(ngModel)]="draft.title" required maxlength="200"
-      /></label>
-      <div class="iam-fields">
-        <label class="field"
-          >{{ 'category' | t }}
-          <select name="categoryId" [(ngModel)]="draft.categoryId" required>
-            <option [ngValue]="null">{{ 'choose_a_category' | t }}</option>
-            @for (category of categories(); track category.id) {
-              <option [ngValue]="category.id">{{ category.name }}</option>
-            }
-          </select>
-        </label>
-        <label class="field"
-          >{{ 'knowledge_visibility' | t }}
-          <select name="visibility" [(ngModel)]="draft.visibility">
-            <option value="INTERNAL">{{ 'knowledge_internal' | t }}</option>
-            <option value="PUBLIC">{{ 'knowledge_public' | t }}</option>
-          </select>
-        </label>
-      </div>
-      <app-article-editor #contentEditor [draft]="draft" />
-      <div class="iam-actions">
-        <button
-          type="submit"
-          class="primary"
-          [disabled]="
-            editor.invalid ||
-            saving() ||
-            !contentEditor.ready() ||
-            contentEditor.adding() ||
-            !draft.body.trim() ||
-            draft.body.length > 12000
-          "
-        >
-          {{ 'save_changes' | t }}
-        </button>
-        <button type="button" class="secondary" [disabled]="saving()" (click)="form.set(null)">
-          {{ 'cancel' | t }}
-        </button>
-      </div>
-    </form>
-  } @else if (current(); as article) {
-    <article>
+  @if (feedback()) {
+    <p class="notice" role="status">{{ feedback() | t }}</p>
+  }
+  @if (current(); as article) {
+    <article class="panel knowledge-full">
       <h2>{{ article.title }}</h2>
-      <p class="muted">
-        {{ article.category }} ·
-        {{ (article.visibility === 'INTERNAL' ? 'knowledge_internal' : 'knowledge_public') | t }}
-      </p>
-      <app-article-content [body]="article.body ?? ''" [images]="article.images ?? []" />
+      <ng-container *ngTemplateOutlet="reader; context: { $implicit: article }" />
+      @if (article.canEdit) {
+        <button type="button" class="secondary" (click)="edit(article)">
+          {{
+            (article.status === 'PUBLISHED' && !moderator() ? 'knowledge_suggest_edit' : 'edit') | t
+          }}
+        </button>
+      }
+      @if (moderator()) {
+        <button type="button" class="text-button" (click)="askRemove(article, confirm)">
+          {{ 'delete_action' | t }}
+        </button>
+      }
     </article>
   } @else if (!id()) {
-    <div class="toolbar">
-      <label class="field search-field"
-        >{{ 'knowledge_search' | t }}
-        <input type="search" [(ngModel)]="query" (ngModelChange)="filter()" maxlength="200" />
-      </label>
-      <label class="field"
-        >{{ 'category' | t }}
-        <select [(ngModel)]="categoryId" (ngModelChange)="filter()">
-          <option [ngValue]="null">{{ 'all_categories' | t }}</option>
-          @for (category of categories(); track category.id) {
-            <option [ngValue]="category.id">{{ category.name }}</option>
-          }
-        </select>
-      </label>
-    </div>
+    <section class="panel knowledge-filters">
+      <div class="toolbar">
+        <label class="field search-field"
+          >{{ 'knowledge_search' | t }}
+          <input
+            type="search"
+            [(ngModel)]="query"
+            (ngModelChange)="filter()"
+            [placeholder]="'knowledge_search_hint' | t"
+            maxlength="200"
+          />
+        </label>
+        <label class="field"
+          >{{ 'knowledge_sort' | t }}
+          <select [ngModel]="sort()" (ngModelChange)="sort.set($event); page.set(1)">
+            <option value="recent">{{ 'knowledge_recent' | t }}</option>
+            <option value="popular">{{ 'knowledge_popular' | t }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="knowledge-pills" [attr.aria-label]="'category' | t" role="group">
+        <button
+          type="button"
+          class="secondary"
+          [attr.aria-pressed]="categoryId() === null"
+          (click)="setCategory(null)"
+        >
+          {{ 'all_categories' | t }} ({{ scopes()[topic()].length }})
+        </button>
+        @for (category of categories(); track category.id) {
+          <button
+            type="button"
+            class="secondary"
+            [attr.aria-pressed]="categoryId() === category.id"
+            (click)="setCategory(category.id)"
+          >
+            {{ category.name }} ({{ categoryCounts().get(category.id) ?? 0 }})
+          </button>
+        }
+      </div>
+    </section>
+    @if (tabs().length > 1) {
+      <nav class="knowledge-pills knowledge-tabs" [attr.aria-label]="'status' | t">
+        @for (item of tabs(); track item) {
+          <button
+            type="button"
+            class="secondary"
+            [attr.aria-pressed]="item === topic()"
+            (click)="setTopic(item)"
+          >
+            {{ 'knowledge_tab_' + item | t }} ({{ scopes()[item].length }})
+          </button>
+        }
+      </nav>
+    }
     @if (crumb() === 'frequently_asked' && !loading() && !error()) {
-      <app-help-articles [articles]="rows()" />
+      <app-help-articles [articles]="results().rows" />
     } @else if (crumb() !== 'frequently_asked') {
-      <ul class="portal-updates guide-list">
-        @for (article of rows(); track article.id) {
-          <li data-row-actions>
-            <div class="guide-summary">
-              <a [routerLink]="[basePath, article.id]" [title]="article.title">{{
-                article.title
-              }}</a>
-              <p class="muted guide-metadata">
-                {{ article.category }}
-                @if (article.visibility === 'INTERNAL') {
-                  · {{ 'knowledge_internal' | t }}
+      <div class="knowledge-cards">
+        @for (article of results().rows; track article.id) {
+          <article class="panel knowledge-card">
+            <header>
+              @if (publicOnly()) {
+                <a [routerLink]="[basePath, article.id]">{{ article.title }}</a>
+              } @else {
+                <button
+                  type="button"
+                  class="text-button guide-preview-trigger"
+                  (click)="previewArticle(article)"
+                >
+                  {{ article.title }}
+                </button>
+              }
+              <div class="knowledge-card-actions">
+                @if (article.canEdit && !publicOnly()) {
+                  @let label =
+                    article.status === 'PUBLISHED' && !moderator()
+                      ? 'knowledge_suggest_edit'
+                      : 'edit';
+                  <button
+                    type="button"
+                    class="icon-button"
+                    [disabled]="saving()"
+                    (click)="editFromList(article.id)"
+                    [attr.aria-label]="label | t"
+                    [title]="label | t"
+                  >
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                  </button>
                 }
-              </p>
-              <p class="guide-excerpt">{{ article.excerpt }}</p>
-            </div>
-            @if (!publicOnly() && session.hasRole('ADMIN')) {
-              <app-row-menu
-                [menuId]="'knowledge-actions-' + article.id"
-                [rowName]="article.title"
-                [compact]="true"
-              >
-                <a class="row-menu-item" [routerLink]="[basePath, article.id]"
-                  ><i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}</a
+                @if (article.status === 'PUBLISHED') {
+                  <button
+                    type="button"
+                    class="icon-button"
+                    (click)="copy(article)"
+                    [attr.aria-label]="'knowledge_copy' | t"
+                    [title]="'knowledge_copy' | t"
+                  >
+                    <i class="bi bi-copy" aria-hidden="true"></i>
+                  </button>
+                }
+                @if (moderator()) {
+                  <button
+                    type="button"
+                    class="icon-button knowledge-danger"
+                    (click)="askRemove(article, confirm)"
+                    [attr.aria-label]="'delete_action' | t"
+                    [title]="'delete_action' | t"
+                  >
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+            </header>
+            <p class="knowledge-excerpt">{{ article.excerpt }}</p>
+            <footer>
+              <div class="knowledge-meta">
+                <span class="badge">{{ article.category || '—' }}</span>
+                <span
+                  class="badge"
+                  [attr.data-tone]="
+                    article.status === 'PUBLISHED'
+                      ? article.visibility === 'PUBLIC'
+                        ? 'success'
+                        : 'info'
+                      : 'warning'
+                  "
                 >
-                <button
-                  class="row-menu-item"
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="editFromList(article.id)"
+                  <i
+                    class="bi"
+                    [class]="
+                      article.status === 'PUBLISHED'
+                        ? article.visibility === 'PUBLIC'
+                          ? 'bi-globe'
+                          : 'bi-lock'
+                        : 'bi-file-earmark-text'
+                    "
+                    aria-hidden="true"
+                  ></i>
+                  {{ articleLabel(article) | t }}
+                </span>
+              </div>
+              <div class="knowledge-meta muted">
+                @if (article.status === 'PUBLISHED') {
+                  <span
+                    ><i class="bi bi-eye" aria-hidden="true"></i>
+                    {{ 'knowledge_views' | t: { count: article.views } }}</span
+                  >
+                  @if (article.helpfulPercent !== null) {
+                    <span
+                      ><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>
+                      {{ 'knowledge_helpful_pct' | t: { count: article.helpfulPercent } }}</span
+                    >
+                  }
+                }
+                <span
+                  >{{ 'knowledge_updated' | t }}
+                  <time>{{ article.updatedAt | date: 'dd/MM/yyyy' : '+0700' }}</time></span
                 >
-                  <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
-                </button>
-                <button
-                  class="row-menu-item is-danger"
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="askRemove(article, confirm)"
-                >
-                  <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
-                </button>
-              </app-row-menu>
-            }
-          </li>
+              </div>
+            </footer>
+          </article>
         } @empty {
           @if (!loading() && !error()) {
-            <li>{{ 'no_matching_results' | t }}</li>
+            <p class="muted">{{ 'no_matching_results' | t }}</p>
           }
         }
-      </ul>
+      </div>
     }
-    @if (more()) {
-      <button type="button" class="secondary" [disabled]="loading()" (click)="next()">
-        {{ 'knowledge_more' | t }}
-      </button>
-    }
+    <app-page-stepper
+      [page]="results().page"
+      [pages]="results().pages"
+      (moved)="page.set($event)"
+    />
   }
   @if (loading()) {
     <app-loading />
   }
 </section>
+
+<ng-template #reader let-article>
+  <p class="knowledge-meta">
+    <span class="badge">{{ article.category || '—' }}</span
+    ><span class="badge">{{ articleLabel(article) | t }}</span>
+  </p>
+  @if (readingError()) {
+    <p class="notice error" role="alert">{{ readingError() | t }}</p>
+  }
+  <app-article-content [body]="article.body ?? ''" [images]="article.images ?? []" />
+  @if (article.status === 'PUBLISHED') {
+    <div class="iam-actions">
+      <button type="button" class="secondary" (click)="record(article, true)">
+        <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>{{ 'feedback_helpful' | t }}
+      </button>
+      <button type="button" class="secondary" (click)="record(article, false)">
+        <i class="bi bi-hand-thumbs-down" aria-hidden="true"></i>{{ 'knowledge_not_helpful' | t }}
+      </button>
+      @if (contributor() && !shareOpen()) {
+        <button type="button" class="secondary" (click)="openShare()">
+          {{ 'knowledge_attach' | t }}
+        </button>
+      }
+    </div>
+  }
+  @if (moderator() && article.status === 'PENDING_REVIEW') {
+    <div class="iam-actions">
+      <button
+        type="button"
+        class="primary"
+        [disabled]="saving()"
+        (click)="review(article, 'approve')"
+      >
+        {{ 'knowledge_approve' | t }}
+      </button>
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="saving()"
+        (click)="review(article, 'return')"
+      >
+        {{ 'knowledge_return' | t }}
+      </button>
+    </div>
+  }
+  @if (shareOpen()) {
+    <label class="field"
+      >{{ 'knowledge_select_ticket' | t }}
+      <select [(ngModel)]="shareId">
+        <option [ngValue]="null">—</option>
+        @for (ticket of shareChoices() ?? []; track ticket.id) {
+          <option [ngValue]="ticket.id">{{ reference(ticket) }} · {{ ticket['title'] }}</option>
+        }
+      </select>
+    </label>
+    @if (shareChoices()?.length === 0) {
+      <p class="muted">{{ 'no_matching_results' | t }}</p>
+    }
+    <div class="iam-actions">
+      <button
+        class="primary"
+        type="button"
+        [disabled]="!shareId || shareBusy()"
+        (click)="share(article)"
+      >
+        {{ 'knowledge_attach' | t }}
+      </button>
+      <button class="secondary" type="button" (click)="shareOpen.set(false)">
+        {{ 'cancel' | t }}
+      </button>
+    </div>
+  }
+</ng-template>
+
+<dialog
+  appRightDrawer
+  #articlePreview
+  #previewDrawer="rightDrawer"
+  class="knowledge-drawer"
+  [attr.aria-label]="'knowledge_quick_preview' | t"
+  (close)="resetPreview()"
+>
+  <span
+    class="drawer-resize"
+    (pointerdown)="previewDrawer.resize($event)"
+    aria-hidden="true"
+  ></span>
+  @if (quickArticle(); as article) {
+    <header class="drawer-header">
+      <h2>{{ article.title }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        (click)="previewDrawer.close()"
+        [attr.aria-label]="'close' | t"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="drawer-body">
+      @if (quickLoading()) {
+        <app-loading />
+      } @else {
+        @if (feedback()) {
+          <p class="notice" role="status">{{ feedback() | t }}</p>
+        }
+        <ng-container *ngTemplateOutlet="reader; context: { $implicit: article }" />
+      }
+    </div>
+    <footer class="drawer-footer">
+      <a class="secondary" [routerLink]="[basePath, article.id]" (click)="previewDrawer.close()">{{
+        'knowledge_open_article' | t
+      }}</a>
+    </footer>
+  }
+</dialog>
+
+<dialog
+  appRightDrawer
+  #compose
+  #editorDrawer="rightDrawer"
+  class="knowledge-drawer"
+  [dirty]="dirty"
+  [attr.aria-label]="'knowledge_write' | t"
+  (close)="form.set(null)"
+>
+  <span class="drawer-resize" (pointerdown)="editorDrawer.resize($event)" aria-hidden="true"></span>
+  @if (form(); as draft) {
+    <form class="drawer-workflow" #editor="ngForm" (ngSubmit)="save(draft, 'DRAFT')">
+      <header class="drawer-header">
+        <h2>
+          {{
+            (editingArticle()
+              ? editingArticle()?.status === 'PUBLISHED' && !moderator()
+                ? 'knowledge_suggest_edit'
+                : 'edit'
+              : 'knowledge_write'
+            ) | t
+          }}
+        </h2>
+        <button
+          type="button"
+          class="icon-button"
+          [disabled]="saving()"
+          (click)="editorDrawer.close()"
+          [attr.aria-label]="'close' | t"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="drawer-body stack">
+        @if (editorError()) {
+          <p class="notice error" role="alert">{{ editorError() | t }}</p>
+        }
+        <label class="field"
+          >{{ 'title' | t }}<input name="title" [(ngModel)]="draft.title" maxlength="200" required
+        /></label>
+        <div class="iam-fields">
+          <label class="field"
+            >{{ 'category' | t }}
+            <select name="categoryId" [(ngModel)]="draft.categoryId" required>
+              <option [ngValue]="null">{{ 'choose_a_category' | t }}</option>
+              @for (category of categories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="field"
+            >{{ 'knowledge_visibility' | t }}
+            <select name="visibility" [(ngModel)]="draft.visibility">
+              <option value="INTERNAL">{{ 'knowledge_internal' | t }}</option>
+              <option value="PUBLIC">{{ 'knowledge_public' | t }}</option>
+            </select>
+          </label>
+        </div>
+        <app-article-editor #contentEditor [draft]="draft" />
+      </div>
+      <footer class="drawer-footer">
+        @let invalid =
+          editor.invalid ||
+          saving() ||
+          !contentEditor.ready() ||
+          contentEditor.adding() ||
+          !contentEditor.previewBody().trim() ||
+          contentEditor.previewBody().length > 12000;
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="saving()"
+          (click)="editorDrawer.close()"
+        >
+          {{ 'cancel' | t }}
+        </button>
+        @if (!(moderator() && editingArticle()?.status === 'PUBLISHED')) {
+          <button type="submit" class="secondary" [disabled]="invalid">
+            {{ 'knowledge_save_draft' | t }}
+          </button>
+        }
+        @if (!moderator() || editingArticle()?.sourceArticleId) {
+          <button
+            type="button"
+            class="primary"
+            [disabled]="invalid"
+            (click)="save(draft, 'PENDING_REVIEW')"
+          >
+            {{ 'knowledge_submit_review' | t }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="primary"
+            [disabled]="invalid"
+            (click)="save(draft, 'PUBLISHED')"
+          >
+            {{ 'knowledge_publish' | t }}
+          </button>
+        }
+      </footer>
+    </form>
+  }
+</dialog>
+
+<dialog class="confirm-dialog" #confirm>
+  <h2>{{ 'knowledge_delete_confirm' | t }}</h2>
+  <p>{{ deleteTarget()?.title }}</p>
+  <div class="iam-actions">
+    <button type="button" class="secondary" (click)="confirm.close()">{{ 'cancel' | t }}</button>
+    <button type="button" class="danger-button" (click)="confirm.close(); remove()">
+      {{ 'delete_action' | t }}
+    </button>
+  </div>
+</dialog>

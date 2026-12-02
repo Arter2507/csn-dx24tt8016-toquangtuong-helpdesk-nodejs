@@ -73,7 +73,12 @@ export class KnowledgeLinks {
     if (suggestions && term.length < 3) return undefined;
     return {
       url: '/api/v1/knowledge',
-      params: { q: term, limit: 5, ...(this.publicOnly() ? { publicOnly: 'true' } : {}) },
+      params: {
+        q: term,
+        limit: 5,
+        publishedOnly: 'true',
+        ...(this.publicOnly() ? { publicOnly: 'true' } : {}),
+      },
       context: new HttpContext().set(silentRequest, true),
     };
   });

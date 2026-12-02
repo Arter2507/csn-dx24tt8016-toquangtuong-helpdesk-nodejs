@@ -55,11 +55,16 @@ export class HelpArticles {
       .find(String(id), true)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: ({ data }) =>
+        next: ({ data }) => {
           this.answers.update((answers) => ({
             ...answers,
             [id]: { body: data.body ?? '', images: data.images ?? [] },
-          })),
+          }));
+          this.service
+            .activity(id)
+            .pipe(takeUntilDestroyed(this.destroy))
+            .subscribe({ error: () => {} });
+        },
         error: (error) => {
           this.loading.delete(id);
           this.answers.update((answers) => ({ ...answers, [id]: { error: errorKey(error) } }));

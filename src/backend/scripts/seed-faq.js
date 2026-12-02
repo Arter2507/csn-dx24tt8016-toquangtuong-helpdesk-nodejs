@@ -8,15 +8,17 @@ export async function seedSampleFaq(conn) {
   const [[existing]] = await conn.query('SELECT id FROM knowledge_articles LIMIT 1');
   if (existing) return 0;
 
+  const [[organization]] = await conn.query('SELECT id FROM organizations ORDER BY id LIMIT 1');
+  if (!organization) return 0;
   const [categories] = await conn.query('SELECT id, code FROM categories WHERE is_active = 1');
   const ids = new Map(categories.map(row => [row.code, row.id]));
   const rows = articles
     .filter(([code]) => ids.has(code))
-    .map(([code, ...article]) => [ids.get(code), ...article]);
+    .map(([code, ...article]) => [organization.id, ids.get(code), ...article]);
   if (!rows.length) return 0;
 
   const [result] = await conn.query(
-    'INSERT INTO knowledge_articles (category_id, title, body, visibility) VALUES ?',
+    'INSERT INTO knowledge_articles (organization_id, category_id, title, body, visibility) VALUES ?',
     [rows],
   );
   return result.affectedRows;
