@@ -3,8 +3,16 @@
     <h1>{{ 'access_roles' | t }}</h1>
     <p>{{ 'access_roles_help' | t }}</p>
   </div>
-  <a class="secondary" routerLink="/admin-management/categories">{{ 'categories' | t }}</a>
+  <div class="iam-actions">
+    <a class="secondary" routerLink="/admin-management/categories"
+      ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_catalog' | t }}</a
+    >
+    <button class="primary" type="button" [disabled]="busy() || !catalog()" (click)="edit()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'access_role_add' | t }}
+    </button>
+  </div>
 </header>
+
 @if (error()) {
   <p class="notice error" role="alert">{{ error() | t }}</p>
 }
@@ -13,101 +21,248 @@
 }
 @if (catalog(); as data) {
   <section class="panel iam-panel">
-    <div class="iam-section-heading">
-      <h2>{{ 'access_roles_custom' | t }}</h2>
-      <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
-        {{ 'access_role_add' | t }}
-      </button>
-    </div>
-    @for (role of data.roles; track role.id) {
-      <div class="iam-section-heading access-role-row">
-        <div>
-          <strong>{{ role.name }}</strong>
-          <div class="muted">
-            {{ label(role.baseRole) | t }} ·
-            {{ 'access_role_members' | t: { count: role.members ?? 0 } }}
-          </div>
-        </div>
-        <div class="iam-actions">
-          <button class="secondary" type="button" (click)="edit(role)" [disabled]="busy()">
-            {{ 'edit' | t }}
-          </button>
-          <button
-            class="secondary"
-            type="button"
-            (click)="archive(role)"
-            [disabled]="busy() || !!role.members"
-          >
-            {{ 'archive' | t }}
-          </button>
-        </div>
+    <h2>{{ 'access_roles_custom' | t }}</h2>
+    @if (data.roles.length) {
+      <div class="table-scroll">
+        <table class="data-table role-table">
+          <thead>
+            <tr>
+              <th>{{ 'access_role_name' | t }}</th>
+              <th>{{ 'access_data_scope_label' | t }}</th>
+              <th>{{ 'access_roles_count' | t }}</th>
+              <th>{{ 'status' | t }}</th>
+              <th>{{ 'actions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (role of data.roles; track role.id) {
+              <tr>
+                <td>
+                  <strong>{{ role.name }}</strong
+                  ><small>{{ role.description }}</small>
+                </td>
+                <td>{{ scopeLabel(role) | t }}</td>
+                <td>{{ role.members ?? 0 }}</td>
+                <td>
+                  <span class="badge badge-dot" data-tone="success">{{ 'in_use' | t }}</span>
+                </td>
+                <td>
+                  <app-dropdown-menu
+                    [menuId]="'custom-role-' + role.id"
+                    [rowName]="role.name"
+                    [split]="true"
+                    (preview)="edit(role, true)"
+                  >
+                    <button class="row-menu-item" type="button" (click)="edit(role)">
+                      {{ 'edit' | t }}
+                    </button>
+                    <button class="row-menu-item" type="button" (click)="edit(role, false, true)">
+                      {{ 'access_role_clone' | t }}
+                    </button>
+                    @if (!role.members) {
+                      <button class="row-menu-item is-danger" type="button" (click)="archive(role)">
+                        {{ 'delete_action' | t }}
+                      </button>
+                    }
+                  </app-dropdown-menu>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
-    } @empty {
+    } @else {
       <p class="muted">{{ 'access_roles_empty' | t }}</p>
     }
   </section>
-  @if (selected(); as role) {
-    <form class="panel iam-panel" #form="ngForm" (ngSubmit)="save(role)">
-      <h2>{{ (role.id ? 'edit' : 'access_role_add') | t }}</h2>
-      <div class="iam-fields">
-        <label class="field"
-          >{{ 'access_role_name' | t }}
-          <input name="roleName" required maxlength="80" [(ngModel)]="role.name" />
-        </label>
-        <label class="field"
-          >{{ 'access_role_scope' | t }}
-          <select
-            name="baseRole"
-            [ngModel]="role.baseRole"
-            (ngModelChange)="changeScope(role, $event)"
-            [disabled]="!!role.id"
-          >
-            @for (scope of scopes; track scope) {
-              <option [ngValue]="scope">{{ label(scope) | t }}</option>
-            }
-          </select>
-        </label>
-      </div>
-      <p class="muted">{{ 'access_role_scope_help' | t }}</p>
-      <div class="access-permissions">
-        @for (group of groups; track group[0]) {
-          <fieldset class="iam-fieldset">
-            <legend>{{ 'permission_group_' + group[0] | t }}</legend>
-            @for (action of group[1]; track action) {
-              @let key = group[0] + ':' + action;
-              <label class="iam-check"
-                ><input
-                  type="checkbox"
-                  [checked]="role.permissions.includes(key)"
-                  [disabled]="!data.available[role.baseRole].includes(key)"
-                  (change)="toggle(role, key, $any($event.target).checked)"
-                />{{ 'permission_' + action | t }}</label
-              >
-            }
-          </fieldset>
-        }
-      </div>
-      <div class="iam-actions">
-        <button
-          class="primary"
-          type="submit"
-          [disabled]="form.invalid || !role.name.trim() || busy()"
-        >
-          {{ 'save_changes' | t }}
-        </button>
-        <button class="secondary" type="button" [disabled]="busy()" (click)="selected.set(null)">
-          {{ 'cancel' | t }}
-        </button>
-      </div>
-    </form>
-  }
   <section class="panel iam-panel">
-    <details>
-      <summary>{{ 'access_roles_system' | t }}</summary>
-      @for (role of ['OWNER', 'ADMIN', 'DISPATCHER', 'TECHNICIAN', 'USER']; track role) {
-        <h3>{{ 'member_role_' + role.toLowerCase() | t }}</h3>
-        <p class="muted">{{ 'member_role_' + role.toLowerCase() + '_scope' | t }}</p>
-      }
-    </details>
+    <h2>{{ 'access_roles_system' | t }}</h2>
+    <div class="table-scroll">
+      <table class="data-table role-table">
+        <thead>
+          <tr>
+            <th>{{ 'access_role_name' | t }}</th>
+            <th>{{ 'description' | t }}</th>
+            <th>{{ 'access_roles_count' | t }}</th>
+            <th>{{ 'status' | t }}</th>
+            <th>{{ 'actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (role of data.defaults; track role.role) {
+            <tr>
+              <td>
+                <strong>{{ label(role.role) | t }}</strong>
+                <span class="badge">{{ 'access_role_default_badge' | t }}</span>
+              </td>
+              <td>{{ role.description || (label(role.role) + '_scope' | t) }}</td>
+              <td>{{ role.members }}</td>
+              <td>
+                <span
+                  class="badge badge-dot"
+                  [attr.data-tone]="role.active ? 'success' : 'neutral'"
+                  >{{ (role.active ? 'in_use' : 'not_in_use') | t }}</span
+                >
+              </td>
+              <td>
+                <app-dropdown-menu
+                  [menuId]="'default-role-' + role.role"
+                  [rowName]="label(role.role) | t"
+                  [split]="true"
+                  (preview)="edit(role, true)"
+                >
+                  <button class="row-menu-item" type="button" (click)="edit(role)">
+                    {{ 'access_role_edit_default' | t }}
+                  </button>
+                  <button class="row-menu-item" type="button" (click)="edit(role, false, true)">
+                    {{ 'access_role_clone' | t }}
+                  </button>
+                  @if (role.role !== 'OWNER' && role.role !== 'ADMIN') {
+                    <button class="row-menu-item" type="button" (click)="changeState(role)">
+                      {{ (role.active ? 'deactivate_action' : 'activate_action') | t }}
+                    </button>
+                  }
+                </app-dropdown-menu>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </section>
 }
+
+<dialog
+  #editor
+  appBaseDrawer
+  #drawer="baseDrawer"
+  class="role-drawer"
+  [dirty]="dirty"
+  aria-labelledby="role-editor-title"
+  (close)="selected.set(null)"
+>
+  @if (selected(); as role) {
+    <form data-drawer-save class="drawer-workflow" #form="ngForm" (ngSubmit)="save(role)">
+      <header class="drawer-header">
+        <h2 id="role-editor-title">
+          {{
+            (readOnly() ? 'details' : role.defaultRole || role.id ? 'edit' : 'access_role_add') | t
+          }}
+        </h2>
+        <button
+          class="icon-button"
+          type="button"
+          [attr.aria-label]="'close' | t"
+          (click)="drawer.close()"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="drawer-body stack">
+        @if (error()) {
+          <p class="notice error" role="alert">{{ error() | t }}</p>
+        }
+        @if (role.defaultRole) {
+          <p class="notice">{{ 'access_role_default_help' | t }}</p>
+        }
+        <div class="iam-fields">
+          <label class="field"
+            >{{ 'access_role_name' | t }}
+            <input
+              name="roleName"
+              required
+              maxlength="80"
+              [(ngModel)]="role.name"
+              [readOnly]="readOnly() || !!role.defaultRole"
+            />
+          </label>
+          <label class="field"
+            >{{ 'access_role_description_label' | t
+            }}<textarea
+              name="description"
+              rows="2"
+              maxlength="500"
+              [(ngModel)]="role.description"
+              [readOnly]="readOnly()"
+            ></textarea>
+          </label>
+        </div>
+        <div class="role-permissions">
+          @for (group of groups; track group[0]) {
+            @let available = selectable(role, group[1]);
+            <section class="role-permission-card">
+              <header>
+                <h3>{{ 'permission_group_' + group[0] | t }}</h3>
+                @if (!readOnly() && available.length) {
+                  <label class="iam-check"
+                    ><input
+                      type="checkbox"
+                      [checked]="allChecked(role, available)"
+                      (change)="toggle(role, group[1], $any($event.target).checked)"
+                    />{{ 'access_role_select_all' | t }}</label
+                  >
+                }
+              </header>
+              @if (!role.defaultRole && (group[0] === 'ticket' || group[0] === 'task')) {
+                @let field = group[0] === 'ticket' ? 'dataScope' : 'taskScope';
+                <fieldset class="role-data-scope" [disabled]="readOnly()">
+                  <legend>{{ 'access_data_scope_label' | t }}</legend>
+                  @if (role.id && !role.dataScope) {
+                    <small
+                      >{{ 'access_data_scope_legacy' | t }} · {{ label(role.baseRole) | t }}</small
+                    >
+                  } @else {
+                    @for (scope of scopes; track scope) {
+                      <label class="iam-check">
+                        <input
+                          type="radio"
+                          [name]="field"
+                          [checked]="role[field] === scope"
+                          (change)="changeScope(role, field, scope)"
+                        />
+                        {{ 'access_scope_' + group[0] + '_' + scope | t }}
+                      </label>
+                    }
+                  }
+                </fieldset>
+              }
+              @for (key of group[1]; track key) {
+                @if (enabled(role, key)) {
+                  <label class="iam-check"
+                    ><input
+                      type="checkbox"
+                      [checked]="role.permissions.includes(key)"
+                      [disabled]="readOnly() || locked(role, key)"
+                      (change)="toggle(role, [key], $any($event.target).checked)"
+                    />{{ permissionLabel(key) }}
+                    @if (locked(role, key)) {
+                      <i
+                        class="bi bi-lock"
+                        [title]="'access_role_locked' | t"
+                        [attr.aria-label]="'access_role_locked' | t"
+                      ></i>
+                    }
+                  </label>
+                }
+              }
+            </section>
+          }
+        </div>
+      </div>
+      <footer class="drawer-footer">
+        <button class="secondary" type="button" (click)="drawer.close()">
+          {{ (readOnly() ? 'close' : 'cancel') | t }}
+        </button>
+        @if (!readOnly()) {
+          <button
+            class="primary"
+            type="submit"
+            [disabled]="form.invalid || !role.name.trim() || busy()"
+          >
+            {{ 'save_changes' | t }}
+          </button>
+        }
+      </footer>
+    </form>
+  }
+</dialog>

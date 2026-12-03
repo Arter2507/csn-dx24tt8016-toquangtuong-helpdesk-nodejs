@@ -24,6 +24,8 @@ export interface Account {
   permissions: string[];
   accessRoleId: number | null;
   accessRoleName: string | null;
+  dataScope?: 'PERSONAL' | 'DEPARTMENT' | 'ORGANIZATION' | null;
+  taskScope?: Account['dataScope'];
   isActive: boolean;
   role: 'OWNER' | 'ADMIN' | 'DISPATCHER' | 'TECHNICIAN' | 'USER' | null;
   organizationId: number | null;
@@ -65,7 +67,12 @@ export class Session {
       if (this.can('member:create')) return '/admin-management/users/new';
       if (this.can('report:list')) return '/admin-management/reports';
       if (this.can('chat:queue')) return '/admin-management/live-support';
-      if (!this.hasRole('USER') && this.can('ticket:list')) return '/admin-management/tickets';
+      if (this.can('task:list')) return '/admin-management/tasks';
+      if (
+        (!this.hasRole('USER') || (this.account()?.dataScope && this.can('ticket:view'))) &&
+        this.can('ticket:list')
+      )
+        return '/admin-management/tickets';
       if (this.can('settings:sla')) return '/admin-management/settings/sla';
       return '/';
     }

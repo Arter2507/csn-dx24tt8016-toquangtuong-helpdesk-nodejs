@@ -23,6 +23,8 @@ export interface Member {
   role: MemberRole;
   accessRoleId: number | null;
   accessRoleName: string | null;
+  dataScope?: DataScope | null;
+  permissions?: string[] | null;
   joinedAt?: string;
   updatedAt?: string;
   status: MemberStatus;
@@ -42,16 +44,36 @@ export interface OrganizationUnit {
   scopeCategories?: number[] | null;
 }
 
+export type DataScope = 'PERSONAL' | 'DEPARTMENT' | 'ORGANIZATION';
+
 export interface AccessRole {
   id: number;
   name: string;
-  baseRole: 'USER' | 'TECHNICIAN' | 'DISPATCHER';
+  baseRole: 'USER' | 'TECHNICIAN' | 'DISPATCHER' | 'ADMIN';
+  dataScope?: DataScope | null;
+  taskScope?: DataScope | null;
+  description: string;
   permissions: string[];
   members?: number;
 }
 
+export interface DefaultAccessRole {
+  role: MemberRole;
+  description: string;
+  permissions: string[];
+  active: boolean;
+  members: number;
+}
+
+export interface AccessRoleChoices {
+  roles: Pick<AccessRole, 'id' | 'name' | 'baseRole'>[];
+  activeDefaults: MemberRole[];
+}
 export interface AccessRoleCatalog {
   roles: AccessRole[];
   available: Record<AccessRole['baseRole'], string[]>;
+  permissionKeys: string[];
   system: Record<MemberRole, string[]>;
+  defaultAvailable: Record<MemberRole, string[]>;
+  defaults: DefaultAccessRole[];
 }

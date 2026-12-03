@@ -154,7 +154,11 @@ const managementPages: Routes = [
   {
     path: 'tasks',
     loadComponent: () => import('./features/tasks/tasks').then((module) => module.TasksPage),
-    data: { access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER'], builtInOnly: true, crumb: 'agent_desk' },
+    data: {
+      access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER'],
+      permission: ['task:list', 'ticket:assign'],
+      crumb: 'agent_desk',
+    },
   },
   {
     path: 'reports',
@@ -227,7 +231,7 @@ function knowledgePages(helpCenter: boolean): Routes {
     path,
     loadComponent: () =>
       import('./features/knowledge/knowledge-page').then((module) => module.KnowledgePage),
-    data: { crumb: path === 'faq' ? 'frequently_asked' : 'knowledge', publicOnly: helpCenter },
+    data: { crumb: path === 'faq' ? 'frequently_asked' : helpCenter ? 'knowledge_blog' : 'knowledge', publicOnly: helpCenter },
   }));
 }
 

@@ -1,0 +1,65 @@
+.role-table td small {
+  display: block;
+  color: var(--ds-text-muted);
+}
+.role-drawer {
+  --drawer-width: 900px;
+}
+.drawer-body {
+  container-type: inline-size;
+}
+.role-permissions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.role-permission-card {
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  background: var(--card-surface);
+  overflow: hidden;
+}
+.role-permission-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--ds-surface-soft);
+  padding: 0.55rem 0.65rem;
+}
+.role-permission-card h3 {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.role-permission-card > label {
+  margin: 0.5rem 0.65rem;
+}
+.role-permission-card > label input {
+  flex: none;
+}
+@container (max-width: 650px) {
+  .role-permissions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 445px) {
+  .role-permissions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.role-data-scope {
+  border: 0;
+  border-bottom: 1px solid var(--ds-border);
+  margin: 0.5rem 0.65rem;
+  padding: 0 0 0.5rem;
+}
+.role-data-scope legend {
+  color: var(--ds-text-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.25rem;
+}
+.role-data-scope label {
+  margin-block: 0.3rem;
+}
