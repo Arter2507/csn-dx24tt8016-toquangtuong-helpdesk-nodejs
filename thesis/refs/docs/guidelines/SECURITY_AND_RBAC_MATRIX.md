@@ -1,6 +1,6 @@
 # Ma trận Phân quyền & Bảo mật (Security & RBAC Matrix) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu thực tế:** `src/backend/src/modules/organizations/permissions.js`, `src/backend/src/modules/tickets/ticket-access.js`, `src/backend/src/app.js`, `src/frontend/src/app/app.routes.ts`, `src/frontend/src/app/core/auth/session.ts`.
+> **Nguồn đối chiếu thực tế:** `local/src/backend/src/modules/organizations/permissions.js`, `local/src/backend/src/modules/tickets/ticket-access.js`, `local/src/backend/src/app.js`, `local/src/frontend/src/app/app.routes.ts`, `local/src/frontend/src/app/core/auth/session.ts`.
 
 ---
 
@@ -43,18 +43,19 @@ Ký hiệu: **✅** Được phép · **🔒** Giới hạn theo sở hữu/ph�
 | Xem/Sửa cấu hình SLA (`/settings/sla`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | **Yêu cầu Hỗ trợ (Tickets)** | | | | | | | |
 | Tạo phiếu (`POST /tickets`) & Xem trước mã | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Xem danh sách & chi tiết phiếu (`GET /tickets*`) | ❌ | ❌ | 🔒 *(Của mình)* | 🔒 *(Của mình, được giao trong phạm vi phòng ban hoặc đã trực tiếp xử lý)* | ✅ | ✅ | ✅ |
-| Xem thư mục phiếu (`GET /tickets/folders`) | ❌ | ❌ | ❌ | 🔒 *(Của mình, được giao trong phạm vi phòng ban hoặc đã trực tiếp xử lý)* | ✅ | ✅ | ✅ |
+| Xem danh sách & chi tiết phiếu (`GET /tickets*`) | ❌ | ❌ | 🔒 *(Của mình)* | 🔒 *(Của mình, đang được giao hoặc chờ nhận đúng phòng ban và chuyên môn)* | ✅ | ✅ | ✅ |
+| Xem thư mục phiếu (`GET /tickets/folders`) | ❌ | ❌ | ❌ | 🔒 *(Của mình, đang được giao hoặc chờ nhận đúng phòng ban và chuyên môn)* | ✅ | ✅ | ✅ |
 | Sửa nội dung và tệp gốc của phiếu đã gửi | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Sửa `priority` (dành cho Dispatcher) | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| Phân công / chuyển phiếu (`assignee`) | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Phân công / chuyển phiếu (`assignee`) | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Đổi loại phiếu đang mở (`classification`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Đổi danh mục phiếu đã gửi | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Gộp nhiều phiếu | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Xóa mềm phiếu (`POST /tickets/archive`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Chuyển `NEW → IN_PROGRESS → PENDING_CUSTOMER → RESOLVED` | ❌ | ❌ | ❌ | 🔒 *(Được gán)* | ❌ | ❌ | ❌ |
 | Chuyển `RESOLVED → CLOSED` hoặc mở lại `IN_PROGRESS` | ❌ | ❌ | 🔒 *(Người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* |
 | Bổ sung thông tin khi được yêu cầu hoặc đánh giá sau khi đóng | ❌ | ❌ | 🔒 *(Người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* |
-| Xem bình luận công khai | ❌ | ❌ | 🔒 *(Của mình)* | 🔒 *(Của mình, được giao trong phạm vi phòng ban hoặc đã trực tiếp xử lý)* | ✅ | ✅ | ✅ |
+| Xem bình luận công khai | ❌ | ❌ | 🔒 *(Của mình)* | 🔒 *(Của mình, đang được giao hoặc chờ nhận đúng phòng ban và chuyên môn)* | ✅ | ✅ | ✅ |
 | Gửi bình luận công khai | ❌ | ❌ | 🔒 *(Người gửi)* | 🔒 *(Người gửi / Được gán)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* | 🔒 *(Nếu là người gửi)* |
 | Xem ghi chú nội bộ | ❌ | ❌ | ❌ | 🔒 *(Được gán)* | ✅ | ✅ | ✅ |
 | Gửi ghi chú nội bộ | ❌ | ❌ | ❌ | 🔒 *(Được gán)* | ❌ | ❌ | ❌ |
@@ -63,7 +64,7 @@ Ký hiệu: **✅** Được phép · **🔒** Giới hạn theo sở hữu/ph�
 | Xem bài viết KB `INTERNAL` (`/knowledge*`) | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ |
 | Tạo/Sửa/Xóa bài viết KB (`/knowledge*`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Xem và tạo nhiệm vụ nhóm (`/tasks*`) | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ |
-| Sửa nhiệm vụ nhóm (`PATCH /tasks/:id`) | ❌ | ❌ | ❌ | 🔒 *(Người tạo / Được gán)* | ❌ | ✅ | ✅ |
+| Sửa nhiệm vụ trong Bàn làm việc (`PATCH /tasks/:id`) | ❌ | ❌ | ❌ | 🔒 *(Người tạo / Được gán)* | 🔒 *(Người tạo / Được gán)* | ✅ | ✅ |
 | Xem/Đọc thông báo & SSE (`/notifications*`) | ❌ | ❌ | 🔒 *(Của mình)* | 🔒 *(Của mình)* | 🔒 *(Của mình)* | 🔒 *(Của mình)* | 🔒 *(Của mình)* |
 | Báo cáo toàn tổ chức (`/admin-management/reports`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Sao lưu, Lập lịch & Khôi phục (`/backups*`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
@@ -76,7 +77,7 @@ Phiên chat trực tiếp chỉ mở cho thành viên. Người gửi xem phiên
 
 ### 3.1. Bảo vệ Route ở Frontend (`app.routes.ts` + `session.ts`)
 
-Cổng quản lý mở tại `/admin-management`. Owner và Admin gán vai trò trong Nhân sự và xem mô tả quyền ngay dưới trường Vai trò. Đường dẫn cũ `/admin-management/roles` chuyển tới trang Nhân sự. Kỹ thuật viên theo dõi số liệu cá nhân ở dashboard kỹ thuật và đọc kho kiến thức nội bộ theo vai trò hiện hành.
+Cổng quản lý mở tại `/admin-management`. Owner và Admin gán vai trò trong Nhân sự và xem mô tả quyền ngay dưới trường Vai trò. Trang quản trị vai trò mở tại `/admin-management/categories/roles`. Kỹ thuật viên theo dõi số liệu cá nhân ở dashboard kỹ thuật và đọc kho kiến thức nội bộ theo vai trò hiện hành.
 
 * Guard `requireSession` được gắn cho toàn bộ Help Center, cổng quản lý và `/pending-assignment`:
   1. Gọi `session.initialize()` để xác định `mode` (`mysql` hoặc `demo`) và tải `/api/v1/auth/me` (tự động `refresh()` nếu gặp `401`).
@@ -94,14 +95,18 @@ Cổng quản lý mở tại `/admin-management`. Owner và Admin gán vai trò 
    * **Tickets (`mysql.repository.js`):** Truy vấn `list` và `find` tự động thêm điều kiện `(requester_id = ? OR (? = 1 AND assignee_id = ?))` khi actor không phải `ADMIN`/`OWNER`.
    * **Comments (`comments.js`):** Người gửi (`USER`) bị lọc `c.is_internal = FALSE` khi đọc và bị từ chối `403` nếu gửi `internal: true`.
    * **Members (`members.repository.js`):** Mọi thao tác trên nhân sự đều đi qua `manageOrganization()` (khóa dòng `organizations FOR UPDATE` + kiểm tra lại quyền actor trong cùng transaction) và `manageableMember()` (kiểm tra `canManage(actor, member.role)`).
-   * **Tasks (`task.routes.js`):** `TECHNICIAN` xem nhiệm vụ trong tổ chức và chỉ sửa nhiệm vụ do mình tạo (`createdBy`) hoặc được giao (`assigneeId`). Chỉ tìm, gắn và xem mã phiếu mà tài khoản có quyền đọc.
+   * **Tasks (`task.routes.js`):** `TECHNICIAN` và `DISPATCHER` xem nhiệm vụ trong tổ chức và chỉ sửa nhiệm vụ do mình tạo (`createdBy`) hoặc được giao (`assigneeId`). Chỉ tìm, gắn và xem mã phiếu mà tài khoản có quyền đọc.
 
 ## Vai trò tùy chỉnh
 
-Vai trò tùy chỉnh lưu theo tổ chức. Mỗi hồ sơ có tối đa một vai trò tùy chỉnh. Quyền của vai trò này thay thế quyền có sẵn của vai trò cơ sở. Máy chủ kiểm tra bộ quyền từ phiên xác thực và giữ các giới hạn theo tổ chức, người gửi hoặc người được giao. Chủ sở hữu và Quản trị viên quản lý cấu hình và gán vai trò. Vai trò đang được gán cần được gỡ khỏi hồ sơ trước khi lưu trữ.
-
-Phạm vi dữ liệu `PERSONAL`, `DEPARTMENT` hoặc `ORGANIZATION` điều khiển tập hồ sơ/phiếu mà role có thể truy cập. Phạm vi tác vụ `task_scope` được đánh giá riêng, cho phép quyền trên ticket và quyền trên tác vụ có phạm vi khác nhau. Với quyền mặc định theo tổ chức, `extra_permissions` chỉ bổ sung quyền có trong danh mục hợp lệ; vai trò bị tắt không nhận quyền từ cấu hình bổ sung.
+Vai trò tùy chỉnh lưu theo tổ chức. Mỗi hồ sơ có tối đa một vai trò tùy chỉnh. Quyền của vai trò này thay thế quyền có sẵn của vai trò cơ sở. Máy chủ kiểm tra bộ quyền từ phiên xác thực và giới hạn dữ liệu theo tổ chức. Vai trò mới lưu một trong ba phạm vi độc lập với quyền thao tác. Chủ sở hữu và Quản trị viên quản lý cấu hình và gán vai trò. Vai trò đang được gán cần được gỡ khỏi hồ sơ trước khi lưu trữ.
 
 - **Người dùng** xem các phiếu của mình khi được cấp quyền xem. **Chuyên viên** cũng có thể xem và xử lý các phiếu trong phạm vi được giao. **Điều phối** có thể được cấp quyền xem và thao tác trên hàng đợi tổ chức.
 - Quyền tạo nhân sự được ủy quyền cho phép tiếp nhận người dùng nội bộ thông thường. Quyền sửa nhân sự được ủy quyền không cấp quyền đổi email, đổi vai trò, sửa tài khoản của chính mình, sửa quản trị viên hoặc sửa hồ sơ đang giữ vai trò tùy chỉnh.
 - Các quyền theo tác vụ gồm nghiệp vụ phiếu, chat, nhân sự, phòng ban, loại yêu cầu, báo cáo, SLA và đánh số mã nhân viên. Một số tác vụ yêu cầu kèm quyền xem hồ sơ. Cấu hình tổ chức, quyền Chủ sở hữu, sao lưu/khôi phục và nhiệm vụ nhóm theo vai trò có sẵn.
+
+### Phạm vi điều phối và quyền lõi
+
+Bộ lọc ở máy chủ áp dụng theo tổ chức với mọi danh sách, thư mục, chi tiết và trao đổi. Kỹ thuật viên thấy phiếu mình gửi, phiếu đang được giao và phiếu chưa nhận của đơn vị phù hợp chuyên môn. Quyền xử lý kiểm tra bổ sung tuyến được phân và chuyên môn hiện hành. Tổng đài viên theo dõi phiếu còn mở của tổ chức, còn Owner và Admin có thể tra cứu lịch sử toàn tổ chức. Bàn làm việc lọc phiếu đã đóng tại API.
+
+Quản trị vai trò giới hạn ở Owner và Admin. Phạm vi cá nhân cho phép thấy phiếu hoặc nhiệm vụ do mình tạo hay được giao. Phạm vi phòng ban bổ sung phiếu do đơn vị phụ trách và nhiệm vụ nhóm liên quan đến thành viên cùng đơn vị. Phạm vi tổ chức cho phép tra cứu toàn bộ phiếu và nhiệm vụ chung trong tổ chức. Nhắc việc cá nhân chỉ hiện với người tạo. Các vai trò tạo trước migration tiếp tục dùng phạm vi của vai trò cơ sở. Vai trò mặc định có quyền lõi bất biến. Khi ngưng sử dụng một vai trò có nhân sự, API kiểm tra đích thay thế theo cấp quyền, chuyển nhân sự, thu hồi phiên và cập nhật trạng thái trong cùng giao dịch.
