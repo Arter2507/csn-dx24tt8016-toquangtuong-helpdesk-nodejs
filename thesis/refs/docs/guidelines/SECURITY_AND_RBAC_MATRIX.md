@@ -100,6 +100,8 @@ Cổng quản lý mở tại `/admin-management`. Owner và Admin gán vai trò 
 
 Vai trò tùy chỉnh lưu theo tổ chức. Mỗi hồ sơ có tối đa một vai trò tùy chỉnh. Quyền của vai trò này thay thế quyền có sẵn của vai trò cơ sở. Máy chủ kiểm tra bộ quyền từ phiên xác thực và giữ các giới hạn theo tổ chức, người gửi hoặc người được giao. Chủ sở hữu và Quản trị viên quản lý cấu hình và gán vai trò. Vai trò đang được gán cần được gỡ khỏi hồ sơ trước khi lưu trữ.
 
+Phạm vi dữ liệu `PERSONAL`, `DEPARTMENT` hoặc `ORGANIZATION` điều khiển tập hồ sơ/phiếu mà role có thể truy cập. Phạm vi tác vụ `task_scope` được đánh giá riêng, cho phép quyền trên ticket và quyền trên tác vụ có phạm vi khác nhau. Với quyền mặc định theo tổ chức, `extra_permissions` chỉ bổ sung quyền có trong danh mục hợp lệ; vai trò bị tắt không nhận quyền từ cấu hình bổ sung.
+
 - **Người dùng** xem các phiếu của mình khi được cấp quyền xem. **Chuyên viên** cũng có thể xem và xử lý các phiếu trong phạm vi được giao. **Điều phối** có thể được cấp quyền xem và thao tác trên hàng đợi tổ chức.
 - Quyền tạo nhân sự được ủy quyền cho phép tiếp nhận người dùng nội bộ thông thường. Quyền sửa nhân sự được ủy quyền không cấp quyền đổi email, đổi vai trò, sửa tài khoản của chính mình, sửa quản trị viên hoặc sửa hồ sơ đang giữ vai trò tùy chỉnh.
 - Các quyền theo tác vụ gồm nghiệp vụ phiếu, chat, nhân sự, phòng ban, loại yêu cầu, báo cáo, SLA và đánh số mã nhân viên. Một số tác vụ yêu cầu kèm quyền xem hồ sơ. Cấu hình tổ chức, quyền Chủ sở hữu, sao lưu/khôi phục và nhiệm vụ nhóm theo vai trò có sẵn.
