@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -38,6 +39,7 @@ const unassigned = (row: Row) => row['status'] === 'NEW' && row['assigneeId'] ==
 
 @Component({
   imports: [
+    CustomSelect,
     FormsModule,
     RouterLink,
     Translate,
