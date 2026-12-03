@@ -13,12 +13,17 @@
         "quen mat khau",
         "reset mat khau",
         "forgot password",
-        "reset password"
+        "reset password",
+        "email",
+        "khong dang nhap",
+        "dang nhap",
+        "tai khoan"
       ],
       "responses": {
-        "vi": "Chọn Quên mật khẩu trên màn hình đăng nhập và làm theo email hướng dẫn. Nếu bạn không nhận được email, hãy chọn Gặp tổng đài viên.",
-        "en": "Choose Forgot password on the sign-in page and follow the instructions in your email. If it does not arrive, choose Talk to an agent."
-      }
+        "vi": "1. Kiểm tra địa chỉ email và bộ gõ.\n2. Nếu quên mật khẩu, chọn Quên mật khẩu và làm theo email hướng dẫn.\n3. Nếu vẫn lỗi, ghi lại thông báo lỗi. Không gửi mật khẩu hay mã xác minh.",
+        "en": "1. Check your email address and keyboard layout.\n2. If needed, use Forgot password and follow the email instructions.\n3. Save the error message. Do not share passwords or verification codes."
+      },
+      "category": "ACCOUNT"
     },
     {
       "patterns": [
@@ -26,12 +31,17 @@
         "wi fi",
         "mat mang",
         "lost connection",
-        "network disconnected"
+        "network disconnected",
+        "mang",
+        "ket noi",
+        "internet",
+        "network"
       ],
       "responses": {
-        "vi": "Kiểm tra chế độ máy bay rồi thử ngắt và kết nối lại Wi-Fi. Nếu nhiều máy gặp cùng một lỗi, hãy ghi tên mạng và vị trí để tổng đài viên tiếp nhận.",
-        "en": "Check airplane mode, then disconnect and reconnect to Wi-Fi. If multiple devices are affected, tell the agent the network name and location."
-      }
+        "vi": "1. Kiểm tra chế độ máy bay và bật Wi-Fi.\n2. Ngắt kết nối rồi kết nối lại mạng.\n3. Nếu nhiều máy cùng mất mạng, ghi lại tên mạng, vị trí và thời điểm.",
+        "en": "1. Check airplane mode and turn on Wi-Fi.\n2. Disconnect and reconnect.\n3. If several devices are affected, record the network, location, and time."
+      },
+      "category": "NETWORK"
     },
     {
       "patterns": [
@@ -41,20 +51,49 @@
         "submit a request"
       ],
       "responses": {
-        "vi": "Tại Trung tâm hỗ trợ, chọn Gửi yêu cầu, điền mô tả và chọn loại phiếu. Bạn có thể theo dõi ở mục Yêu cầu của tôi.",
-        "en": "In the Help Center, choose Submit a request, enter a description, and choose a category. Check My requests for progress."
+        "vi": "1. Mở Trung tâm hỗ trợ rồi chọn Gửi yêu cầu.\n2. Chọn loại phiếu và mô tả sự cố.\n3. Theo dõi tại mục Yêu cầu của tôi.",
+        "en": "1. Open the Help Center and select Submit a request.\n2. Choose a category and describe the issue.\n3. Follow the request under My requests."
       }
     },
     {
       "patterns": [
         "may in ket giay",
         "ket giay",
-        "paper jam"
+        "paper jam",
+        "may in",
+        "thiet bi",
+        "printer"
       ],
       "responses": {
-        "vi": "Dừng lệnh in và kiểm tra thông báo trên máy in. Ghi mã thiết bị và vị trí kẹt giấy nếu bạn cần nhân viên hỗ trợ.",
-        "en": "Pause printing and check the printer display. Note the device ID and jam location if you need help from an agent."
+        "vi": "1. Tạm dừng lệnh in và xem thông báo trên máy.\n2. Làm theo hướng dẫn trên thiết bị.\n3. Ghi lại mã máy và vị trí kẹt nếu cần hỗ trợ.",
+        "en": "1. Pause the print job and check the display.\n2. Follow the instructions on the printer.\n3. Record the device ID and jam location if you need support."
+      },
+      "category": "HARDWARE"
+    },
+    {
+      "category": "SOFTWARE",
+      "patterns": [
+        "phan mem",
+        "ung dung",
+        "software",
+        "app crash"
+      ],
+      "responses": {
+        "vi": "1. Lưu công việc đang làm và mở lại ứng dụng.\n2. Kiểm tra xem sự cố có xảy ra khi thao tác lại không.\n3. Ghi tên ứng dụng, phiên bản và thông báo lỗi.",
+        "en": "1. Save your work and reopen the app.\n2. Repeat the action to see whether the issue recurs.\n3. Note the app, version, and error message."
       }
     }
-  ]
+  ],
+  "clarify": {
+    "vi": "Bạn có thể cho biết thiết bị hoặc ứng dụng đang dùng và thông báo lỗi cụ thể không?",
+    "en": "Which device or app are you using, and what error do you see?"
+  },
+  "articleIntro": {
+    "vi": "Mình tìm được hướng dẫn phù hợp. Bạn có thể thử các bước sau:",
+    "en": "I found a relevant guide. Try these steps:"
+  },
+  "resolved": {
+    "vi": "Đã ghi nhận bạn tự xử lý thành công. Bạn có thể đánh giá cuộc trò chuyện bên dưới.",
+    "en": "Your issue was marked as solved. You can rate this conversation below."
+  }
 }
