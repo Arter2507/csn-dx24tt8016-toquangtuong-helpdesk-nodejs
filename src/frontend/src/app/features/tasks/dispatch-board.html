@@ -1,32 +1,53 @@
 <div class="agent-desk-toolbar">
   <ng-content />
-  <div class="desk-filters" [attr.aria-label]="'active_filters' | t" role="group">
-    @if (account()) {
-      <button
-        class="secondary desk-mine"
-        type="button"
-        [attr.aria-pressed]="mine()"
-        (click)="toggleMine()"
-      >
-        <i class="bi bi-person" aria-hidden="true"></i>{{ 'desk_my_tickets' | t }}
-      </button>
+  <div class="desk-filters" appFilterToolbar [attr.aria-label]="'active_filters' | t" role="group">
+    @if (technical()) {
+      <div class="summary-tabs" role="group" [attr.aria-label]="'agent_desk' | t">
+        <button
+          type="button"
+          [attr.aria-pressed]="deskScope() === 'assigned'"
+          (click)="switchScope('assigned')"
+        >
+          {{ 'desk_assigned_to_me' | t }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="deskScope() === 'queue'"
+          (click)="switchScope('queue')"
+        >
+          {{ 'desk_department_queue' | t }}
+        </button>
+      </div>
+    } @else {
+      @if (account() && !dispatcher()) {
+        <button
+          class="secondary desk-mine"
+          type="button"
+          [attr.aria-pressed]="mine()"
+          (click)="toggleMine()"
+        >
+          <i class="bi bi-person" aria-hidden="true"></i>{{ 'desk_my_tickets' | t }}
+        </button>
+      }
+      <label class="field">
+        <span>{{ 'technician_2' | t }}</span>
+        <select
+          appCustomSelect
+          name="desk-technician"
+          [ngModel]="assignee()"
+          (ngModelChange)="assignee.set($event); mine.set(false); resetPages()"
+        >
+          <option [ngValue]="null">{{ 'all' | t }}</option>
+          @for (person of technicians(); track person.id) {
+            <option [ngValue]="person.id">{{ person.name }}</option>
+          }
+        </select>
+      </label>
     }
-    <label class="field">
-      <span>{{ 'technician_2' | t }}</span>
-      <select
-        name="desk-technician"
-        [ngModel]="assignee()"
-        (ngModelChange)="assignee.set($event); mine.set(false); resetPages()"
-      >
-        <option [ngValue]="null">{{ 'all' | t }}</option>
-        @for (person of technicians(); track person.id) {
-          <option [ngValue]="person.id">{{ person.name }}</option>
-        }
-      </select>
-    </label>
     <label class="field">
       <span>{{ 'priority' | t }}</span>
       <select
+        appCustomSelect
         name="desk-priority"
         [ngModel]="priority()"
         (ngModelChange)="priority.set($event); resetPages()"
@@ -144,7 +165,7 @@
                           person
                         }}</span></span
                       >
-                    } @else if (column.id === 'unassigned') {
+                    } @else if (column.id === 'unassigned' && !technical()) {
                       <app-ticket-quick-actions
                         [ticket]="row"
                         [assignOnly]="true"
@@ -154,7 +175,7 @@
                       <small class="muted">{{ 'unassigned' | t }}</small>
                     }
                     @if (quickMove(row); as move) {
-                      @if (move === 'start') {
+                      @if (move === 'start' || move === 'claim') {
                         <button
                           type="button"
                           class="text-button desk-quick-move"
@@ -162,7 +183,7 @@
                           (click)="perform(row, move, preview)"
                         >
                           <i class="bi bi-play-fill" aria-hidden="true"></i
-                          >{{ 'desk_quick_start' | t }}
+                          >{{ (move === 'claim' ? 'ticket_claim' : 'desk_quick_start') | t }}
                         </button>
                       } @else {
                         <button
@@ -197,7 +218,7 @@
                         </div>
                       }
                     }
-                    @if (!tasksLoading()) {
+                    @if (!tasksLoading() && canAddTask(row)) {
                       <div class="desk-linked-actions" [class.has-linked]="!!stat">
                         @if (stat) {
                           <span

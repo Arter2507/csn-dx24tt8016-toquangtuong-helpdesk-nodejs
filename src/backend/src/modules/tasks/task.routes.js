@@ -5,8 +5,7 @@ import { validate } from '../../middlewares/validate.js';
 import { AppError } from '../../shared/errors.js';
 import { users } from '../users/users.js';
 import { idSchema } from '../categories/category.validator.js';
-import { isAdmin, isDispatcher, isTechnician } from '../organizations/permissions.js';
-import { canMonitorTickets } from '../tickets/ticket-access.js';
+import { hasPermission, isAdmin, isDispatcher, isTechnician } from '../organizations/permissions.js';
 import { publishTickets } from '../notifications/inbox.js';
 import { tickets } from '../tickets/tickets.js';
 import { ticketParticipantScope } from '../tickets/unit-scope.js';
@@ -34,30 +33,65 @@ const missing = () => new AppError(404, 'NOT_FOUND');
 const conflict = () => new AppError(409, 'CONFLICT', 'Nhiệm vụ vừa được cập nhật');
 
 function staff(req, res, next) {
-  if (req.account && (req.account.accessRoleId || (!isAdmin(req.account) && !isTechnician(req.account) && !isDispatcher(req.account)))) return next(forbidden());
+  if (req.account && !(hasPermission(req.account, 'task:list') || isDispatcher(req.account) &&
+    req.method === 'GET' && req.path === '/' && hasPermission(req.account, 'ticket:list'))) return next(forbidden());
   next();
 }
 
 async function members(req) {
   if (!req.account) return users.filter(user => user.isActive && ['ADMIN', 'TECHNICIAN'].includes(user.role))
     .map(({ id, fullName, role }) => ({ id, fullName, role }));
+  const account = req.account;
+  const scope = account.taskScope ?? account.dataScope;
+  const assignees = scope === 'PERSONAL' ? 'AND m.user_id = ?' :
+    scope === 'DEPARTMENT' ? `AND (m.user_id = ? OR m.unit_id =
+      (SELECT unit_id FROM organization_members WHERE organization_id = m.organization_id AND user_id = ?))` : '';
+  const args = scope === 'PERSONAL' ? [account.id] :
+    scope === 'DEPARTMENT' ? [account.id, account.id] : [];
   const [rows] = await pool.execute(
     `SELECT u.id, u.full_name AS fullName, m.role, EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar IS NOT NULL) AS hasAvatar FROM users u
       JOIN organization_members m ON m.user_id = u.id
+      LEFT JOIN access_roles a ON a.id = m.access_role_id AND a.organization_id = m.organization_id AND a.archived_at IS NULL
       WHERE m.organization_id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL
-        AND m.role IN ('OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER') ORDER BY u.full_name`, [req.account.organizationId],
+        AND (m.role IN ('OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER') OR
+          (a.data_scope IS NOT NULL AND JSON_CONTAINS(a.permissions, JSON_QUOTE('task:edit'))))
+        ${assignees} ORDER BY u.full_name`, [account.organizationId, ...args],
   );
   return rows;
 }
 
+function taskScope(account) {
+  const scope = account.taskScope ?? account.dataScope;
+  const predicates = ['(is_personal = 0 OR created_by = ?)',
+    'created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?)'];
+  const args = [account.id, account.organizationId];
+  if (!scope && !isAdmin(account)) {
+    predicates.push('assignee_id = ?');
+    args.push(account.id);
+  } else if (scope === 'PERSONAL' || scope === 'DEPARTMENT') {
+    const participants = ['created_by = ?', 'assignee_id = ?'];
+    args.push(account.id, account.id);
+    if (scope === 'DEPARTMENT') {
+      participants.push(`EXISTS (SELECT 1 FROM organization_members colleague JOIN organization_members actor
+        ON actor.organization_id = colleague.organization_id AND actor.unit_id = colleague.unit_id
+        WHERE actor.user_id = ? AND actor.organization_id = ?
+        AND colleague.user_id IN (task_items.assignee_id, task_items.created_by))`);
+      args.push(account.id, account.organizationId);
+    }
+    predicates.push('(' + participants.join(' OR ') + ')');
+  }
+  return { sql: predicates.join(' AND '), args };
+}
+
 async function find(req, taskId, db = pool) {
   if (!req.account) return demoTasks.find(item => item.id === taskId && !item.archivedAt);
-  const [rows] = await db.execute(select + ' WHERE archived_at IS NULL AND id = ? AND (is_personal = 0 OR created_by = ?) AND created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?)', [taskId, req.account.id, req.account.organizationId]);
+  const { sql, args } = taskScope(req.account);
+  const [rows] = await db.execute(select + ` WHERE archived_at IS NULL AND id = ? AND ${sql}`, [taskId, ...args]);
   return rows[0];
 }
-const canEdit = (req, row) => !req.account || isAdmin(req.account) ||
-  req.account.id === row.createdBy || req.account.id === row.assigneeId;
-const taskView = (req, { ticketIds, ...row }) => ({
+const canEdit = (req, row) => !req.account || hasPermission(req.account, 'task:edit') &&
+  (Boolean(req.account.dataScope) || isAdmin(req.account) || isTechnician(req.account) && req.account.id === row.assigneeId);
+const taskView = (req, { ticketIds: _ticketIds, ...row }) => ({
   ...row,
   priority: row.priority ?? 'MEDIUM',
   checklist: typeof row.checklist === 'string' ? JSON.parse(row.checklist) : row.checklist ?? [],
@@ -66,7 +100,10 @@ const taskView = (req, { ticketIds, ...row }) => ({
 });
 
 function ticketScope(req) {
-  const scope = canMonitorTickets(req.account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(req.account, 't');
+  const scope = req.account.dataScope && !hasPermission(req.account, 'ticket:view')
+    ? { sql: 'FALSE', args: [] }
+    : !req.account.dataScope && isTechnician(req.account) ? { sql: 't.assignee_id = ?', args: [req.account.id] } :
+    ticketParticipantScope(req.account, 't');
   return {
     where: `t.archived_at IS NULL AND t.requester_id IN
       (SELECT user_id FROM organization_members WHERE organization_id = ?)
@@ -157,12 +194,18 @@ taskRoutes.get('/tickets', validate(z.object({ q: z.string().trim().max(100).def
   res.json({ success: true, data: rows, meta: null });
 });
 taskRoutes.get('/', async (req, res) => {
-  const rows = req.account ? (await pool.execute(select + ' WHERE archived_at IS NULL AND (is_personal = 0 OR created_by = ?) AND created_by IN (SELECT user_id FROM organization_members WHERE organization_id = ?) ORDER BY id DESC', [req.account.id, req.account.organizationId]))[0] : demoTasks.filter(item => !item.archivedAt).reverse();
+  let rows = [];
+  if (!req.account) rows = demoTasks.filter(item => !item.archivedAt).reverse();
+  else if (!isDispatcher(req.account)) {
+    const { sql, args } = taskScope(req.account);
+    [rows] = await pool.execute(select + ` WHERE archived_at IS NULL AND ${sql} ORDER BY id DESC`, args);
+  }
   res.json({ success: true, data: { tasks: await taskViews(req, rows), members: await members(req) }, meta: null });
 });
 taskRoutes.post('/', validate(task, 'body'), async (req, res) => {
   const fields = req.validated.body;
-  if (req.account && fields.personal && fields.assigneeId !== req.account.id) throw forbidden();
+  if (req.account && (!hasPermission(req.account, 'task:edit') || isDispatcher(req.account) ||
+    (!req.account.dataScope && isTechnician(req.account) || fields.personal) && fields.assigneeId !== req.account.id)) throw forbidden();
   await validateAssignee(req, fields.assigneeId);
   const { title, description, status, dueDate, assigneeId, priority = 'MEDIUM', checklist = [], personal = false } = fields;
   let row;
@@ -193,6 +236,7 @@ taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
   if (!canEdit(req, previous)) throw forbidden();
   if (version !== previous.version) throw conflict();
   const next = { ...previous, ...changes, version: version + 1 };
+  if (!req.account?.dataScope && isTechnician(req.account) && next.assigneeId !== req.account.id) throw forbidden();
   if (next.assigneeId !== previous.assigneeId) {
     if (previous.personal) throw forbidden();
     await validateAssignee(req, next.assigneeId);

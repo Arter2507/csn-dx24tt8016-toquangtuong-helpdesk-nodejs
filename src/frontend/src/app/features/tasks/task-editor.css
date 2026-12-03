@@ -29,7 +29,7 @@
   min-width: 0;
   align-items: center;
 }
-.task-drawer .task-input-pair > :is(input, select) {
+.task-drawer .task-input-pair > :is(input, .custom-select-trigger) {
   flex: 1;
   min-inline-size: 0;
 }

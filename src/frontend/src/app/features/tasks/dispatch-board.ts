@@ -1,3 +1,5 @@
+import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { PageStepper, pageOf } from '../../shared/ui/page-stepper';
 import {
   Component,
@@ -35,10 +37,13 @@ const columns = [
 ] as const;
 type Column = (typeof columns)[number]['id'];
 type Ticket = Row & TicketDetails;
-type Move = TicketIntent | 'start' | 'unassign';
+type Move = TicketIntent | 'start' | 'unassign' | 'claim';
 const dragType = 'application/x-helpdesk-dispatch-ticket';
 
-function stage(row: Ticket): Column {
+function boardStage(row: Ticket, dispatch: boolean): Column {
+  if (!row['assigneeId'] && !['RESOLVED', 'CLOSED'].includes(String(row['status'])))
+    return 'unassigned';
+  if (dispatch && row['status'] === 'PENDING_CUSTOMER') return 'done';
   switch (row['status']) {
     case 'CLOSED':
     case 'RESOLVED':
@@ -61,6 +66,8 @@ const normalized = (text: string) =>
 @Component({
   selector: 'app-dispatch-board',
   imports: [
+    FilterToolbar,
+    CustomSelect,
     PageStepper,
     Translate,
     FormsModule,
@@ -102,6 +109,27 @@ export class DispatchBoard {
   readonly priority = signal('');
   readonly now = signal(Date.now());
   readonly account = this.session.account;
+  readonly technical = computed(() => this.session.hasRole('TECHNICIAN'));
+  readonly dispatcher = computed(() => this.session.hasRole('DISPATCHER'));
+  readonly deskScope = signal<'assigned' | 'queue' | null>(null);
+  get agentCanCreate() {
+    return this.session.can('task:edit') && !this.dispatcher();
+  }
+  canAddTask(row: Ticket) {
+    return (
+      this.agentCanCreate &&
+      (!this.technical() ||
+        (row['assigneeId'] === this.account()?.id &&
+          ['NEW', 'IN_PROGRESS', 'PENDING_CUSTOMER'].includes(String(row['status']))))
+    );
+  }
+  switchScope(scope: 'assigned' | 'queue') {
+    this.deskScope.set(this.deskScope() === scope ? null : scope);
+    this.resetPages();
+  }
+  private stage(row: Ticket) {
+    return boardStage(row, this.dispatcher());
+  }
   readonly names = computed(
     () => new Map(this.members().map((person) => [person.id, person.fullName])),
   );
@@ -141,6 +169,11 @@ export class DispatchBoard {
     return this.rows().filter(
       (row) =>
         (assignee == null || row['assigneeId'] === assignee) &&
+        (!this.dispatcher() || row['status'] !== 'RESOLVED') &&
+        (!this.deskScope() ||
+          (this.deskScope() === 'queue'
+            ? !row['assigneeId']
+            : row['assigneeId'] === this.account()?.id)) &&
         (!this.priority() || row['priority'] === this.priority()) &&
         (!query ||
           normalized(this.reference(row)).includes(query) ||
@@ -152,8 +185,14 @@ export class DispatchBoard {
   readonly columns = computed(() =>
     columns.map((column) => ({
       ...column,
+      label:
+        column.id === 'unassigned' && this.technical()
+          ? 'desk_department_queue'
+          : column.id === 'done' && this.dispatcher()
+            ? 'dispatch_waiting_info'
+            : column.label,
       ...pageOf(
-        this.filtered().filter((row) => stage(row) === column.id),
+        this.filtered().filter((row) => this.stage(row) === column.id),
         this.columnPages()[column.id] ?? 1,
         5,
       ),
@@ -196,7 +235,7 @@ export class DispatchBoard {
     const risk = [row.sla?.response, row.sla?.resolution]
       .filter((metric) => metric && ['open', 'near', 'overdue'].includes(metric.state))
       .sort((a, b) => Date.parse(a!.dueAt) - Date.parse(b!.dueAt))[0];
-    if (stage(row) !== 'done') {
+    if (this.stage(row) !== 'done') {
       if (!risk)
         return row.sla?.resolution?.state === 'paused'
           ? { text: this.i18n.text('desk_sla_paused'), tone: 'info' }
@@ -249,7 +288,7 @@ export class DispatchBoard {
   }
 
   private moveFor(row: Ticket, target: Column): Move | null {
-    if (!this.account() || row.mergedInto || target === stage(row)) return null;
+    if (!this.account() || row.mergedInto || target === this.stage(row)) return null;
     const status = row['status'];
     const canAssign = this.session.can('ticket:assign');
     const canHandle =
@@ -257,8 +296,12 @@ export class DispatchBoard {
       this.session.can('ticket:edit') &&
       row['assigneeId'] === this.account()?.id &&
       row.canProcess !== false;
+    if (target === 'assigned' && !row['assigneeId']) {
+      if (this.technical() && this.session.can('ticket:claim') && row.canClaim !== false)
+        return 'claim';
+      if (canAssign) return 'assign';
+    }
     if (status === 'NEW') {
-      if (target === 'assigned' && canAssign && !row['assigneeId']) return 'assign';
       if (target === 'unassigned' && canAssign && row['assigneeId']) return 'unassign';
       if (target === 'working' && canHandle) return 'start';
     }
@@ -317,13 +360,14 @@ export class DispatchBoard {
       return;
     const move = this.moveFor(row, column);
     if (!move) {
-      if (column !== stage(row)) this.moveError.set('desk_move_unavailable');
+      if (column !== this.stage(row)) this.moveError.set('desk_move_unavailable');
       return;
     }
     this.perform(row, move, preview);
   }
 
   quickMove(row: Ticket) {
+    if (this.moveFor(row, 'assigned') === 'claim') return 'claim';
     return this.moveFor(row, 'working') === 'start'
       ? 'start'
       : this.moveFor(row, 'done') === 'resolve'
@@ -352,8 +396,12 @@ export class DispatchBoard {
       .ticketAction(
         row.id,
         Number(row['version']),
-        move === 'unassign' ? 'assignee' : 'transitions',
-        move === 'unassign' ? { assigneeId: null } : { toStatus: 'IN_PROGRESS' },
+        move === 'unassign' ? 'routing' : move === 'claim' ? 'claim' : 'transitions',
+        move === 'unassign'
+          ? { assigneeId: null, unitId: null }
+          : move === 'claim'
+            ? {}
+            : { toStatus: 'IN_PROGRESS' },
       )
       .pipe(
         takeUntilDestroyed(this.destroy),
@@ -381,10 +429,7 @@ export class DispatchBoard {
     this.busy.set(true);
     this.error.set('');
     forkJoin({
-      rows: this.workspace.listAll(
-        'tickets',
-        this.session.hasRole('TECHNICIAN') ? { work: 1 } : {},
-      ),
+      rows: this.workspace.listAll('tickets', { work: 1 }),
       categories: this.categories.listAll(),
     })
       .pipe(

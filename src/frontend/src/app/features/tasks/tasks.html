@@ -1,6 +1,11 @@
 <header class="page-heading summary-card agent-desk-heading">
   <div>
-    <h1>{{ 'agent_desk' | t }}</h1>
+    <h1>
+      {{ (technical() ? 'desk_personal' : 'agent_desk') | t }}
+      @if (technical()) {
+        · {{ session.account()?.fullName }}
+      }
+    </h1>
     <p>{{ 'agent_desk_intro' | t }}</p>
   </div>
   <div class="heading-actions">
@@ -14,9 +19,11 @@
     >
       <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
     </button>
-    <button class="primary" type="button" (click)="open()" [disabled]="loading()">
-      <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
-    </button>
+    @if (canCreate()) {
+      <button class="primary" type="button" (click)="open()" [disabled]="loading()">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
+      </button>
+    }
   </div>
 </header>
 @if (error()) {
@@ -27,7 +34,7 @@
 }
 <ng-template #viewsBar>
   <div class="summary-tabs" role="group" [attr.aria-label]="'tasks_views' | t">
-    @for (mode of views; track mode) {
+    @for (mode of views(); track mode) {
       <button type="button" [attr.aria-pressed]="view() === mode" (click)="view.set(mode)">
         {{ 'tasks_' + mode | t }}
       </button>
@@ -271,7 +278,7 @@
                   </div>
                 </td>
                 <td>
-                  <app-row-menu
+                  <app-dropdown-menu
                     [menuId]="'task-actions-' + task.id"
                     [rowName]="task.title"
                     [split]="true"
@@ -286,7 +293,7 @@
                       <i class="bi bi-check2" aria-hidden="true"></i>
                       {{ (task.status === 'DONE' ? 'tasks_status_TODO' : 'tasks_status_DONE') | t }}
                     </button>
-                  </app-row-menu>
+                  </app-dropdown-menu>
                 </td>
               </tr>
             } @empty {
@@ -300,7 +307,11 @@
       <div class="task-table-pagination">
         <label class="field">
           {{ 'rows_per_page' | t }}
-          <select [ngModel]="pageSize()" (ngModelChange)="pageSize.set($event); page.set(1)">
+          <select
+            appCustomSelect
+            [ngModel]="pageSize()"
+            (ngModelChange)="pageSize.set($event); page.set(1)"
+          >
             @for (size of sizes; track size) {
               <option [ngValue]="size">{{ size }}</option>
             }
@@ -318,15 +329,14 @@
 }
 <dialog
   #editor
-  appRightDrawer
+  appBaseDrawer
   class="task-drawer"
-  #drawer="rightDrawer"
+  #drawer="baseDrawer"
   [dirty]="dirty"
   aria-labelledby="task-editor-title"
   (close)="clearTaskLink()"
 >
-  <span class="drawer-resize" (pointerdown)="drawer.resize($event)" aria-hidden="true"></span>
-  <form class="drawer-workflow" #form="ngForm" (ngSubmit)="save()">
+  <form data-drawer-save class="drawer-workflow" #form="ngForm" (ngSubmit)="save()">
     <header class="drawer-header">
       <div>
         @if (editing(); as task) {
@@ -342,7 +352,7 @@
       <div class="task-header-actions">
         @if (editing(); as task) {
           @if (task.canEdit) {
-            <app-row-menu menuId="task-drawer-actions" [rowName]="task.title" [compact]="true">
+            <app-dropdown-menu menuId="task-drawer-actions" [rowName]="task.title" [compact]="true">
               <button
                 type="button"
                 class="row-menu-item"
@@ -359,7 +369,7 @@
               >
                 <i class="bi bi-trash" aria-hidden="true"></i>{{ 'task_delete' | t }}
               </button>
-            </app-row-menu>
+            </app-dropdown-menu>
           }
         }
         <button
@@ -399,52 +409,37 @@
                 [src]="avatarFor(draft.assigneeId)"
               />
             }
-            <select name="assignee" [(ngModel)]="draft.assigneeId" [disabled]="draft.personal">
-              <option [ngValue]="null">{{ 'unassigned' | t }}</option>
-              @if (draft.assigneeId && memberName(draft.assigneeId).startsWith('#')) {
-                <option [ngValue]="draft.assigneeId">{{ memberName(draft.assigneeId) }}</option>
-              }
-              @for (member of members(); track member.id) {
-                <option [ngValue]="member.id">{{ member.fullName }}</option>
-              }
-            </select>
+            @if (technical()) {
+              <input name="assigneeName" [value]="session.account()?.fullName ?? ''" readonly />
+            } @else {
+              <select
+                appCustomSelect
+                name="assignee"
+                [(ngModel)]="draft.assigneeId"
+                [disabled]="draft.personal"
+              >
+                <option [ngValue]="null">{{ 'unassigned' | t }}</option>
+                @if (draft.assigneeId && memberName(draft.assigneeId).startsWith('#')) {
+                  <option [ngValue]="draft.assigneeId">{{ memberName(draft.assigneeId) }}</option>
+                }
+                @for (member of members(); track member.id) {
+                  <option [ngValue]="member.id">{{ member.fullName }}</option>
+                }
+              </select>
+            }
           </span>
         </label>
         <div class="field">
-          <label for="task-due-date">{{ 'tasks_due' | t }}</label>
-          <div class="task-input-pair">
-            <input
-              id="task-due-date"
-              name="due"
-              type="text"
-              inputmode="numeric"
-              placeholder="DD/MM/YYYY"
-              maxlength="10"
-              [(ngModel)]="dateText"
-            />
-            <span class="task-calendar-trigger">
-              <input
-                #taskDatePicker
-                tabindex="-1"
-                aria-hidden="true"
-                type="date"
-                [value]="parseDate(dateText) ?? ''"
-                (change)="pickDate(taskDatePicker.value)"
-              />
-              <button
-                type="button"
-                class="icon-button"
-                [attr.aria-label]="'task_open_calendar' | t"
-                (click)="taskDatePicker.showPicker?.()"
-              >
-                <i class="bi bi-calendar3" aria-hidden="true"></i>
-              </button>
-            </span>
-          </div>
+          <span>{{ 'tasks_due' | t }}</span>
+          <app-unified-date-picker
+            [label]="'tasks_due' | t"
+            [days]="draft.dueDate ? [draft.dueDate] : []"
+            (daysChange)="pickDate($event[0] ?? '')"
+          />
         </div>
         <label class="field"
           >{{ 'status' | t }}
-          <select name="status" [(ngModel)]="draft.status">
+          <select appCustomSelect name="status" [(ngModel)]="draft.status">
             @for (status of states; track status) {
               <option [ngValue]="status">{{ 'tasks_status_' + status | t }}</option>
             }
@@ -452,7 +447,7 @@
         </label>
         <label class="field"
           >{{ 'priority' | t }}
-          <select name="priority" [(ngModel)]="draft.priority">
+          <select appCustomSelect name="priority" [(ngModel)]="draft.priority">
             @for (priority of priorities; track priority.value) {
               <option [ngValue]="priority.value">{{ priority.label | t }}</option>
             }

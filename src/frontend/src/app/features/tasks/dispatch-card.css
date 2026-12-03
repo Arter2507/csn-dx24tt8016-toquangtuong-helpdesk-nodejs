@@ -156,3 +156,13 @@
     opacity: 1;
   }
 }
+
+.desk-ticket footer .desk-task-add {
+  min-height: 28px;
+  gap: 0.25rem;
+  padding-inline: 0.36rem;
+  border-radius: 6px;
+}
+.desk-ticket footer .desk-task-add:is(:hover, :focus-visible) {
+  background: var(--ds-primary-soft);
+}

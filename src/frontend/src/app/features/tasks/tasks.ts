@@ -1,6 +1,9 @@
+import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { PageStepper, pageOf } from '../../shared/ui/page-stepper';
-import { RightDrawer } from '../../shared/ui/right-drawer';
-import { RowMenu } from '../../shared/ui/row-menu';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
@@ -76,6 +79,8 @@ const empty = (): TaskData => ({
 });
 @Component({
   imports: [
+    UnifiedDatePicker,
+    CustomSelect,
     DataTable,
     DatePipe,
     NgTemplateOutlet,
@@ -83,8 +88,8 @@ const empty = (): TaskData => ({
     Translate,
     DispatchBoard,
     RouterLink,
-    RightDrawer,
-    RowMenu,
+    BaseDrawer,
+    DropdownMenu,
     PageStepper,
     EntityMark,
   ],
@@ -93,11 +98,16 @@ const empty = (): TaskData => ({
   encapsulation: ViewEncapsulation.None,
 })
 export class TasksPage {
+  private readonly confirms = inject(ConfirmDialogs);
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly session = inject(Session);
+  readonly session = inject(Session);
+  readonly technical = computed(() => this.session.hasRole('TECHNICIAN'));
+  readonly dispatcher = computed(() => this.session.hasRole('DISPATCHER'));
+  readonly canManageTasks = computed(() => !this.dispatcher() && this.session.can('task:list'));
+  readonly canCreate = computed(() => this.canManageTasks() && this.session.can('task:edit'));
   private readonly notifications = inject(Notifications);
   private readonly editor = viewChild<ElementRef<HTMLDialogElement>>('editor');
   readonly i18n = inject(I18n);
@@ -108,9 +118,13 @@ export class TasksPage {
   readonly pending = signal(false);
   readonly error = signal('');
   readonly editError = signal('');
-  readonly views: View[] = ['dispatch', 'board', 'calendar', 'table'];
+  readonly views = computed<View[]>(() =>
+    this.canManageTasks() ? ['dispatch', 'board', 'calendar', 'table'] : ['dispatch'],
+  );
   readonly view = signal<View>(
-    this.route.snapshot.queryParamMap.get('view') === 'calendar' ? 'calendar' : 'dispatch',
+    this.canManageTasks() && this.route.snapshot.queryParamMap.get('view') === 'calendar'
+      ? 'calendar'
+      : 'dispatch',
   );
   readonly states: Status[] = ['TODO', 'DOING', 'DONE'];
   readonly sizes = [5, 10, 20];
@@ -264,6 +278,7 @@ export class TasksPage {
     ticket?: LinkedTicket,
     assigneeId: number | null = null,
   ) {
+    if (!task && !this.canCreate()) return;
     this.editing.set(task);
     this.draft = task
       ? {
@@ -277,6 +292,7 @@ export class TasksPage {
           checklist: (task.checklist ?? []).map((item) => ({ ...item })),
         }
       : { ...empty(), dueDate, assigneeId, personal: assigneeId !== null };
+    if (this.technical()) this.draft.assigneeId = this.session.account()?.id ?? null;
     this.dateText = this.displayDate(this.draft.dueDate);
     this.editError.set('');
     this.links.set(task?.tickets ?? (ticket ? [ticket] : []));
@@ -311,6 +327,7 @@ export class TasksPage {
     return Number.isFinite(+date) && date.toISOString().slice(0, 10) === iso ? iso : null;
   }
   pickDate(iso: string) {
+    this.draft.dueDate = iso || null;
     this.dateText = this.displayDate(iso);
     this.editError.set('');
   }
@@ -319,9 +336,9 @@ export class TasksPage {
       ? '/api/v1/users/' + id + '/avatar'
       : '';
   }
-  duplicate(task: Task) {
+  async duplicate(task: Task) {
     if (this.pending() || !task.canEdit) return;
-    if (this.dirty() && !window.confirm(this.i18n.text('unsaved_drawer_changes'))) return;
+    if (this.dirty() && !(await this.confirms.discard())) return;
     this.editing.set(null);
     this.draft = {
       ...empty(),
@@ -329,7 +346,11 @@ export class TasksPage {
       description: task.description,
       priority: task.priority,
       personal: task.personal,
-      assigneeId: task.personal ? task.assigneeId : null,
+      assigneeId: this.technical()
+        ? (this.session.account()?.id ?? null)
+        : task.personal
+          ? task.assigneeId
+          : null,
       checklist: task.checklist.map((item) => ({ ...item, done: false })),
     };
     this.dateText = '';
@@ -339,11 +360,17 @@ export class TasksPage {
     this.editError.set('');
     this.originalDraft = JSON.stringify([empty(), '', []]);
   }
-  archive(task: Task) {
+  async archive(task: Task) {
     if (
       !task.canEdit ||
       this.pending() ||
-      !window.confirm(this.i18n.text('task_delete_confirm', { title: task.title }))
+      !(await this.confirms.ask({
+        title: 'task_delete',
+        message: 'task_delete_confirm',
+        params: { title: task.title },
+        accept: 'delete_action',
+        danger: true,
+      }))
     )
       return;
     this.pending.set(true);
