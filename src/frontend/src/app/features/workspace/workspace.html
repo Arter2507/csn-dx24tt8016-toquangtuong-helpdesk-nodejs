@@ -140,6 +140,31 @@
     [class.summary-card]="managementList"
     [class.integrated-tickets]="managementList"
   >
+    @if (managementList && session.hasRole('TECHNICIAN')) {
+      <nav class="summary-tabs" [attr.aria-label]="'active_filters' | t">
+        <button
+          type="button"
+          [attr.aria-pressed]="!deskScope"
+          (click)="updateRoleFilters({ deskScope: null })"
+        >
+          {{ 'all' | t }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="deskScope === 'assigned'"
+          (click)="updateRoleFilters({ deskScope: 'assigned' })"
+        >
+          {{ 'desk_assigned_to_me' | t }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="deskScope === 'queue'"
+          (click)="updateRoleFilters({ deskScope: 'queue' })"
+        >
+          {{ 'desk_department_queue' | t }}
+        </button>
+      </nav>
+    }
     @if (!personal() && isTicket && (requesterId || assigneeId)) {
       <p class="notice">
         {{
@@ -184,6 +209,7 @@
     >
       <form
         class="toolbar"
+        appFilterToolbar
         [class.ticket-toolbar]="isTicket"
         [class.users-toolbar]="!isTicket"
         [class.integrated-ticket-toolbar]="managementList"
@@ -192,7 +218,12 @@
         @if (folderView) {
           <label class="field"
             >{{ 'folder_group' | t }}
-            <select name="group" [ngModel]="folderBy" (ngModelChange)="folderRoute({}, $event)">
+            <select
+              appCustomSelect
+              name="group"
+              [ngModel]="folderBy"
+              (ngModelChange)="folderRoute({}, $event)"
+            >
               @for (group of folderGroups; track group.value) {
                 <option [ngValue]="group.value">{{ group.label | t }}</option>
               }
@@ -251,6 +282,7 @@
         <label class="field"
           >{{ isTicket ? ('status' | t) : ('role' | t) }}
           <select
+            appCustomSelect
             name="filter"
             [disabled]="batchBusy()"
             [ngModel]="filter"
@@ -266,6 +298,7 @@
           <label class="field"
             >{{ 'priority' | t }}
             <select
+              appCustomSelect
               name="priorityFilter"
               [disabled]="batchBusy()"
               [ngModel]="priorityFilter"
@@ -280,6 +313,7 @@
           <label class="field"
             >{{ 'request_category' | t }}
             <select
+              appCustomSelect
               name="categoryFilter"
               [disabled]="batchBusy()"
               [ngModel]="categoryFilter"
@@ -292,9 +326,61 @@
             </select>
           </label>
         }
+        @if (managementList) {
+          <div class="field">
+            <span>{{ 'ticket_created_filter' | t }}</span>
+            <app-unified-date-picker
+              [label]="'ticket_created_filter' | t"
+              mode="range"
+              [days]="
+                createdSince
+                  ? createdThrough
+                    ? [createdSince, createdThrough]
+                    : [createdSince]
+                  : []
+              "
+              (daysChange)="filterCreated($event)"
+            />
+          </div>
+        }
+        @if (canFilterDispatch) {
+          <label class="field"
+            >{{ 'ticket_handling_unit' | t }}
+            <select
+              appCustomSelect
+              data-searchable
+              name="handlingUnitFilter"
+              [ngModel]="handlingUnitId"
+              (ngModelChange)="updateRoleFilters({ handlingUnitId: $event || null })"
+            >
+              <option value="">{{ 'all' | t }}</option>
+              <option value="0">{{ 'unassigned' | t }}</option>
+              @for (unit of handlingUnits(); track unit.id) {
+                <option [value]="unit.id">{{ unit.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="field"
+            >{{ 'technician_2' | t }}
+            <select
+              appCustomSelect
+              data-searchable
+              name="assigneeFilter"
+              [ngModel]="assigneeId"
+              (ngModelChange)="updateRoleFilters({ assigneeId: $event || null })"
+            >
+              <option value="">{{ 'all' | t }}</option>
+              <option value="0">{{ 'unassigned' | t }}</option>
+              @for (person of technicianFilters(); track person.id) {
+                <option [value]="person.id">{{ person.name }}</option>
+              }
+            </select>
+          </label>
+        }
         <label class="field"
           >{{ 'sort_by' | t }}
           <select
+            appCustomSelect
             name="order"
             [disabled]="batchBusy()"
             [ngModel]="order"
@@ -308,6 +394,18 @@
           </select>
         </label>
         <div class="toolbar-actions">
+          @if (managementList) {
+            <button
+              type="button"
+              class="icon-button"
+              (click)="exportTickets()"
+              [disabled]="exporting() || busy"
+              [attr.aria-label]="'ticket_export_csv' | t"
+              [title]="'ticket_export_csv' | t"
+            >
+              <i class="bi bi-download" aria-hidden="true"></i>
+            </button>
+          }
           <button
             type="button"
             [attr.aria-label]="'refresh_data' | t"
@@ -550,18 +648,26 @@
                   <th scope="col">{{ 'email' | t }}</th>
                   <th scope="col">{{ 'role' | t }}</th>
                 }
-                <th scope="col" [attr.data-column-min]="managementList ? 125 : null">
+                <th
+                  scope="col"
+                  [attr.data-column-min]="isTicket ? 225 : null"
+                  [attr.data-column-floor]="isTicket ? '' : null"
+                >
                   {{ 'status' | t }}
                 </th>
                 @if (isTicket) {
                   @if (!managementList) {
                     <th scope="col">{{ 'assigned_to_2' | t }}</th>
                   }
-                  <th scope="col" [attr.data-column-min]="managementList ? 140 : null">
+                  <th scope="col" [attr.data-column-min]="isTicket ? 154 : null" data-column-floor>
                     {{ 'updated' | t }}
                   </th>
                 }
-                <th scope="col" [attr.data-column-min]="managementList ? 136 : null">
+                <th
+                  scope="col"
+                  [attr.data-column-min]="managementList ? 116 : null"
+                  [attr.data-column-floor]="managementList ? '' : null"
+                >
                   {{ 'actions' | t }}
                 </th>
               </tr>
@@ -647,11 +753,7 @@
                             ><app-entity-mark [name]="name.toString()" /> {{ name }}</span
                           >
                         } @else {
-                          <app-ticket-quick-actions
-                            [ticket]="row"
-                            [assignOnly]="true"
-                            (changed)="changeTicket($event)"
-                          />
+                          <span class="muted">{{ 'unassigned' | t }}</span>
                         }
                       </td>
                     }
@@ -669,7 +771,7 @@
                         >{{ priority(row['priority'])?.label | t }}</span
                       >
                     </td>
-                    <td>
+                    <td class="ticket-status-cell">
                       <span class="badge badge-dot" [attr.data-tone]="ticketStatus(row)?.tone">{{
                         (managementList && row['status'] === 'RESOLVED'
                           ? 'ticket_resolved_short'
@@ -680,7 +782,7 @@
                     @if (!managementList) {
                       <td>{{ accountNames.get(+(row['assigneeId'] ?? 0)) ?? 'unassigned' | t }}</td>
                     }
-                    <td class="aux-cell">
+                    <td class="aux-cell ticket-updated-cell">
                       {{ row['updatedAt']?.toString() | date: 'dd/MM/yyyy HH:mm' : '+0700' }}
                     </td>
                   } @else {
@@ -697,66 +799,81 @@
                     </td>
                   }
                   <td class="aux-cell">
-                    <app-row-menu
-                      [menuId]="resource() + '-actions-' + row.id"
-                      [split]="isTicket && session.can('ticket:view')"
-                      (preview)="quickTicket()?.open(row.id)"
-                      [rowName]="
-                        isTicket ? (row[displayField]?.toString() ?? '') : (i18n.personKey(row) | t)
-                      "
-                    >
-                      @if (personal()) {
-                        <a class="row-menu-item" [routerLink]="[listPath, row.id, 'view']"
-                          ><i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}</a
-                        >
-                      } @else if (isTicket && session.can('ticket:view')) {
-                        <button
-                          class="row-menu-item"
-                          type="button"
-                          (click)="quickTicket()?.open(row.id)"
-                        >
-                          <i class="bi bi-eye" aria-hidden="true"></i>{{ 'view_action' | t }}
-                        </button>
-                      }
-                      @if (!isTicket || canEdit(row)) {
-                        <a
-                          class="row-menu-item"
-                          [routerLink]="[listPath, row.id, itemMode(row)]"
-                          [queryParams]="scope"
-                        >
-                          <i
-                            class="bi"
-                            [class]="itemMode(row) === 'view' ? 'bi-eye' : 'bi-pencil'"
-                            aria-hidden="true"
-                          ></i>
-                          {{ (itemMode(row) === 'view' ? 'view_action' : 'edit') | t }}
-                        </a>
-                      }
-                      @if (canDelete) {
-                        <button
-                          class="row-menu-item is-danger"
-                          type="button"
-                          [disabled]="batchBusy()"
-                          (click)="bulk()?.ask([row.id])"
-                        >
-                          <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
-                        </button>
-                      } @else if (!isTicket) {
-                        <button
-                          class="row-menu-item"
-                          type="button"
-                          [disabled]="statusSaving"
-                          (click)="toggleUser(row)"
-                        >
-                          <i
-                            class="bi"
-                            [class]="row['isActive'] ? 'bi-pause-circle' : 'bi-play-circle'"
-                            aria-hidden="true"
-                          ></i>
-                          {{ (row['isActive'] ? 'deactivate_action' : 'activate_action') | t }}
-                        </button>
-                      }
-                    </app-row-menu>
+                    <div class="ticket-row-tools">
+                      <app-dropdown-menu
+                        [menuId]="resource() + '-actions-' + row.id"
+                        [split]="true"
+                        [hasMenu]="
+                          !isTicket ||
+                          canEdit(row) ||
+                          canDelete ||
+                          (session.can('ticket:assign') &&
+                            row['status'] !== 'CLOSED' &&
+                            row['status'] !== 'RESOLVED')
+                        "
+                        (preview)="openListItem(row)"
+                        [rowName]="
+                          isTicket
+                            ? (row[displayField]?.toString() ?? '')
+                            : (i18n.personKey(row) | t)
+                        "
+                      >
+                        @if (
+                          isTicket &&
+                          !personal() &&
+                          session.can('ticket:assign') &&
+                          row['status'] !== 'CLOSED' &&
+                          row['status'] !== 'RESOLVED'
+                        ) {
+                          <button
+                            type="button"
+                            class="row-menu-item"
+                            (click)="quickTicket()?.open(row.id, 'assign')"
+                          >
+                            <i class="bi bi-person-plus" aria-hidden="true"></i
+                            >{{ 'ticket_route' | t }}
+                          </button>
+                        }
+                        @if (!isTicket || canEdit(row)) {
+                          <a
+                            class="row-menu-item"
+                            [routerLink]="[listPath, row.id, itemMode(row)]"
+                            [queryParams]="scope"
+                          >
+                            <i
+                              class="bi"
+                              [class]="itemMode(row) === 'view' ? 'bi-eye' : 'bi-pencil'"
+                              aria-hidden="true"
+                            ></i>
+                            {{ (itemMode(row) === 'view' ? 'view_action' : 'edit') | t }}
+                          </a>
+                        }
+                        @if (canDelete) {
+                          <button
+                            class="row-menu-item is-danger"
+                            type="button"
+                            [disabled]="batchBusy()"
+                            (click)="bulk()?.ask([row.id])"
+                          >
+                            <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
+                          </button>
+                        } @else if (!isTicket) {
+                          <button
+                            class="row-menu-item"
+                            type="button"
+                            [disabled]="statusSaving"
+                            (click)="toggleUser(row)"
+                          >
+                            <i
+                              class="bi"
+                              [class]="row['isActive'] ? 'bi-pause-circle' : 'bi-play-circle'"
+                              aria-hidden="true"
+                            ></i>
+                            {{ (row['isActive'] ? 'deactivate_action' : 'activate_action') | t }}
+                          </button>
+                        }
+                      </app-dropdown-menu>
+                    </div>
                   </td>
                 </tr>
               }
@@ -788,7 +905,11 @@
           @if (isTicket) {
             <label class="field ticket-page-size">
               <span>{{ 'rows_per_page' | t }}</span>
-              <select [ngModel]="pageSize" (ngModelChange)="pageSize = $event; applyFilters()">
+              <select
+                appCustomSelect
+                [ngModel]="pageSize"
+                (ngModelChange)="pageSize = $event; applyFilters()"
+              >
                 @for (size of pageSizes; track size) {
                   <option [ngValue]="size">{{ size }}</option>
                 }
@@ -902,6 +1023,7 @@
           @switch (field.kind) {
             @case ('select') {
               <select
+                appCustomSelect
                 [id]="field.key"
                 [name]="field.key"
                 [ngModel]="form[field.key]"
@@ -937,7 +1059,7 @@
                 [id]="field.key"
                 [type]="field.kind === 'email' || field.kind === 'password' ? field.kind : 'text'"
                 [attr.autocomplete]="field.kind === 'password' ? 'new-password' : null"
-                [minlength]="field.kind === 'password' ? 12 : 0"
+                [minlength]="field.kind === 'password' ? 8 : 0"
                 [email]="field.kind === 'email'"
                 [name]="field.key"
                 [(ngModel)]="form[field.key]"
@@ -1276,7 +1398,10 @@
           <li>
             <div>
               <strong>{{ item.authorName }}</strong>
-              @if (item.system) {
+              @if (item.kind === 'WORKLOG' || item.kind === 'RESOLUTION') {
+                <span class="badge">{{ (item.kind === 'WORKLOG' ? 'ticket_worklog' : 'ticket_resolution_report') | t }}</span>
+              }
+              @if (item.system && item.kind !== 'RESOLUTION') {
                 <span class="badge">{{ 'notification_info_requested' | t }}</span>
               }
               @if (item.internal) {
@@ -1295,9 +1420,13 @@
                 }
               }
               @for (file of item.attachments ?? []; track file.id) {
-                <a [href]="'/api/v1/tickets/' + editing.id + '/attachments/' + file.id">{{
-                  file.name
-                }}</a>
+                @let download = '/api/v1/tickets/' + editing.id + '/attachments/' + file.id;
+                <a [href]="download">
+                  @if (file.type.startsWith('image/')) {
+                    <img class="ticket-proof-preview" [src]="download + '?preview=1'" [alt]="file.name" loading="lazy" />
+                  }
+                  {{ file.name }}
+                </a>
               }
             </div>
           </li>
@@ -1435,7 +1564,7 @@
                   <td>{{ row['createdAt']?.toString() | date: 'HH:mm' : '+0700' }}</td>
                   <td>
                     @if (session.can('ticket:view')) {
-                      <app-row-menu
+                      <app-dropdown-menu
                         [menuId]="'today-actions-' + row.id"
                         [rowName]="row['title']?.toString() || ''"
                         [split]="true"
@@ -1449,7 +1578,7 @@
                           <i class="bi bi-chat-dots" aria-hidden="true"></i
                           >{{ 'ticket_open_full' | t }}
                         </a>
-                      </app-row-menu>
+                      </app-dropdown-menu>
                     }
                   </td>
                 </tr>

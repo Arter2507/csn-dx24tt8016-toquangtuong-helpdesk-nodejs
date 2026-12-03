@@ -23,7 +23,12 @@ export interface TicketDetails {
   } | null;
   feedbackHelpful?: boolean | null;
   firstContactResolved?: boolean | null;
+  requireResolutionImage?: boolean;
   canProcess?: boolean;
+  canClaim?: boolean;
+  accessLost?: boolean;
+  handlingUnitId?: number | null;
+  handlingUnitName?: string | null;
   feedbackSubmitted?: boolean;
   attachments?: Attachment[];
   history?: TicketEvent[];
@@ -83,6 +88,7 @@ export interface TicketComment {
   body: string;
   createdAt: string;
   internal: boolean;
+  kind?: 'COMMENT' | 'WORKLOG' | 'RESOLUTION';
   system?: boolean;
   attachments?: Attachment[];
   firstResponseAt?: string;
@@ -93,7 +99,13 @@ export interface TechnicianOption {
   id: number;
   fullName: string;
   workload: number;
+  unitId: number | null;
   online: boolean;
+}
+
+export interface RoutingOptions {
+  units: { id: number; name: string }[];
+  technicians: TechnicianOption[];
 }
 
 export interface TicketAudit {

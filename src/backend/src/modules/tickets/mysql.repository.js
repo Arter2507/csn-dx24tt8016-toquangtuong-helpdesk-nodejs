@@ -2,7 +2,7 @@ import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
 import { estimatePriority } from './priority.js';
 import { prepareAttachments } from './attachments.js';
-import { authorizeUpdate, canMonitorTickets, isTechnician } from './ticket-access.js';
+import { authorizeUpdate, canMonitorTickets, isAdmin, isTechnician } from './ticket-access.js';
 import { discardNotifications, notify, publishNotifications, publishTickets, technicianOnline } from '../notifications/inbox.js';
 import { queueStatusMail } from '../notifications/outgoing-mail.js';
 import { allocateMysqlCode } from './numbering.js';
@@ -12,7 +12,7 @@ import { ticketSla, slaColumns, pauseResolution, resumeResolution } from '../sla
 import { coverageTimestamp, ticketDeadlines } from '../sla/policy.js';
 import { validateResolution } from './resolution.js';
 import { assignmentDueAt, awaitingAssignment } from './assignment-policy.js';
-import { specialtyAllows, ticketParticipantScope, unitAllows, unitCanProcess } from './unit-scope.js';
+import { activeStatuses, specialtyAllows, technicianQueueScope, technicianWorkScope, ticketParticipantScope, unitAllows, unitCanProcess } from './unit-scope.js';
 
 function toIso(value) {
   if (!value) return null;
@@ -63,10 +63,13 @@ function mapTicket(row, attachments, history, assignments) {
     categoryId: Number(row.categoryId),
     requesterId: Number(row.requesterId),
     requesterName: row.requesterName,
+    requireResolutionImage: Boolean(row.requireResolutionImage),
     requesterDepartment: row.requesterDepartment ?? null,
     requesterUnitId: row.requesterUnitId == null ? null : Number(row.requesterUnitId),
     assigneeId: row.assigneeId == null ? null : Number(row.assigneeId),
     assigneeName: row.assigneeName ?? null,
+    handlingUnitId: row.handlingUnitId == null ? null : Number(row.handlingUnitId),
+    handlingUnitName: row.handlingUnitName ?? null,
     assigneePosition: row.assigneePosition ?? null,
     priority: row.priority,
     status: row.status,
@@ -135,7 +138,10 @@ async function mapTickets(rows) {
 const selectBase = `
   SELECT
     id, display_code AS code, title, description, category_id AS categoryId, requester_id AS requesterId,
-    assignee_id AS assigneeId, priority, status, version, ${assignmentDueAt} AS autoAssignAt,
+    assignee_id AS assigneeId, priority, status, version, IF(manual_routing, NULL, ${assignmentDueAt}) AS autoAssignAt,
+    handling_unit_id AS handlingUnitId,
+    EXISTS(SELECT 1 FROM categories c WHERE c.id=tickets.category_id AND c.require_resolution_image=1) AS requireResolutionImage,
+    (SELECT ou.name FROM organization_units ou WHERE ou.id = tickets.handling_unit_id) AS handlingUnitName,
     (SELECT JSON_UNQUOTE(JSON_EXTRACT(e.new_value, '$.helpful'))
       FROM ticket_events e WHERE e.ticket_id = tickets.id AND e.event_type = 'FEEDBACK_GIVEN' ORDER BY e.id DESC LIMIT 1) AS feedbackAnswer,
     (SELECT u.full_name FROM users u WHERE u.id = tickets.assignee_id) AS assigneeName,
@@ -167,10 +173,33 @@ function ticketListConditions(q, account) {
     conditions.push('requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)');
     values.push(account.organizationId);
   }
-  if (account && !canMonitorTickets(account)) {
+  if (account) {
     const scope = ticketParticipantScope(account, 'tickets', q.work === '1');
-    conditions.push(scope.sql);
-    values.push(...scope.args);
+    if (q.deskScope === 'queue' && isTechnician(account)) {
+      const queue = technicianQueueScope(account);
+      conditions.push(queue.sql);
+      values.push(...queue.args);
+      if (account.dataScope) {
+        conditions.push(scope.sql);
+        values.push(...scope.args);
+      }
+    } else {
+      conditions.push(scope.sql);
+      values.push(...scope.args);
+    }
+    if (q.work === '1') conditions.push(`status IN ${activeStatuses}`);
+    if (isTechnician(account) && q.deskScope === 'assigned') {
+      conditions.push('assignee_id = ?');
+      values.push(account.id);
+    }
+    if (isTechnician(account) && q.deskScope === 'requested') {
+      conditions.push('requester_id = ?');
+      values.push(account.id);
+    }
+    if (q.handlingUnitId !== undefined && canMonitorTickets(account)) {
+      conditions.push(q.handlingUnitId ? 'handling_unit_id = ?' : 'handling_unit_id IS NULL');
+      if (q.handlingUnitId) values.push(q.handlingUnitId);
+    }
   }
 
   if (q.search) {
@@ -236,6 +265,10 @@ function ticketListConditions(q, account) {
     conditions.push(`created_at >= CONVERT_TZ(?, '+07:00', '+00:00')`);
     values.push(q.createdSince + ' 00:00:00');
   }
+  if (q.createdThrough) {
+    conditions.push(`created_at < DATE_ADD(CONVERT_TZ(?, '+07:00', '+00:00'), INTERVAL 1 DAY)`);
+    values.push(q.createdThrough + ' 00:00:00');
+  }
   if (q.reportFrom && q.reportTo) {
     const inPeriod = column => `(${column} >= CONVERT_TZ(?, '+07:00', '+00:00')
       AND ${column} < DATE_ADD(CONVERT_TZ(?, '+07:00', '+00:00'), INTERVAL 1 DAY))`;
@@ -266,7 +299,7 @@ async function assertActiveCategory(categoryId, db = pool) {
 
 async function assertActiveRequester(requesterId, db = pool) {
   const [rows] = await db.execute(
-    'SELECT u.id, m.customer_tier AS tier FROM users u JOIN organization_members m ON m.user_id = u.id WHERE u.id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL',
+    'SELECT u.id, m.customer_tier AS tier, m.organization_id AS organizationId FROM users u JOIN organization_members m ON m.user_id = u.id WHERE u.id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL',
     [requesterId],
   );
   if (!rows[0]) throw new AppError(422, 'INVALID_REQUESTER', 'Người gửi không hoạt động');
@@ -277,26 +310,30 @@ const activeTechnicians = `WITH RECURSIVE specialties (id, parent_id) AS (
   SELECT id, parent_id FROM categories WHERE id = ?
   UNION ALL SELECT c.id, c.parent_id FROM categories c JOIN specialties s ON c.id = s.parent_id
 )
-SELECT u.id, u.full_name AS fullName, m.position,
+SELECT u.id, u.full_name AS fullName, m.position, m.unit_id AS unitId,
        (SELECT COUNT(*) FROM tickets t WHERE t.assignee_id = u.id AND t.archived_at IS NULL AND t.status NOT IN ('RESOLVED','CLOSED')) AS workload
      FROM users u
      JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
-     WHERE u.is_active = 1 AND u.password_hash IS NOT NULL AND m.role = 'TECHNICIAN'
+     LEFT JOIN access_roles ar ON ar.id = m.access_role_id AND ar.organization_id = m.organization_id AND ar.archived_at IS NULL
+     WHERE u.is_active = 1 AND u.password_hash IS NOT NULL
+       AND (m.role = 'TECHNICIAN' OR (ar.data_scope IS NOT NULL AND
+         JSON_CONTAINS(ar.permissions, JSON_ARRAY('ticket:view', 'ticket:edit'))))
        AND m.organization_id = ?
        AND ${unitAllows('?')}
        AND ${specialtyAllows('u.id', 'SELECT id FROM specialties')}`;
 
-const unassignedAndDue = awaitingAssignment + ' AND ' + assignmentDueAt + ' <= UTC_TIMESTAMP(3)';
+const unassignedAndDue = awaitingAssignment + ' AND manual_routing = 0 AND ' + assignmentDueAt + ' <= UTC_TIMESTAMP(3)';
 
-async function assertActiveTechnician(assigneeId, categoryId, organizationId, connection = pool) {
+async function assertActiveTechnician(assigneeId, categoryId, organizationId, connection = pool, unitId = null) {
   const [rows] = await connection.execute(
-    activeTechnicians + ' AND u.id = ?', [categoryId, organizationId, categoryId, assigneeId],
+    activeTechnicians + ' AND u.id = ? AND (? IS NULL OR m.unit_id = ?)',
+    [categoryId, organizationId, categoryId, assigneeId, unitId, unitId],
   );
   if (!rows[0]) throw new AppError(422, 'INVALID_ASSIGNEE', 'Chọn kỹ thuật viên đang hoạt động');
 }
 
-async function recordAssignment(conn, ticket, assigneeId, actorId = null) {
+async function recordAssignment(conn, ticket, assigneeId, actorId = null, source = actorId === null ? 'AUTO' : 'DISPATCHER') {
   const [people] = await conn.execute(
     `SELECT u.id, u.full_name AS name, m.position FROM users u LEFT JOIN organization_members m ON m.user_id = u.id
      WHERE u.id IN (?, ?)`, [ticket.assigneeId, assigneeId],
@@ -307,7 +344,7 @@ async function recordAssignment(conn, ticket, assigneeId, actorId = null) {
     return { assigneeId: id, assignee: person ? { ...person, id } : null };
   };
   await insertEvent(conn, ticket.id, actorId, 'ASSIGNEE_CHANGED', snapshot(ticket.assigneeId),
-    { ...snapshot(assigneeId), source: actorId === null ? 'AUTO' : 'DISPATCHER' });
+    { ...snapshot(assigneeId), source });
   const recipients = new Set([ticket.requesterId, assigneeId]);
   for (const userId of recipients) {
     if (userId && Number(userId) !== actorId) {
@@ -360,17 +397,17 @@ export const ticketsMysql = {
       await conn.beginTransaction();
       await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [scope.organizationId]);
       const [[ticket]] = await conn.execute(
-        `SELECT id, requester_id AS requesterId, category_id AS categoryId, assignee_id AS assigneeId, title, status
+        `SELECT id, requester_id AS requesterId, category_id AS categoryId, assignee_id AS assigneeId, handling_unit_id AS handlingUnitId, title, status
          FROM tickets WHERE id = ? AND ${unassignedAndDue}
          AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?) FOR UPDATE`,
         [id, scope.organizationId],
       );
       if (!ticket) { await conn.commit(); return false; }
       const [candidates] = await conn.execute(activeTechnicians + `
-        AND u.id <> ? AND JSON_CONTAINS(unit.scope_categories, JSON_ARRAY(?))
+        AND u.id <> ? AND JSON_CONTAINS(unit.scope_categories, JSON_ARRAY(?)) AND (? IS NULL OR m.unit_id = ?)
         ORDER BY workload,
         EXISTS (SELECT 1 FROM technician_categories exact_match WHERE exact_match.user_id = u.id AND exact_match.category_id = ?) DESC,
-        u.id`, [ticket.categoryId, scope.organizationId, ticket.categoryId, ticket.requesterId, ticket.categoryId, ticket.categoryId]);
+        u.id`, [ticket.categoryId, scope.organizationId, ticket.categoryId, ticket.requesterId, ticket.categoryId, ticket.handlingUnitId, ticket.handlingUnitId, ticket.categoryId]);
       const assignee = candidates.find(person => technicianOnline(person.id));
       if (!assignee) { await conn.commit(); return false; }
       await conn.execute('UPDATE tickets SET assignee_id = ?, version = version + 1, updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
@@ -410,12 +447,36 @@ export const ticketsMysql = {
       total: Number(row.total), processing: Number(row.processing),
     }));
   },
-  async technicians(categoryId, organizationId, db = pool) {
-    const [rows] = await db.execute(activeTechnicians + ` ORDER BY
+  async technicians(categoryId, organizationId, db = pool, unitId = null) {
+    const [rows] = await db.execute(activeTechnicians + ` AND (? IS NULL OR m.unit_id = ?) ORDER BY
       EXISTS (SELECT 1 FROM technician_categories exact_match WHERE exact_match.user_id = u.id AND exact_match.category_id = ?) DESC,
-      workload, u.full_name, u.id`, [categoryId, organizationId, categoryId, categoryId]);
+      workload, u.full_name, u.id`, [categoryId, organizationId, categoryId, unitId, unitId, categoryId]);
     return rows.map(row => ({ ...row, id: Number(row.id), workload: Number(row.workload), online: technicianOnline(row.id) }));
   },
+  async reportRows(q, account) {
+    const { where, values } = ticketListConditions({
+      reportFrom: q.from, reportTo: q.to, assigneeId: q.assigneeId,
+    }, account);
+    const conditions = [];
+    if (q.categoryId !== undefined) {
+      conditions.push('tickets.category_id = ?');
+      values.push(q.categoryId);
+    }
+    if (q.departmentId !== undefined) {
+      conditions.push(`EXISTS (SELECT 1 FROM organization_members m WHERE m.user_id = tickets.requester_id
+        AND m.organization_id = ? AND COALESCE(m.unit_id, 0) = ?)`);
+      values.push(account.organizationId, q.departmentId);
+    }
+    const [rows] = await pool.execute(`${selectBase}${where}${conditions.map(sql => ' AND ' + sql).join('')}
+      ORDER BY tickets.id DESC`, values);
+    return rows.map(row => {
+      const { id, code, title, categoryId, status, assigneeId, assigneeName, requesterUnitId, requesterDepartment,
+        createdAt, resolvedAt, closedAt, updatedAt, sla } = mapTicket(row, [], [], []);
+      return { id, code, title, categoryId, status, assigneeId, assigneeName, requesterUnitId, requesterDepartment,
+        createdAt, resolvedAt, closedAt, updatedAt, sla };
+    });
+  },
+
   async list(q, account) {
     const { where, values } = ticketListConditions(q, account);
     const [countRows] = await pool.execute(
@@ -426,6 +487,7 @@ export const ticketsMysql = {
       id: 'id',
       title: 'title',
       description: 'description',
+      updatedAt: 'updated_at',
     };
     const sortCol = sortMap[q.sortBy] || 'id';
     const [rows] = await pool.execute(
@@ -435,11 +497,27 @@ export const ticketsMysql = {
       [...values, q.pageSize, (q.page - 1) * q.pageSize],
     );
 
-    return { items: await mapTickets(rows), total: Number(countRows[0].total) };
+    const items = await mapTickets(rows);
+    if (items.length && isTechnician(account)) {
+      const queue = technicianQueueScope(account);
+      const process = technicianWorkScope(account);
+      const [access] = await pool.query(`SELECT id, ${queue.sql} AS canClaim,
+        (assignee_id = ? AND ${process.sql} AND (handling_unit_id IS NULL OR handling_unit_id = (
+          SELECT unit_id FROM organization_members WHERE user_id = ? AND organization_id = ?
+        ))) AS canProcess FROM tickets WHERE id IN (?)`,
+      [...queue.args, account.id, ...process.args, account.id, account.organizationId, items.map(ticket => ticket.id)]);
+      const byId = new Map(access.map(row => [Number(row.id), row]));
+      for (const ticket of items) {
+        const flags = byId.get(ticket.id);
+        ticket.canClaim = Boolean(flags?.canClaim);
+        ticket.canProcess = Boolean(flags?.canProcess);
+      }
+    }
+    return { items, total: Number(countRows[0].total) };
   },
 
   async find(id, account) {
-    const scope = !account || canMonitorTickets(account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(account);
+    const scope = !account ? { sql: 'TRUE', args: [] } : ticketParticipantScope(account);
     const [rows] = await pool.execute(`${selectBase} WHERE id = ? AND (archived_at IS NULL OR EXISTS (
       SELECT 1 FROM ticket_events e WHERE e.ticket_id = tickets.id AND e.event_type = 'MERGED_INTO'))
       ${account ? 'AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)' : ''}
@@ -447,12 +525,17 @@ export const ticketsMysql = {
     account ? [id, account.organizationId, ...scope.args] : [id]);
     const row = rows[0];
     if (!row) return null;
-    const canSeeMerge = !account || canMonitorTickets(account) || Number(row.requesterId) === account.id;
+    const canSeeMerge = !account || isAdmin(account) || Number(row.requesterId) === account.id;
     if (!canSeeMerge && row.archivedAt) return null;
     const [ticket] = await mapTickets(rows);
     const [[transcript]] = await pool.execute('SELECT 1 FROM live_support_sessions WHERE ticket_id = ? LIMIT 1', [id]);
     ticket.hasLiveTranscript = Boolean(transcript);
-    ticket.canProcess = !!account && ticket.assigneeId === account.id && await unitCanProcess(account, ticket.categoryId);
+    ticket.canProcess = !!account && ticket.assigneeId === account.id && await unitCanProcess(account, ticket.categoryId, pool, ticket.handlingUnitId);
+    if (isTechnician(account) && !ticket.archivedAt && ticket.assigneeId === null) {
+      const queue = technicianQueueScope(account, 'tickets');
+      const [[row]] = await pool.execute('SELECT 1 AS allowed FROM tickets WHERE id = ? AND ' + queue.sql, [id, ...queue.args]);
+      ticket.canClaim = Boolean(row?.allowed);
+    }
     if (!canSeeMerge) return ticket;
     const [links] = await pool.execute(
       "SELECT event_type AS type, new_value AS link FROM ticket_events WHERE ticket_id = ? AND event_type IN ('MERGED_INTO', 'MERGED_TICKET') ORDER BY id",
@@ -464,6 +547,82 @@ export const ticketsMysql = {
       else (ticket.mergedTickets ??= []).push(reference);
     }
     return ticket;
+  },
+
+  async routingUnits(categoryId, organizationId, db = pool, scopedOnly = false) {
+    const [units] = await db.execute(`SELECT id, name FROM organization_units unit
+      WHERE organization_id = ? AND is_active = 1 AND deleted_at IS NULL AND can_process_tickets = 1
+        AND ((NOT ? AND scope_categories IS NULL) OR JSON_CONTAINS(scope_categories, JSON_ARRAY(?))) ORDER BY name`,
+    [organizationId, scopedOnly, categoryId]);
+    return units;
+  },
+
+  async routingOptions(categoryId, organizationId, includeTechnicians = true) {
+    return { units: await this.routingUnits(categoryId, organizationId),
+      technicians: includeTechnicians ? await this.technicians(categoryId, organizationId) : [] };
+  },
+
+  async routeInTransaction(conn, current, input, account, action) {
+    const { id, categoryId, status } = current;
+    if (Number(current.version ?? 1) !== input.version ||
+      !['NEW', 'IN_PROGRESS', 'PENDING_CUSTOMER'].includes(status)) throw new AppError(409, 'CONFLICT');
+    let unitId = input.unitId ?? null;
+    let assigneeId = input.assigneeId ?? null;
+    if (action === 'claim') {
+      const scope = technicianQueueScope(account);
+      const [[latest]] = await conn.execute('SELECT version, ' + scope.sql + ' AS eligible FROM tickets WHERE id = ? FOR UPDATE',
+        [...scope.args, id]);
+      if (Number(latest?.version) !== input.version) throw new AppError(409, 'CONFLICT');
+      if (!latest.eligible) throw new AppError(403, 'FORBIDDEN');
+      unitId = current.handlingUnitId;
+      assigneeId = account.id;
+    }
+    if (action === 'transfer' && current.assigneeId !== account.id) throw new AppError(403, 'FORBIDDEN');
+    if (unitId) {
+      const [[unit]] = await conn.execute(`SELECT id FROM organization_units
+        WHERE id = ? AND organization_id = ? AND is_active = 1 AND deleted_at IS NULL AND can_process_tickets = 1
+          AND (scope_categories IS NULL OR JSON_CONTAINS(scope_categories, JSON_ARRAY(?)))`,
+      [unitId, account.organizationId, categoryId]);
+      if (!unit) throw new AppError(422, 'UNIT_UNAVAILABLE');
+    }
+    if (assigneeId !== null) await assertActiveTechnician(assigneeId, categoryId, account.organizationId, conn, unitId);
+    const [result] = await conn.execute(`UPDATE tickets SET handling_unit_id = ?, assignee_id = ?,
+      manual_routing = TRUE, version = version + 1, updated_at = UTC_TIMESTAMP(3)
+      WHERE id = ? AND version = ? AND archived_at IS NULL`, [unitId, assigneeId, id, input.version]);
+    if (!result.affectedRows) throw new AppError(409, 'CONFLICT');
+    await insertEvent(conn, id, account.id, 'ROUTING_CHANGED',
+      { unitId: current.handlingUnitId, assigneeId: current.assigneeId }, { unitId, assigneeId, action }, input.note);
+    if (current.assigneeId !== assigneeId)
+      await recordAssignment(conn, current, assigneeId, account.id, action.toUpperCase());
+    if (action === 'transfer') {
+      const [dispatchers] = await conn.execute("SELECT user_id AS id FROM organization_members WHERE organization_id=? AND role='DISPATCHER'", [account.organizationId]);
+      for (const member of dispatchers) await notify(conn, {
+        userId: member.id, ticketId: id, type: 'ASSIGNMENT_DUE', title: current.title, status,
+      });
+    }
+    return { ...current, assigneeId, handlingUnitId: unitId, version: input.version + 1 };
+  },
+
+  async route(current, input, account, action) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
+      const routed = await this.routeInTransaction(conn, current, input, account, action);
+      await conn.commit();
+      publishNotifications(conn);
+      publishTickets(account.organizationId);
+      return (await this.find(current.id, account)) ?? {
+        id: routed.id, version: routed.version, status: routed.status, assigneeId: routed.assigneeId,
+        handlingUnitId: routed.handlingUnitId, accessLost: true,
+      };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      discardNotifications(conn);
+      conn.release();
+    }
   },
 
   async createInTransaction(conn, input, files = []) {
@@ -481,12 +640,15 @@ export const ticketsMysql = {
     const detected = estimatePriority(input);
     const priority = requester.tier === 'PRIORITY' && ['LOW', 'MEDIUM'].includes(detected) ? 'HIGH' : detected;
     const sla = await ticketDeadlines(conn, input.requesterId, priority, createdAt);
+    const eligibleUnits = requester.organizationId
+      ? await this.routingUnits(input.categoryId, requester.organizationId, conn, true) : [];
+    const unitId = eligibleUnits.length === 1 ? eligibleUnits[0].id : null;
     const [result] = await conn.execute(
       `INSERT INTO tickets
-        (display_code, requester_id, assignee_id, category_id, title, description, priority, status, version,
+        (display_code, requester_id, assignee_id, handling_unit_id, category_id, title, description, priority, status, version,
          resolved_at, closed_at, archived_at, response_due_at, resolution_due_at, response_risk_at, resolution_risk_at, sla_plan, created_at, updated_at)
-       VALUES (?, ?, NULL, ?, ?, ?, ?, 'NEW', 1, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
-      [code, input.requesterId, input.categoryId, input.title, input.description, priority,
+       VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 'NEW', 1, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+      [code, input.requesterId, unitId, input.categoryId, input.title, input.description, priority,
         sla?.responseDueAt ?? null, sla?.resolutionDueAt ?? null, sla?.responseRiskAt ?? null,
         sla?.resolutionRiskAt ?? null, sla ? JSON.stringify(sla.plan) : null, createdAt, createdAt],
     );
@@ -543,7 +705,7 @@ export const ticketsMysql = {
       const [[category]] = await conn.execute('SELECT id FROM categories WHERE id = ? AND is_active = 1 FOR SHARE', [categoryId]);
       if (!category) throw new AppError(422, 'INVALID_CATEGORY');
       if (current.assigneeId !== null) {
-        await assertActiveTechnician(current.assigneeId, categoryId, account.organizationId, conn);
+        await assertActiveTechnician(current.assigneeId, categoryId, account.organizationId, conn, current.handlingUnitId);
       }
       const [result] = await conn.execute(`UPDATE tickets SET category_id = ?, version = version + 1,
         updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND version = ? AND archived_at IS NULL`,
@@ -562,7 +724,7 @@ export const ticketsMysql = {
     return this.find(current.id, account);
   },
 
-  async update(current, patch, account) {
+  async update(current, patch, account, proof = []) {
     if (current.archivedAt) return null;
 
     const { id, categoryId, assigneeId, priority, status } = current;
@@ -576,6 +738,10 @@ export const ticketsMysql = {
     }
     authorizeUpdate(account, current, input);
     validateResolution(current, input);
+    if (input.status === 'RESOLVED' && current.status !== 'RESOLVED' &&
+        current.requireResolutionImage && !proof.some(file => file.type.startsWith('image/'))) {
+      throw new AppError(422, 'TICKET_RESOLUTION_IMAGE_REQUIRED');
+    }
     if (input.status !== 'NEW' && input.assigneeId === null) {
       throw new AppError(422, 'INVALID_ASSIGNEE', 'Chọn kỹ thuật viên đang hoạt động');
     }
@@ -588,8 +754,8 @@ export const ticketsMysql = {
       const process = current.status !== input.status && current.status !== 'RESOLVED';
       if (assign || process) {
         await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
-        if (assign) await assertActiveTechnician(input.assigneeId, categoryId, account.organizationId, conn);
-        if (process && !await unitCanProcess(account, categoryId, conn)) throw new AppError(403, 'FORBIDDEN');
+        if (assign) await assertActiveTechnician(input.assigneeId, categoryId, account.organizationId, conn, current.handlingUnitId);
+        if (process && !await unitCanProcess(account, categoryId, conn, current.handlingUnitId)) throw new AppError(403, 'FORBIDDEN');
       }
       const [[clock]] = await conn.execute(`SELECT version, ${slaColumns} FROM tickets WHERE id = ? FOR UPDATE`, [id]);
       if (Number(clock?.version) !== version) throw new AppError(409, 'CONFLICT');
@@ -666,6 +832,21 @@ export const ticketsMysql = {
           note,
         );
         await queueStatusMail(conn, current, input.status);
+        if (input.status === 'RESOLVED') {
+          const [receipt] = await conn.execute(`INSERT INTO ticket_comments
+            (ticket_id, author_id, body, is_internal, is_system, kind, created_at)
+            VALUES (?, ?, ?, FALSE, TRUE, 'RESOLUTION', ?)`, [id, actorId, note, now]);
+          await saveAttachmentRows(conn, id, actorId, proof, receipt.insertId);
+        }
+        if (current.status === 'RESOLVED' && input.status === 'IN_PROGRESS') {
+          const [managers] = await conn.execute(`SELECT m.user_id AS id FROM organization_members m JOIN users u ON u.id=m.user_id
+            WHERE m.organization_id=? AND m.role IN ('OWNER','ADMIN') AND u.is_active=1`, [account.organizationId]);
+          for (const recipient of new Set([...managers.map(row => Number(row.id)), assigneeId])) {
+            if (recipient && recipient !== actorId) await notify(conn, {
+              userId: recipient, ticketId: id, type: 'TICKET_REOPENED', title: current.title,
+            });
+          }
+        }
         if (goingOnHold) {
           await conn.execute(`INSERT INTO ticket_comments (ticket_id, author_id, body, is_internal, is_system, created_at)
             VALUES (?, ?, ?, FALSE, TRUE, ?)`, [id, actorId, note, now]);
@@ -716,10 +897,11 @@ export const ticketsMysql = {
       if ('assigneeId' in update) {
         await conn.execute('SELECT id FROM organizations WHERE id = ? FOR UPDATE', [account.organizationId]);
       }
+      const scope = ticketParticipantScope(account);
       const [rows] = await conn.execute(
         `${selectBase} WHERE id IN (${placeholders}) AND archived_at IS NULL
         AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
-        ORDER BY id FOR UPDATE`, [...ids, account.organizationId],
+        AND ${scope.sql} ORDER BY id FOR UPDATE`, [...ids, account.organizationId, ...scope.args],
       );
       const versions = new Map(selection.map(item => [item.id, item.version]));
       if (rows.length !== ids.length || rows.some(row => versions.get(Number(row.id)) !== Number(row.version))) {
@@ -743,7 +925,8 @@ export const ticketsMysql = {
       } else {
         if (rows.some(row => ['RESOLVED', 'CLOSED'].includes(row.status))) throw new AppError(422, 'BATCH_CLOSED');
         const { assigneeId } = update;
-        await assertActiveTechnician(assigneeId, categoryId, account.organizationId, conn);
+        for (const unitId of new Set(rows.map(row => row.handlingUnitId ?? null)))
+          await assertActiveTechnician(assigneeId, categoryId, account.organizationId, conn, unitId);
         for (const row of rows.filter(row => Number(row.assigneeId) !== assigneeId)) {
           await conn.execute(
             'UPDATE tickets SET assignee_id = ?, updated_at = UTC_TIMESTAMP(3), version = version + 1 WHERE id = ?',
@@ -771,10 +954,11 @@ export const ticketsMysql = {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
+      const scope = ticketParticipantScope(account);
       const [existing] = await conn.execute(
         `SELECT id FROM tickets WHERE id IN (${placeholders})
           AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
-          ORDER BY id FOR UPDATE`, [...selected, account.organizationId],
+          AND ${scope.sql} ORDER BY id FOR UPDATE`, [...selected, account.organizationId, ...scope.args],
       );
       if (existing.length !== selected.length) throw new AppError(404, 'RECORD_MISSING');
       const [result] = await conn.execute(

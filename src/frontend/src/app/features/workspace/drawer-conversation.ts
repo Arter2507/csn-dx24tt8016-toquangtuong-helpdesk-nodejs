@@ -9,11 +9,45 @@ import { Translate, errorKey } from '../../core/i18n/i18n';
 import { silentRequest } from '../../core/http/network-progress';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { Row, TicketComment, TicketDetails } from '../../shared/data/workspace.types';
+import { ApiResponse } from '../../core/http/api-response';
+import { canTeamChat } from '../notifications/team-chat';
 import { Notifications } from '../notifications/notifications';
 
 @Component({
   selector: 'app-drawer-conversation',
   imports: [DatePipe, FormsModule, Translate],
+  styles: [
+    `
+      .conversation-tabs,
+      .proof-gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .internal-composer {
+        background: #fffbeb;
+        color: #422e08;
+        border: 1px solid #f59e0b;
+        padding: 0.75rem;
+        border-radius: 0.75rem;
+      }
+      .internal-composer textarea {
+        background: var(--surface, white);
+        color: var(--text, #172437);
+      }
+      .proof-image {
+        display: block;
+        max-width: min(11rem, 100%);
+        max-height: 8rem;
+        border-radius: 0.5rem;
+        object-fit: contain;
+      }
+      .drawer-event-note {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    `,
+  ],
   template: `
     <section
       class="drawer-section desk-conversation"
@@ -32,6 +66,12 @@ import { Notifications } from '../notifications/notifications';
               <div class="drawer-event">
                 <div>
                   <strong>{{ message.authorName }}</strong>
+                  @if (message.kind === 'WORKLOG' || message.kind === 'RESOLUTION') {
+                    <span class="badge">{{
+                      (message.kind === 'WORKLOG' ? 'ticket_worklog' : 'ticket_resolution_report')
+                        | t
+                    }}</span>
+                  }
                   @if (message.internal) {
                     <span class="badge">{{ 'internal_note' | t }}</span>
                   }
@@ -41,11 +81,27 @@ import { Notifications } from '../notifications/notifications';
                 }}</time>
               </div>
               <p class="drawer-event-note">{{ message.body }}</p>
-              @for (file of message.attachments ?? []; track file.id) {
-                <a [href]="'/api/v1/tickets/' + ticket().id + '/attachments/' + file.id">{{
-                  file.name
-                }}</a>
-              }
+              <div class="proof-gallery">
+                @for (file of message.attachments ?? []; track file.id) {
+                  <a [href]="'/api/v1/tickets/' + ticket().id + '/attachments/' + file.id">
+                    @if (file.type.startsWith('image/')) {
+                      <img
+                        class="proof-image"
+                        [alt]="file.name"
+                        loading="lazy"
+                        [src]="
+                          '/api/v1/tickets/' +
+                          ticket().id +
+                          '/attachments/' +
+                          file.id +
+                          '?preview=1'
+                        "
+                      />
+                    }
+                    {{ file.name }}
+                  </a>
+                }
+              </div>
             </li>
           } @empty {
             <li class="muted">{{ 'no_comments' | t }}</li>
@@ -57,9 +113,24 @@ import { Notifications } from '../notifications/notifications';
       @if (expired()) {
         <p class="muted">{{ 'api_CHAT_EXPIRED' | t }}</p>
       } @else if (canWrite()) {
-        <form class="field" (ngSubmit)="send()">
+        @if (isStaff()) {
+          <div class="conversation-tabs" [attr.aria-label]="'desk_ticket_conversation' | t">
+            @for (option of modes(); track option.value) {
+              <button
+                type="button"
+                class="secondary"
+                [attr.aria-pressed]="mode() === option.value"
+                [disabled]="saving()"
+                (click)="mode.set(option.value)"
+              >
+                {{ option.label | t }}
+              </button>
+            }
+          </div>
+        }
+        <form class="field" [class.internal-composer]="mode() === 'internal'" (ngSubmit)="send()">
           <label class="field"
-            >{{ 'desk_message' | t }}
+            >{{ (mode() === 'worklog' ? 'ticket_worklog' : 'desk_message') | t }}
             <textarea
               name="desk-message"
               rows="3"
@@ -69,12 +140,28 @@ import { Notifications } from '../notifications/notifications';
               [disabled]="saving()"
             ></textarea>
           </label>
-          @if (isHandler()) {
-            <label class="desk-conversation-private"
-              ><input name="desk-internal" type="checkbox" [(ngModel)]="internal" />{{
-                'internal_note' | t
-              }}</label
-            >
+          @if (mode() === 'internal') {
+            <small>{{ 'team_mention_hint' | t }}</small>
+            @if (mentionOptions().length) {
+              <div class="conversation-tabs">
+                @for (person of mentionOptions(); track person.id) {
+                  <button type="button" class="secondary" (click)="mention(person)">
+                    @{{ person.name }}
+                  </button>
+                }
+              </div>
+            }
+          }
+          @if (mode() === 'worklog') {
+            <label class="field">
+              {{ 'ticket_proof_files' | t }}
+              <input
+                type="file"
+                multiple
+                accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.log"
+                (change)="files = Array.from($any($event.target).files)"
+              />
+            </label>
           }
           <button type="submit" class="primary" [disabled]="saving() || !body.trim()">
             {{ 'send_comment' | t }}
@@ -112,20 +199,69 @@ export class DrawerConversation {
   });
   readonly isHandler = computed(
     () =>
-      this.session.hasRole('TECHNICIAN') &&
+      canTeamChat(this.session) &&
       this.session.can('ticket:edit') &&
       this.ticket()['assigneeId'] === this.session.account()?.id &&
       this.ticket().canProcess === true,
   );
+  readonly isStaff = computed(
+    () =>
+      this.isHandler() ||
+      (canTeamChat(this.session) &&
+        (this.session.hasRole('ADMIN') ||
+          this.session.hasRole('DISPATCHER') ||
+          (!!this.session.account()?.dataScope &&
+            this.session.can('ticket:assign', 'ticket:priority')))),
+  );
+  readonly modes = computed(() => [
+    { value: 'public' as const, label: 'team_public_reply' },
+    { value: 'internal' as const, label: 'internal_note' },
+    ...(this.isHandler() && this.ticket()['status'] === 'IN_PROGRESS'
+      ? [{ value: 'worklog' as const, label: 'ticket_worklog' }]
+      : []),
+  ]);
+  readonly directory = httpResource<ApiResponse<{ id: number; name: string }[]>>(() =>
+    this.isStaff() && this.mode() === 'internal'
+      ? '/api/v1/tickets/' + this.ticket().id + '/mentions'
+      : undefined,
+  );
   readonly canWrite = computed(
     () =>
       this.session.can('ticket:comment') &&
-      (this.isHandler() ||
+      (this.isStaff() ||
         (this.ticket()['requesterId'] === this.session.account()?.id &&
           this.ticket()['status'] !== 'PENDING_CUSTOMER')),
   );
-  body = '';
-  internal = false;
+  private drafts = { public: '', internal: '', worklog: '' };
+  get body() {
+    return this.drafts[this.mode()];
+  }
+  set body(value: string) {
+    this.drafts[this.mode()] = value;
+  }
+  readonly mode = signal<'public' | 'internal' | 'worklog'>('public');
+  readonly Array = Array;
+  files: File[] = [];
+  private mentions = new Map<number, string>();
+
+  mentionOptions() {
+    const fragment = this.body
+      .match(/(?:^|\s)@([^@\n]*)$/)?.[1]
+      ?.trim()
+      .toLocaleLowerCase();
+    if (fragment == null || !this.directory.hasValue()) return [];
+    return this.directory
+      .value()
+      .data.filter(
+        (person) =>
+          !this.mentions.has(person.id) && person.name.toLocaleLowerCase().includes(fragment),
+      )
+      .slice(0, 5);
+  }
+  mention(person: { id: number; name: string }) {
+    this.body = this.body.replace(/@[^@\n]*$/, '@' + person.name + ' ');
+    this.mentions.set(person.id, person.name);
+  }
 
   constructor() {
     merge(inject(Notifications).ticketChanges, timer(30000, 30000))
@@ -137,20 +273,34 @@ export class DrawerConversation {
   }
 
   dirty() {
-    return this.body.trim().length > 0;
+    return Object.values(this.drafts).some((text) => text.trim()) || this.files.length > 0;
   }
 
   send() {
     const body = this.body.trim();
     if (!body || !this.canWrite() || this.expired() || this.saving()) return;
+    const mode = this.mode();
+    if (!this.modes().some((option) => option.value === mode)) return;
     this.saving.set(true);
     this.error.set('');
     this.service
-      .addComment(this.ticket().id, body, this.isHandler() && this.internal)
+      .addComment(this.ticket().id, body, mode === 'internal', {
+        ...(mode === 'worklog' ? { kind: 'WORKLOG', files: this.files } : {}),
+        ...(mode === 'internal'
+          ? {
+              mentions: [...this.mentions]
+                .filter(([, name]) => body.includes('@' + name))
+                .map(([id]) => id),
+            }
+          : {}),
+      })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.body = '';
+          this.drafts[mode] = '';
+          if (mode === 'worklog') this.files = [];
+          if (mode === 'internal') this.mentions.clear();
+          if (this.mode() === mode) this.mode.set('public');
           this.thread.reload();
           this.sent.emit();
         },

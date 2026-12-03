@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -15,13 +16,28 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
 
 @Component({
   selector: 'app-ticket-actions',
-  imports: [Translate, FormsModule],
+  imports: [CustomSelect, Translate, FormsModule],
   template: `
     @if (!intentOnly()) {
       <div class="iam-actions">
-        @if (canTriage() && !assignOnly()) {
+        @if (canTriage() && canAssign() && !assignOnly()) {
           <button class="secondary" type="button" (click)="openAssign()">
-            {{ 'ticket_triage' | t }}
+            {{ 'ticket_route' | t }}
+          </button>
+        }
+        @if (canTriage() && canSetPriority() && !assignOnly()) {
+          <button class="secondary" type="button" (click)="openPriority()">
+            {{ 'priority' | t }}
+          </button>
+        }
+        @if (canClaim() && !assignOnly()) {
+          <button class="primary" type="button" [disabled]="busy()" (click)="save('claim', {})">
+            <i class="bi bi-hand-index-thumb" aria-hidden="true"></i> {{ 'ticket_claim' | t }}
+          </button>
+        }
+        @if (canTransfer() && !assignOnly()) {
+          <button class="secondary" type="button" [disabled]="busy()" (click)="openAssign(true)">
+            {{ 'ticket_reroute' | t }}
           </button>
         }
         @for (action of available(); track action.label) {
@@ -36,52 +52,72 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
         }
       </div>
     }
-    @if (panel() === 'assign') {
+    @if (panel() === 'assign' || panel() === 'transfer' || panel() === 'priority') {
       <form class="iam-fields ticket-action-form" (ngSubmit)="assign()">
-        @if (canAssign()) {
-          <label class="field">
-            {{ 'technician_2' | t }}
-            <select
-              name="assigneeId"
-              [(ngModel)]="assigneeId"
-              [disabled]="busy() || loadingOptions()"
-            >
-              <option [ngValue]="null" [disabled]="ticket()['status'] !== 'NEW'">
-                {{ 'unassigned' | t }}
-              </option>
-              @for (person of technicians(); track person.id) {
-                <option [ngValue]="person.id">
-                  {{
-                    'technician_workload'
-                      | t
-                        : {
-                            name: person.fullName,
-                            state: (person.online ? 'staff_online' : 'staff_offline') | t,
-                            count: person.workload,
-                          }
-                  }}
-                </option>
-              }
-            </select>
-            @if (technicians()[0]; as recommended) {
-              <span class="muted"
-                >{{ 'ticket_suggestion_explanation' | t }}
-                <button class="text-button" type="button" (click)="assigneeId = recommended.id">
-                  {{ recommended.fullName }}
-                </button>
-              </span>
-            }
-          </label>
-        }
-        @if (canSetPriority() && !assignOnly()) {
+        @if (panel() === 'priority') {
           <label class="field">
             {{ 'priority' | t }}
-            <select name="priority" [(ngModel)]="priority">
+            <select appCustomSelect name="priority" [(ngModel)]="priority">
               @for (item of priorities; track item.value) {
                 <option [value]="item.value">{{ item.label | t }}</option>
               }
             </select>
           </label>
+        } @else {
+          <label class="field">
+            {{ 'ticket_handling_unit' | t }}
+            <select
+              appCustomSelect
+              data-searchable
+              name="routingUnit"
+              [ngModel]="unitId"
+              (ngModelChange)="setUnit($event)"
+              [disabled]="busy() || loadingOptions()"
+            >
+              <option [ngValue]="null">{{ 'ticket_return_to_dispatch' | t }}</option>
+              @for (unit of units(); track unit.id) {
+                <option [ngValue]="unit.id">{{ unit.name }}</option>
+              }
+            </select>
+          </label>
+          @if (panel() === 'assign') {
+            <label class="field">
+              {{ 'technician_2' | t }}
+              <select
+                appCustomSelect
+                data-searchable
+                name="assigneeId"
+                [(ngModel)]="assigneeId"
+                [disabled]="busy() || loadingOptions()"
+              >
+                <option [ngValue]="null">{{ 'unassigned' | t }}</option>
+                @for (person of unitTechnicians; track person.id) {
+                  <option [ngValue]="person.id">
+                    {{
+                      'technician_workload'
+                        | t
+                          : {
+                              name: person.fullName,
+                              state: (person.online ? 'staff_online' : 'staff_offline') | t,
+                              count: person.workload,
+                            }
+                    }}
+                  </option>
+                }
+              </select>
+            </label>
+          } @else {
+            <label class="field">
+              {{ 'ticket_transfer_reason' | t }}
+              <textarea
+                name="transferNote"
+                [(ngModel)]="note"
+                rows="2"
+                maxlength="2000"
+                required
+              ></textarea>
+            </label>
+          }
         }
         <div class="iam-actions wide">
           <button
@@ -90,8 +126,8 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
             [disabled]="
               busy() ||
               loadingOptions() ||
-              !dirty() ||
-              (canAssign() && assigneeId === null && ticket()['status'] !== 'NEW')
+              (!!error() && panel() !== 'priority' && !units().length && !technicians().length) ||
+              (panel() === 'transfer' ? !note.trim() : !dirty())
             "
           >
             {{ 'save_changes' | t }}
@@ -108,24 +144,19 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
       </form>
     } @else if (!skipFeedback() && canGiveFeedback() && !feedbackDismissed()) {
       <form class="ticket-action-form field" (ngSubmit)="sendFeedback()">
-        <strong>{{ 'binary_feedback' | t }}</strong>
-        <div class="iam-actions">
-          <button
-            type="button"
-            class="secondary"
-            [attr.aria-pressed]="helpful === true"
-            (click)="helpful = true"
-          >
-            <i class="bi bi-hand-thumbs-up"></i> {{ 'feedback_helpful' | t }}
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            [attr.aria-pressed]="helpful === false"
-            (click)="helpful = false"
-          >
-            <i class="bi bi-hand-thumbs-down"></i> {{ 'feedback_unhelpful' | t }}
-          </button>
+        <strong>{{ 'ticket_satisfaction_rating' | t }}</strong>
+        <div class="iam-actions" role="group" [attr.aria-label]="'ticket_satisfaction_rating' | t">
+          @for (score of scores; track score) {
+            <button
+              type="button"
+              class="secondary"
+              [attr.aria-pressed]="rating === score"
+              (click)="rating = score"
+              [class.primary]="rating === score"
+            >
+              {{ score }} <i class="bi bi-star-fill" aria-hidden="true"></i>
+            </button>
+          }
         </div>
         <label class="field"
           >{{ 'feedback_comment' | t
@@ -137,7 +168,7 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
           ></textarea>
         </label>
         <div class="iam-actions">
-          <button type="submit" class="primary" [disabled]="busy() || helpful === null">
+          <button type="submit" class="primary" [disabled]="busy() || rating === null">
             {{ 'save_changes' | t }}
           </button>
           <button type="button" class="text-button" (click)="dismissFeedback()">
@@ -151,7 +182,7 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
           <div class="iam-fields">
             <label class="field">
               {{ 'ticket_resolution_action' | t }}
-              <select name="resolutionCode" [(ngModel)]="resolutionCode" required>
+              <select appCustomSelect name="resolutionCode" [(ngModel)]="resolutionCode" required>
                 <option value="">{{ 'batch_choose' | t }}</option>
                 @for (code of resolutionCodes; track code) {
                   <option [value]="code">{{ 'ticket_resolution_' + code | t }}</option>
@@ -160,8 +191,8 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
             </label>
             <label class="field">
               {{ 'ticket_cause' | t }}
-              <select name="causeCode" [(ngModel)]="causeCode" [required]="detailsRequired">
-                <option value="">{{ (detailsRequired ? 'batch_choose' : 'optional') | t }}</option>
+              <select appCustomSelect name="causeCode" [(ngModel)]="causeCode">
+                <option value="">{{ 'batch_choose' | t }}</option>
                 @for (code of causeCodes; track code) {
                   <option [value]="code">{{ 'ticket_cause_' + code | t }}</option>
                 }
@@ -170,13 +201,13 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
           </div>
           <label class="field"
             >{{ 'sla_first_contact_field' | t }}
-            <select name="firstContact" [(ngModel)]="firstContact">
+            <select appCustomSelect name="firstContact" [(ngModel)]="firstContact">
               <option value="">{{ 'optional' | t }}</option>
               <option value="YES">{{ 'sla_first_contact_yes' | t }}</option>
               <option value="NO">{{ 'sla_first_contact_no' | t }}</option>
             </select>
           </label>
-          @if (detailsRequired) {
+          @if (resolving) {
             <label class="field">
               {{ 'ticket_root_cause_details' | t }}
               <textarea
@@ -184,13 +215,18 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
                 [(ngModel)]="cause"
                 maxlength="800"
                 rows="2"
-                required
+                [required]="!causeCode"
               ></textarea>
             </label>
           }
           <label class="field">
             {{ 'ticket_resolution_macros' | t }}
-            <select name="macro" [ngModel]="macro" (ngModelChange)="applyMacro($event)">
+            <select
+              appCustomSelect
+              name="macro"
+              [ngModel]="macro"
+              (ngModelChange)="applyMacro($event)"
+            >
               <option value="">{{ 'batch_choose' | t }}</option>
               @for (code of macroCodes; track code) {
                 <option [value]="code">{{ 'ticket_resolution_' + code | t }}</option>
@@ -211,8 +247,25 @@ export function canEditTicket(ticket: Row & TicketDetails, session: Session) {
           name="note"
           [(ngModel)]="note"
           maxlength="2000"
-          [required]="!resolving || detailsRequired"
+          required
+          [attr.minlength]="resolving ? 20 : null"
         ></textarea>
+        @if (resolving) {
+          <label class="field">
+            {{
+              (ticket().requireResolutionImage
+                ? 'ticket_proof_photo_required'
+                : 'ticket_proof_files'
+              ) | t
+            }}
+            <input
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.log"
+              (change)="proofFiles = Array.from($any($event.target).files)"
+            />
+          </label>
+        }
         <div class="iam-actions">
           <button class="primary" type="submit" [disabled]="busy() || !canSubmitNote">
             {{ selected?.label | t }}
@@ -242,9 +295,21 @@ export class TicketActions implements OnInit {
   readonly busy = signal(false);
   readonly loadingOptions = signal(false);
   readonly error = signal('');
-  readonly panel = signal<'assign' | 'note' | null>(null);
+  readonly panel = signal<'assign' | 'transfer' | 'priority' | 'note' | null>(null);
+  readonly Array = Array;
+  proofFiles: File[] = [];
   private openedVersion = 0;
   readonly technicians = signal<TechnicianOption[]>([]);
+  readonly units = signal<{ id: number; name: string }[]>([]);
+  unitId: number | null = null;
+  get unitTechnicians() {
+    return this.technicians().filter((person) => !this.unitId || person.unitId === this.unitId);
+  }
+  setUnit(id: number | null) {
+    this.unitId = id;
+    if (!this.unitTechnicians.some((person) => person.id === this.assigneeId))
+      this.assigneeId = null;
+  }
   private readonly dismissedFor = signal<number | null>(null);
   readonly feedbackDismissed = computed(() => this.dismissedFor() === this.ticket().id);
 
@@ -260,7 +325,8 @@ export class TicketActions implements OnInit {
   );
   assigneeId: number | null = null;
   note = '';
-  helpful: boolean | null = null;
+  readonly scores = [1, 2, 3, 4, 5] as const;
+  rating: number | null = null;
   feedbackNote = '';
   cause = '';
   causeCode = '';
@@ -296,6 +362,16 @@ export class TicketActions implements OnInit {
   readonly priorities = ticketPriorities;
   selected: { target: string; label: string } | null = null;
   readonly canAssign = computed(() => this.session.can('ticket:assign'));
+  readonly canClaim = computed(
+    () => !this.requesterOnly() && this.session.can('ticket:claim') && this.ticket().canClaim,
+  );
+  readonly canTransfer = computed(
+    () =>
+      !this.requesterOnly() &&
+      this.session.can('ticket:route') &&
+      this.ticket()['assigneeId'] === this.session.account()?.id &&
+      ['NEW', 'IN_PROGRESS', 'PENDING_CUSTOMER'].includes(String(this.ticket()['status'])),
+  );
   readonly canSetPriority = computed(() => this.session.can('ticket:priority'));
   readonly canTriage = computed(
     () =>
@@ -314,12 +390,7 @@ export class TicketActions implements OnInit {
   ngOnInit() {
     const intent = this.intent();
     if (!intent) return;
-    if (
-      intent === 'assign' &&
-      this.canAssign() &&
-      this.canTriage() &&
-      this.ticket()['status'] === 'NEW'
-    ) {
+    if (intent === 'assign' && this.canAssign() && this.canTriage()) {
       this.openAssign();
       return;
     }
@@ -332,7 +403,9 @@ export class TicketActions implements OnInit {
     return (
       (this.panel() === 'assign' &&
         (this.assigneeId !== this.ticket()['assigneeId'] ||
-          this.priority !== this.ticket()['priority'])) ||
+          this.unitId !== (this.ticket().handlingUnitId ?? null))) ||
+      (this.panel() === 'priority' && this.priority !== this.ticket()['priority']) ||
+      (this.panel() === 'transfer' && !!this.note.trim()) ||
       (this.panel() === 'note' &&
         !!(
           this.note.trim() ||
@@ -343,7 +416,7 @@ export class TicketActions implements OnInit {
         )) ||
       (this.canGiveFeedback() &&
         !this.feedbackDismissed() &&
-        (this.helpful !== null || !!this.feedbackNote.trim()))
+        (this.rating !== null || !!this.feedbackNote.trim()))
     );
   }
 
@@ -354,7 +427,7 @@ export class TicketActions implements OnInit {
     const canHandle =
       !this.requesterOnly() &&
       this.session.can('ticket:edit') &&
-      this.session.hasRole('TECHNICIAN') &&
+      (this.session.hasRole('TECHNICIAN') || !!account.dataScope) &&
       account.id === ticket['assigneeId'] &&
       ticket.canProcess !== false;
     switch (ticket['status']) {
@@ -383,21 +456,32 @@ export class TicketActions implements OnInit {
     }
   });
 
-  openAssign() {
+  openPriority() {
     this.error.set('');
     this.openedVersion = Number(this.ticket()['version']);
-    this.panel.set('assign');
     this.priority = String(this.ticket()['priority']);
+    this.panel.set('priority');
+  }
+
+  openAssign(transfer = false) {
+    this.error.set('');
+    this.openedVersion = Number(this.ticket()['version']);
+    this.panel.set(transfer ? 'transfer' : 'assign');
+    this.unitId = transfer ? null : (this.ticket().handlingUnitId ?? null);
+    this.note = '';
     const current = this.ticket()['assigneeId'];
     this.assigneeId = typeof current === 'number' ? current : null;
-    if (!this.canAssign()) return;
+    this.units.set([]);
     this.technicians.set([]);
     this.loadingOptions.set(true);
     this.service
-      .assignableTechnicians(Number(this.ticket()['categoryId']), this.ticket().id)
+      .routingOptions(Number(this.ticket()['categoryId']), this.ticket().id)
       .pipe(finalize(() => this.loadingOptions.set(false)))
       .subscribe({
-        next: ({ data }) => this.technicians.set(data),
+        next: ({ data }) => {
+          this.units.set(data.units);
+          this.technicians.set(data.technicians);
+        },
         error: (error) => this.error.set(errorKey(error)),
       });
   }
@@ -413,6 +497,7 @@ export class TicketActions implements OnInit {
       this.selected = action;
       this.note = '';
       this.cause = '';
+      this.proofFiles = [];
       this.causeCode = '';
       this.resolutionCode = '';
       this.firstContact = '';
@@ -422,11 +507,11 @@ export class TicketActions implements OnInit {
   }
 
   sendFeedback() {
-    if (this.helpful === null || this.busy()) return;
+    if (this.rating === null || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     this.service
-      .feedback(this.ticket().id, this.helpful, this.feedbackNote.trim())
+      .feedback(this.ticket().id, this.rating >= 4, this.feedbackNote.trim(), this.rating)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: () => {
@@ -440,32 +525,37 @@ export class TicketActions implements OnInit {
   submitNote() {
     if (!this.selected || !this.canSubmitNote) return;
     const toStatus = this.selected.target;
-    this.save('transitions', {
-      toStatus,
-      ...(this.note.trim() ? { note: this.note.trim() } : {}),
-      ...(this.resolving
-        ? {
-            resolutionCode: this.resolutionCode,
-            ...(this.firstContact ? { firstContact: this.firstContact === 'YES' } : {}),
-            ...(this.causeCode ? { causeCode: this.causeCode } : {}),
-            ...(this.cause.trim() ? { cause: this.cause.trim() } : {}),
-          }
-        : {}),
-    });
+    this.save(
+      'transitions',
+      {
+        toStatus,
+        ...(this.note.trim() ? { note: this.note.trim() } : {}),
+        ...(this.resolving
+          ? {
+              resolutionCode: this.resolutionCode,
+              ...(this.firstContact ? { firstContact: this.firstContact === 'YES' } : {}),
+              ...(this.causeCode ? { causeCode: this.causeCode } : {}),
+              ...(this.cause.trim() ? { cause: this.cause.trim() } : {}),
+            }
+          : {}),
+      },
+      this.resolving ? this.proofFiles : [],
+    );
   }
 
   get resolving() {
     return this.selected?.target === 'RESOLVED';
   }
 
-  get detailsRequired() {
-    return ['HIGH', 'URGENT'].includes(String(this.ticket()['priority']));
-  }
-
   get canSubmitNote() {
     return this.resolving
-      ? !!this.resolutionCode &&
-          (!this.detailsRequired || !!(this.causeCode && this.cause.trim() && this.note.trim()))
+      ? Boolean(
+          this.resolutionCode &&
+          (this.causeCode || this.cause.trim()) &&
+          this.note.trim().length >= 20 &&
+          (!this.ticket().requireResolutionImage ||
+            this.proofFiles.some((file) => file.type.startsWith('image/'))),
+        )
       : !!this.note.trim();
   }
 
@@ -477,13 +567,17 @@ export class TicketActions implements OnInit {
   }
 
   assign() {
-    if (this.canAssign() && this.canSetPriority() && !this.assignOnly())
-      this.save('triage', { assigneeId: this.assigneeId, priority: this.priority });
-    else if (this.canAssign()) this.save('assignee', { assigneeId: this.assigneeId });
-    else if (this.canSetPriority()) this.save('priority', { priority: this.priority });
+    if (this.panel() === 'priority') this.save('priority', { priority: this.priority });
+    else if (this.panel() === 'transfer')
+      this.save('transfer', { unitId: this.unitId, note: this.note.trim() });
+    else this.save('routing', { unitId: this.unitId, assigneeId: this.assigneeId });
   }
 
-  save(action: 'transitions' | 'triage' | 'assignee' | 'priority', data: Record<string, Value>) {
+  save(
+    action: 'transitions' | 'routing' | 'claim' | 'transfer' | 'priority',
+    data: Record<string, Value>,
+    files: File[] = [],
+  ) {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
@@ -493,6 +587,7 @@ export class TicketActions implements OnInit {
         this.panel() ? this.openedVersion : Number(this.ticket()['version']),
         action,
         data,
+        files,
       )
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({

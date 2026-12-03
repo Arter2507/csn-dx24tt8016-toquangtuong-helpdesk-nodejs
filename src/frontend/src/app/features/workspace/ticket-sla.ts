@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +11,7 @@ import { Row, SlaMetric, TicketDetails } from '../../shared/data/workspace.types
 
 @Component({
   selector: 'app-ticket-sla',
-  imports: [DatePipe, FormsModule, Translate],
+  imports: [CustomSelect, DatePipe, FormsModule, Translate],
   template: `
     @if (ticket().sla; as sla) {
       <section class="iam-fieldset sla-card">
@@ -44,7 +45,7 @@ import { Row, SlaMetric, TicketDetails } from '../../shared/data/workspace.types
               @if (!sla.holdReason) {
                 <label class="field"
                   >{{ 'sla_hold_reason' | t }}
-                  <select name="slaHoldReason" [(ngModel)]="reason">
+                  <select appCustomSelect name="slaHoldReason" [(ngModel)]="reason">
                     <option value="MAINTENANCE">{{ 'sla_hold_MAINTENANCE' | t }}</option>
                     <option value="THIRD_PARTY">{{ 'sla_hold_THIRD_PARTY' | t }}</option>
                   </select>

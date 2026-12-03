@@ -1,5 +1,5 @@
 import { pool } from '../../database/pool.js';
-import { isTechnician } from '../organizations/permissions.js';
+import { isAdmin, isDispatcher, isTechnician } from '../organizations/permissions.js';
 
 export const unitAllows = category => `(
   m.unit_id IS NULL OR (unit.is_active = 1 AND unit.deleted_at IS NULL AND unit.can_process_tickets = 1
@@ -40,26 +40,52 @@ export function technicianWorkScope(account, ticket = 'tickets') {
   };
 }
 
-export function ticketParticipantScope(account, ticket = 'tickets', work = false) {
-  if (!isTechnician(account)) return { sql: `${ticket}.requester_id = ?`, args: [account.id] };
+export const activeStatuses = "('NEW','IN_PROGRESS','PENDING_CUSTOMER','RESOLVED')";
+export const queueStatuses = "('NEW','IN_PROGRESS','PENDING_CUSTOMER')";
+
+export function technicianQueueScope(account, ticket = 'tickets') {
   const scope = technicianWorkScope(account, ticket);
-  const participant = `(${ticket}.requester_id = ? OR ${ticket}.assignee_id = ? OR
-    EXISTS (SELECT 1 FROM ticket_events e
-      WHERE e.ticket_id = ${ticket}.id AND e.actor_id = ? AND e.event_type = 'STATUS_CHANGED')
-    OR EXISTS (SELECT 1 FROM ticket_comments c WHERE c.ticket_id = ${ticket}.id AND c.author_id = ?))`;
-  if (work) return { sql: `(${scope.sql} AND ${participant})`, args: [...scope.args, ...Array(4).fill(account.id)] };
   return {
-    sql: `(${ticket}.requester_id = ? OR (${ticket}.assignee_id = ? AND ${scope.sql})
-      OR EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = ${ticket}.id AND e.actor_id = ? AND e.event_type = 'STATUS_CHANGED')
-      OR EXISTS (SELECT 1 FROM ticket_comments c WHERE c.ticket_id = ${ticket}.id AND c.author_id = ?))`,
-    args: [account.id, account.id, ...scope.args, account.id, account.id],
+    sql: `(${ticket}.assignee_id IS NULL AND ${ticket}.status IN ${queueStatuses}
+      AND EXISTS (SELECT 1 FROM organization_members scope_member
+        WHERE scope_member.user_id = ? AND scope_member.organization_id = ?
+        AND ${ticket}.handling_unit_id <=> scope_member.unit_id
+        AND (${ticket}.handling_unit_id IS NOT NULL OR ${ticket}.manual_routing = 0))
+      AND ${scope.sql})`,
+    args: [account.id, account.organizationId, ...scope.args],
   };
 }
 
-export async function unitCanProcess(account, categoryId, conn = pool) {
+export function ticketParticipantScope(account, ticket = 'tickets', work = false) {
+  if (account.dataScope === 'ORGANIZATION') return { sql: 'TRUE', args: [] };
+  if (account.dataScope) {
+    const conditions = [`${ticket}.assignee_id = ?`, `${ticket}.requester_id = ?`];
+    const args = [account.id, account.id];
+    if (account.dataScope === 'DEPARTMENT') {
+      conditions.push(`${ticket}.handling_unit_id = (
+        SELECT unit_id FROM organization_members WHERE user_id = ? AND organization_id = ?
+      )`);
+      args.push(account.id, account.organizationId);
+    }
+    return { sql: '(' + conditions.join(' OR ') + ')', args };
+  }
+  if (isAdmin(account)) return { sql: 'TRUE', args: [] };
+  if (isDispatcher(account)) return {
+    sql: `(${ticket}.status IN ${activeStatuses} OR ${ticket}.requester_id = ?)`, args: [account.id],
+  };
+  if (!isTechnician(account)) return { sql: `${ticket}.requester_id = ?`, args: [account.id] };
+  const queue = technicianQueueScope(account, ticket);
+  return {
+    sql: `(${ticket}.assignee_id = ? OR ${queue.sql}${work ? '' : ` OR ${ticket}.requester_id = ?`})`,
+    args: [account.id, ...queue.args, ...(work ? [] : [account.id])],
+  };
+}
+
+export async function unitCanProcess(account, categoryId, conn = pool, handlingUnitId = null) {
   if (!isTechnician(account)) return false;
   const [[row]] = await conn.execute(`SELECT (${unitAllows('?')} AND
     ${specialtyAllows('m.user_id', specialtyAncestors('?'))}) AS allowed ${membership}
-    WHERE m.user_id = ? AND m.organization_id = ? AND m.role = 'TECHNICIAN'`, [categoryId, categoryId, account.id, account.organizationId]);
+    WHERE m.user_id = ? AND m.organization_id = ? AND (? IS NULL OR m.unit_id = ?)`,
+    [categoryId, categoryId, account.id, account.organizationId, handlingUnitId, handlingUnitId]);
   return Boolean(row?.allowed);
 }

@@ -1,3 +1,8 @@
+import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
+import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { downloadFile } from '../../shared/ui/file-export';
+import { csv } from '../overview/report-spreadsheet';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { HttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
@@ -5,7 +10,7 @@ import { EntityMark } from '../../shared/ui/entity-mark';
 import { TicketFolders, FolderCount, FolderGroup, FolderScope } from './ticket-folders';
 import { TicketQuickActions } from './ticket-quick-actions';
 import { DataTable } from '../../shared/ui/data-table';
-import { RowMenu } from '../../shared/ui/row-menu';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 import { BulkActions } from './bulk-actions';
 import { RowSelection } from '../../shared/ui/batch-state-actions';
 import { Loading } from '../../shared/ui/loading';
@@ -21,6 +26,7 @@ import {
   inject,
   input,
   OnInit,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -67,13 +73,16 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
 @Component({
   selector: 'app-workspace',
   imports: [
+    UnifiedDatePicker,
+    FilterToolbar,
+    CustomSelect,
     DataTable,
     EntityMark,
     TicketFolders,
     TicketQuickActions,
     Translate,
     Loading,
-    RowMenu,
+    DropdownMenu,
     BulkActions,
     FormsModule,
     RouterLink,
@@ -117,6 +126,27 @@ export class Workspace implements OnInit {
   history: TicketEvent[] = [];
   requesterId = '';
   assigneeId = '';
+  deskScope = '';
+  handlingUnitId = '';
+  readonly exporting = signal(false);
+  readonly handlingUnits = signal<{ id: number; name: string }[]>([]);
+  get canFilterDispatch() {
+    return (
+      this.managementList && (this.session.hasRole('ADMIN') || this.session.hasRole('DISPATCHER'))
+    );
+  }
+  readonly technicianFilters = signal<{ id: number; name: string }[]>([]);
+  updateRoleFilters(filters: Record<string, string | null>) {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: filters,
+      queryParamsHandling: 'merge',
+    });
+  }
+  openListItem(row: Row) {
+    if (this.isTicket && !this.personal()) this.quickTicket()?.open(row.id);
+    else void this.router.navigate([this.listPath, row.id, 'view']);
+  }
   folderScope: FolderScope = {};
   folderView = false;
   folderBy: FolderGroup = 'category';
@@ -130,6 +160,16 @@ export class Workspace implements OnInit {
   ] as const;
   readonly quickStatuses = ['', 'IN_PROGRESS', 'PENDING_CUSTOMER', 'CLOSED'];
   createdSince = '';
+  createdThrough = '';
+
+  filterCreated(days: string[]) {
+    this.createdSince = days[0] ?? '';
+    this.createdThrough = days[1] ?? '';
+    this.updateRoleFilters({
+      createdSince: this.createdSince || null,
+      createdThrough: this.createdThrough || null,
+    });
+  }
   critical = '';
 
   get managementList() {
@@ -154,6 +194,8 @@ export class Workspace implements OnInit {
       priority ||
       categoryId ||
       this.assigneeId ||
+      this.deskScope ||
+      this.handlingUnitId ||
       this.requesterId ||
       this.createdSince ||
       this.critical
@@ -470,6 +512,7 @@ export class Workspace implements OnInit {
       requesterId: this.requesterId || null,
       assigneeId: this.assigneeId || null,
       createdSince: this.createdSince || null,
+      createdThrough: this.createdThrough || null,
       critical: this.critical || null,
       view: this.folderView ? 'folders' : null,
       by: this.folderView ? this.folderBy : null,
@@ -480,8 +523,16 @@ export class Workspace implements OnInit {
     this.requesterId = this.personal()
       ? String(this.session.account()?.id ?? this.preferences.account())
       : (params.get('requesterId') ?? '');
-    this.assigneeId = this.personal() ? '' : (params.get('assigneeId') ?? '');
+    this.assigneeId = this.canFilterDispatch ? (params.get('assigneeId') ?? '') : '';
+    this.handlingUnitId = this.canFilterDispatch ? (params.get('handlingUnitId') ?? '') : '';
+    this.deskScope =
+      this.session.hasRole('TECHNICIAN') && !this.personal() ? (params.get('deskScope') ?? '') : '';
+    if (this.canFilterDispatch && !this.handlingUnits().length && this.session.can('ticket:assign'))
+      this.service
+        .handlingUnits()
+        .subscribe({ next: ({ data }) => this.handlingUnits.set(data), error: () => {} });
     this.createdSince = this.personal() ? '' : (params.get('createdSince') ?? '');
+    this.createdThrough = this.personal() ? '' : (params.get('createdThrough') ?? '');
     this.critical = !this.personal() && params.get('critical') === '1' ? '1' : '';
     this.folderView = this.allowFolders && params.get('view') === 'folders';
     this.folderBy =
@@ -672,6 +723,16 @@ export class Workspace implements OnInit {
                 : (field.options?.[0]?.value ?? ''),
         ]),
       );
+      if (this.isTicket && !row && this.personal()) {
+        const params = this.route.snapshot.queryParamMap;
+        const title = params.get('title')?.trim();
+        const category = Number(params.get('categoryId'));
+        if (title) this.form['title'] = title.slice(0, 200);
+        const categoryField = fields.find(field => field.key === 'categoryId');
+        if (categoryField?.options?.some(option => option.value === category)) {
+          await this.selectField(categoryField, category);
+        }
+      }
       if (this.isTicket && !row && !this.senderId) this.error = 'api_INVALID_REQUESTER';
     } catch (error) {
       if (request === this.request) this.showError(error);
@@ -950,6 +1011,11 @@ export class Workspace implements OnInit {
     this.categoryPaths = new Map(catalog.map((entry) => [entry.row.id, entry.path]));
 
     this.accountNames = new Map(users.map((row) => [row.id, this.i18n.personKey(row)]));
+    this.technicianFilters.set(
+      users
+        .filter((row) => row['role'] === 'TECHNICIAN' && row['isActive'])
+        .map((row) => ({ id: row.id, name: this.i18n.personKey(row) })),
+    );
     this.accountRows = new Map(users.map((row) => [row.id, row]));
     return users;
   }
@@ -1102,13 +1168,94 @@ export class Workspace implements OnInit {
     this.categoryFilter = 0;
     this.order = this.isTicket ? 'recent' : 'asc';
     const params = this.route.snapshot.queryParamMap;
-    if (params.has('q') || params.has('status') || this.createdSince || this.critical) {
+    if (
+      params.has('q') ||
+      params.has('status') ||
+      this.createdSince ||
+      this.critical ||
+      this.assigneeId ||
+      this.handlingUnitId ||
+      this.deskScope
+    ) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { q: null, status: null, createdSince: null, critical: null },
+        queryParams: {
+          q: null,
+          status: null,
+          createdSince: null,
+          createdThrough: null,
+          critical: null,
+          assigneeId: null,
+          handlingUnitId: null,
+          deskScope: null,
+        },
         queryParamsHandling: 'merge',
       });
     } else this.applyFilters();
+  }
+
+  private appliedFilters() {
+    const { search, filter, priority, categoryId } = this.applied;
+    return {
+      search,
+      filter,
+      priority,
+      categoryId: categoryId || '',
+      requesterId: this.requesterId,
+      assigneeId: this.assigneeId,
+      createdSince: this.createdSince,
+      createdThrough: this.createdThrough,
+      critical: this.critical,
+      deskScope: this.deskScope,
+      handlingUnitId: this.handlingUnitId,
+    };
+  }
+
+  async exportTickets() {
+    if (!this.managementList || this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      const rows = await firstValueFrom(
+        this.service.listAll('tickets', {
+          ...this.appliedFilters(),
+          ...this.folderScope,
+          sortBy: 'id',
+          sortOrder: 'desc',
+        }),
+      );
+      const fields = [
+        'code',
+        'title',
+        'request_category',
+        'status',
+        'priority',
+        'ticket_handling_unit',
+        'updated',
+      ];
+      const display = new Intl.DateTimeFormat(this.i18n.language(), {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: 'Asia/Ho_Chi_Minh',
+      });
+      const data = rows.map((row) => [
+        ticketReference(row),
+        String(row['title'] ?? ''),
+        this.categoryName(Number(row['categoryId'])),
+        this.i18n.text(this.ticketStatus(row)?.label),
+        this.i18n.text(this.priority(row['priority'])?.label),
+        String(row['handlingUnitName'] ?? ''),
+        row['updatedAt'] ? display.format(new Date(String(row['updatedAt']))) : '',
+      ]);
+      downloadFile(
+        csv([fields.map((key) => this.i18n.text(key)), ...data]),
+        'support-requests.csv',
+      );
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.exporting.set(false);
+      this.view.markForCheck();
+    }
   }
 
   async load(page: number, background = false) {
@@ -1116,24 +1263,11 @@ export class Workspace implements OnInit {
     const request = ++this.request;
     if (!background) this.busy = true;
     this.error = '';
-    const { search, filter, priority, categoryId, order } = this.applied;
+    const { order } = this.applied;
     try {
       if (this.isTicket && !this.optionsLoaded) await this.loadOptions();
       if (request !== this.request || this.destroy.destroyed) return;
-      const filters = {
-        search,
-        filter,
-        priority,
-        categoryId: categoryId || '',
-        requesterId: this.requesterId,
-        assigneeId: this.assigneeId,
-        createdSince: this.createdSince,
-        critical: this.critical,
-        work:
-          this.isTicket && this.secured && !this.personal() && this.session.hasRole('TECHNICIAN')
-            ? '1'
-            : '',
-      };
+      const filters = this.appliedFilters();
       const folderParams = Object.fromEntries(
         Object.entries(filters).filter(([, value]) => value !== ''),
       );

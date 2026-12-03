@@ -1,13 +1,12 @@
 <dialog
-  appRightDrawer
-  #drawer="rightDrawer"
+  appBaseDrawer
+  #drawer="baseDrawer"
   #dialog
   class="quick-ticket"
   aria-labelledby="quick-ticket-title"
   [dirty]="hasUnsaved"
   (close)="reset()"
 >
-  <span class="drawer-resize" (pointerdown)="drawer.resize($event)" aria-hidden="true"></span>
   <header class="drawer-header">
     <div>
       @if (ticket(); as row) {
@@ -99,6 +98,12 @@
             <i class="bi bi-building" aria-hidden="true"></i>{{ row['requesterDepartment'] || '—' }}
           </dd>
         </div>
+        @if (row.handlingUnitName) {
+          <div>
+            <dt>{{ 'ticket_handling_unit' | t }}</dt>
+            <dd>{{ row.handlingUnitName }}</dd>
+          </div>
+        }
       </dl>
       <section class="drawer-section" aria-labelledby="ticket-description-title">
         <h3 id="ticket-description-title">{{ 'drawer_issue_description' | t }}</h3>
@@ -111,7 +116,7 @@
                 <li>
                   <a [href]="url" [title]="file.name">
                     @if (file.type.startsWith('image/')) {
-                      <img loading="lazy" [src]="url" alt="" />
+                      <img loading="lazy" [src]="url + '?preview=1'" alt="" />
                     } @else {
                       <i class="bi bi-paperclip" aria-hidden="true"></i>
                     }

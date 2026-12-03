@@ -14,6 +14,7 @@ const fields = {
 };
 export const priorities = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 export const ticketListFields = {
+  sortBy: z.enum(['id', 'title', 'description', 'updatedAt']).default('id'),
   priority: z.enum(priorities).optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   catalogCategoryId: z.coerce.number().int().positive().safe().optional(),
@@ -22,8 +23,11 @@ export const ticketListFields = {
   unitId: z.coerce.number().int().nonnegative().safe().optional(),
   createdOn: z.iso.date().optional(),
   createdSince: z.iso.date().optional(),
+  createdThrough: z.iso.date().optional(),
   critical: z.literal('1').optional(),
   work: z.literal('1').optional(),
+  deskScope: z.enum(['assigned', 'queue', 'requested']).optional(),
+  handlingUnitId: z.coerce.number().int().nonnegative().safe().optional(),
   reportFrom: z.iso.date().optional(),
   reportTo: z.iso.date().optional(),
   requesterId: z.coerce.number().int().positive().optional(),

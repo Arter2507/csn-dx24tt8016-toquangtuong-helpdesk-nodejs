@@ -23,13 +23,14 @@ export function demoResourceRoutes({
   }
   if (archive) archiveRoute(router, ids => archiveRows(rows, ids));
   router.get('/', validate(querySchema, 'query'), (req, res) => {
-    const { search, page, pageSize, sortBy, sortOrder, filter, createdOn, createdSince, assigneeId, critical, ...criteria } = req.validated.query;
+    const { search, page, pageSize, sortBy, sortOrder, filter, createdOn, createdSince, createdThrough, assigneeId, critical, ...criteria } = req.validated.query;
     const keyword = normalizeSearch(search);
     const reference = keyword.startsWith('#');
     const matches = rows.filter(row => !row.archivedAt && (!filter || String(row[filters.field]) === filter) &&
       (assigneeId === undefined || (row.assigneeId ?? 0) === assigneeId) &&
       (!createdOn || (row.createdAt && day.format(new Date(row.createdAt)) === createdOn)) &&
       (!createdSince || (row.createdAt && day.format(new Date(row.createdAt)) >= createdSince)) &&
+      (!createdThrough || (row.createdAt && day.format(new Date(row.createdAt)) <= createdThrough)) &&
       (!critical || (row.priority === 'URGENT' && !['CLOSED', 'RESOLVED'].includes(row.status))) &&
       Object.entries(criteria).every(([field, value]) => value === undefined || row[field] === value) &&
       (reference ? normalizeSearch(row.code).includes(keyword.slice(1)) :

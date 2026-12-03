@@ -8,6 +8,7 @@ import {
   Resource,
   Row,
   TechnicianOption,
+  RoutingOptions,
   TicketAudit,
   TicketComment,
   TicketDetails,
@@ -73,13 +74,23 @@ export class WorkspaceService {
   ticketAction(
     id: number,
     version: number,
-    action: 'transitions' | 'assignee' | 'priority' | 'triage' | 'sla-hold' | 'classification',
+    action:
+      | 'transitions'
+      | 'assignee'
+      | 'priority'
+      | 'triage'
+      | 'sla-hold'
+      | 'classification'
+      | 'routing'
+      | 'claim'
+      | 'transfer',
     changes: Record<string, Value>,
+    files: File[] = [],
   ) {
     const url = `/api/v1/tickets/${id}/${action}`;
     const body = { version, ...changes };
     return action === 'transitions'
-      ? this.http.post<ApiResponse<Row & TicketDetails>>(url, body)
+      ? this.http.post<ApiResponse<Row & TicketDetails>>(url, this.commentPayload(body, files))
       : this.http.put<ApiResponse<Row & TicketDetails>>(url, body);
   }
 
@@ -93,11 +104,29 @@ export class WorkspaceService {
     });
   }
 
-  addComment(id: number, body: string, internal: boolean) {
-    return this.http.post<ApiResponse<TicketComment>>('/api/v1/tickets/' + id + '/comments', {
-      body,
-      internal,
-    });
+  private commentPayload(body: object, files: File[]) {
+    if (!files.length) return body;
+    const data = new FormData();
+    data.append('ticket', JSON.stringify(body));
+    for (const file of files) data.append('attachments', file, file.name);
+    return data;
+  }
+
+  addComment(
+    id: number,
+    body: string,
+    internal: boolean,
+    options: {
+      kind?: 'WORKLOG';
+      mentions?: number[];
+      files?: File[];
+    } = {},
+  ) {
+    const { files = [], ...details } = options;
+    return this.http.post<ApiResponse<TicketComment>>(
+      '/api/v1/tickets/' + id + '/comments',
+      this.commentPayload({ body, internal, ...details }, files),
+    );
   }
 
   supplement(id: number, version: number, body: string, files: File[]) {
@@ -110,12 +139,31 @@ export class WorkspaceService {
     );
   }
 
-  feedback(id: number, helpful: boolean, note: string) {
-    return this.http.post('/api/v1/tickets/' + id + '/feedback', { helpful, note });
+  feedback(id: number, helpful: boolean, note: string, rating?: number) {
+    return this.http.post('/api/v1/tickets/' + id + '/feedback', {
+      helpful,
+      note,
+      ...(rating ? { rating } : {}),
+    });
   }
 
   archiveTickets(ids: number[]) {
     return this.http.post<ApiResponse<{ count: number }>>('/api/v1/tickets/archive', { ids });
+  }
+
+  routingOptions(categoryId: number, ticketId?: number) {
+    return this.http.get<ApiResponse<RoutingOptions>>(
+      ticketId
+        ? '/api/v1/tickets/' + ticketId + '/routing-options'
+        : '/api/v1/tickets/routing-options',
+      { params: { categoryId } },
+    );
+  }
+
+  handlingUnits() {
+    return this.http.get<ApiResponse<{ id: number; name: string }[]>>(
+      '/api/v1/tickets/handling-units',
+    );
   }
 
   assignableTechnicians(categoryId: number, ticketId?: number) {

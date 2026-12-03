@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { open, unlink } from 'node:fs/promises';
+import { open, readFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import multer from 'multer';
@@ -78,7 +78,7 @@ export function fileType(bytes) {
   return null;
 }
 
-export async function prepareAttachments(existing, files, removed = []) {
+export async function prepareAttachments(existing, files, removed = [], allowLog = false) {
   if (removed.some(id => !existing.some(file => file.id === id))) {
     throw new AppError(422, 'INVALID_UPLOAD', 'Tệp cần gỡ không thuộc yêu cầu này.');
   }
@@ -95,8 +95,13 @@ export async function prepareAttachments(existing, files, removed = []) {
     const header = Buffer.alloc(12);
     try { await handle.read(header, 0, header.length, 0); }
     finally { await handle.close(); }
-    const type = fileType(header);
-    if (!type || type !== file.mimetype) {
+    let type = fileType(header);
+    const log = allowLog && /\.(txt|log)$/i.test(file.originalname);
+    if (!type && log && file.size <= 1_000_000) {
+      const text = await readFile(file.path);
+      if (!text.includes(0) && Buffer.from(text.toString('utf8')).equals(text)) type = 'text/plain';
+    }
+    if (!type || (type !== file.mimetype && !(log && type === 'text/plain'))) {
       throw new AppError(422, 'INVALID_FILE_TYPE', 'Chỉ hỗ trợ ảnh PNG, JPEG, GIF, WebP và tệp PDF hợp lệ.');
     }
     const name = file.originalname.replace(/[\p{Cc}]/gu, '').slice(0, 180) || 'tep-dinh-kem';
@@ -111,7 +116,9 @@ export function sendAttachment(tickets, req, res, next) {
   const path = getAttachmentPath(file?.id);
   if (!path) return next(new AppError(404, 'NOT_FOUND', 'Không tìm thấy tệp đính kèm.'));
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Type': file.type });
-  res.download(path, file.name, error => {
+  const sendError = error => {
     if (error) next(error.status === 404 ? new AppError(404, 'NOT_FOUND', 'Không tìm thấy tệp đính kèm.') : error);
-  });
+  };
+  if (req.query.preview === '1' && file.type.startsWith('image/')) return res.sendFile(path, sendError);
+  res.download(path, file.name, sendError);
 }

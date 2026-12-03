@@ -20,7 +20,7 @@ import { TicketActions, TicketIntent } from './ticket-actions';
 import { DrawerConversation } from './drawer-conversation';
 
 import { Notifications } from '../notifications/notifications';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { AssignmentCountdown } from '../../shared/ui/assignment-countdown';
 
 @Component({
@@ -33,7 +33,7 @@ import { AssignmentCountdown } from '../../shared/ui/assignment-countdown';
     DrawerConversation,
     TicketSla,
     TicketSupplement,
-    RightDrawer,
+    BaseDrawer,
     AssignmentCountdown,
   ],
   templateUrl: './quick-ticket.html',
@@ -42,7 +42,7 @@ export class QuickTicket {
   readonly names = input.required<Map<number, string>>();
   readonly scope = input.required<Record<string, string | null>>();
   readonly personal = input(false);
-  readonly withConversation = input(false);
+  readonly withConversation = input(true);
   readonly intent = signal<TicketIntent | null>(null);
   readonly changed = output<Row & TicketDetails>();
   private readonly service = inject(WorkspaceService);
@@ -72,8 +72,8 @@ export class QuickTicket {
           ticket['assigneeId'] === account?.id))
     );
   }
-  writeGuide(drawer: RightDrawer, id: number) {
-    if (drawer.close())
+  async writeGuide(drawer: BaseDrawer, id: number) {
+    if (await drawer.close())
       void this.router.navigate(['/admin-management/knowledge'], {
         queryParams: { fromTicket: id },
       });
@@ -154,8 +154,8 @@ export class QuickTicket {
     }
   }
 
-  navigate(drawer: RightDrawer, id: number) {
-    if (drawer.close()) {
+  async navigate(drawer: BaseDrawer, id: number) {
+    if (await drawer.close()) {
       const portal = this.personal() ? '/help-center/tickets' : '/admin-management/tickets';
       void this.router.navigate([portal, id, 'view'], { queryParams: this.scope() });
     }

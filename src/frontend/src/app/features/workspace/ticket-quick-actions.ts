@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { Session } from '../../core/auth/session';
 
 @Component({
   selector: 'app-ticket-quick-actions',
-  imports: [TicketActions, Translate, RouterLink, FormsModule],
+  imports: [CustomSelect, TicketActions, Translate, RouterLink, FormsModule],
   template: `
     @if (!assignOnly() || canAssign()) {
       <button
@@ -57,7 +58,12 @@ import { Session } from '../../core/auth/session';
           <form class="field quick-move" (ngSubmit)="move(panel)">
             <label
               >{{ 'folder_destination' | t }}
-              <select name="destination" [(ngModel)]="destination" [disabled]="saving()">
+              <select
+                appCustomSelect
+                name="destination"
+                [(ngModel)]="destination"
+                [disabled]="saving()"
+              >
                 <option [ngValue]="null">{{ 'batch_choose' | t }}</option>
                 @for (category of categories(); track category.id) {
                   @if (category.isActive && category.id !== ticket()['categoryId']) {

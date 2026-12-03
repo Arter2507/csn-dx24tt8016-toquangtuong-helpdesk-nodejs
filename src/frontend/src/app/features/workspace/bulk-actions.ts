@@ -1,4 +1,6 @@
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
+import { CustomSelect } from '../../shared/ui/custom-select';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import {
   Component,
   computed,
@@ -18,11 +20,19 @@ import { WorkspaceService } from '../../shared/data/workspace.service';
 import { ticketReference } from '../../shared/data/workspace-labels';
 import { Row } from '../../shared/data/workspace.types';
 import { RowSelection, SelectionSummary } from '../../shared/ui/batch-state-actions';
-import { RowMenu } from '../../shared/ui/row-menu';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 
 @Component({
   selector: 'app-bulk-actions',
-  imports: [FormsModule, Translate, RouterLink, SelectionSummary, RowMenu, RightDrawer],
+  imports: [
+    CustomSelect,
+    FormsModule,
+    Translate,
+    RouterLink,
+    SelectionSummary,
+    DropdownMenu,
+    BaseDrawer,
+  ],
   template: `
     @if (selected().length) {
       <div class="bulk-toolbar ticket-selection-toolbar">
@@ -81,7 +91,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
             <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_action' | t }}
           </button>
         } @else if (canArchive()) {
-          <app-row-menu
+          <app-dropdown-menu
             menuId="ticket-batch-menu"
             [rowName]="'selected_count' | t: { count: selected().length }"
           >
@@ -93,22 +103,17 @@ import { RowMenu } from '../../shared/ui/row-menu';
             >
               <i class="bi bi-trash" aria-hidden="true"></i>{{ 'delete_selected' | t }}
             </button>
-          </app-row-menu>
+          </app-dropdown-menu>
         }
       </div>
     }
     <dialog
       #batchDialog
-      appRightDrawer
-      #batchDrawer="rightDrawer"
+      appBaseDrawer
+      #batchDrawer="baseDrawer"
       aria-labelledby="batch-title"
       (cancel)="busy() && $event.preventDefault()"
     >
-      <span
-        class="drawer-resize"
-        (pointerdown)="batchDrawer.resize($event)"
-        aria-hidden="true"
-      ></span>
       <header class="drawer-header">
         <h2 id="batch-title">
           {{ (batchMode() === 'assign' ? 'batch_assign' : 'batch_merge') | t }}
@@ -135,7 +140,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
         } @else {
           <label class="field">
             {{ (batchMode() === 'assign' ? 'assigned_to_2' : 'batch_primary_ticket') | t }}
-            <select [(ngModel)]="batchValue" [disabled]="busy()">
+            <select appCustomSelect [(ngModel)]="batchValue" [disabled]="busy()">
               <option [ngValue]="null">{{ 'batch_choose' | t }}</option>
               @if (batchMode() === 'assign') {
                 @for (tech of technicians(); track tech.id) {
@@ -165,20 +170,6 @@ import { RowMenu } from '../../shared/ui/row-menu';
           {{ (batchMode() === 'assign' ? 'save_changes' : 'batch_merge') | t }}
         </button>
       </footer>
-    </dialog>
-    <dialog #confirm class="confirm-dialog" aria-labelledby="confirm-delete-title">
-      <h2 id="confirm-delete-title">
-        {{ (pending().length === 1 ? 'confirm_delete_one' : 'confirm_delete') | t }}
-      </h2>
-      <p>{{ 'confirm_delete_body' | t: { count: pending().length } }}</p>
-      <div class="heading-actions">
-        <button class="secondary" type="button" autofocus (click)="confirm.close()">
-          {{ 'cancel' | t }}
-        </button>
-        <button class="danger-button" type="button" (click)="remove()">
-          {{ 'delete_action' | t }}
-        </button>
-      </div>
     </dialog>
     @if (feedback()) {
       <p
@@ -234,8 +225,7 @@ export class BulkActions {
   batchValue: number | null = null;
   readonly archived = output<void>();
   readonly busy = signal(false);
-  readonly pending = signal<number[]>([]);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirm');
+  private readonly confirms = inject(ConfirmDialogs);
   private readonly batchDialog = viewChild.required<ElementRef<HTMLDialogElement>>('batchDialog');
   readonly feedback = signal('');
   readonly failed = signal(false);
@@ -299,16 +289,19 @@ export class BulkActions {
       });
   }
 
-  ask(ids = [...this.selection().ids()]) {
+  async ask(ids = [...this.selection().ids()]) {
     if (this.busy() || !ids.length) return;
-    this.pending.set(ids);
-    this.dialog().nativeElement.showModal();
-  }
-
-  remove() {
-    const ids = this.pending();
-    this.dialog().nativeElement.close();
-    if (this.busy() || !ids.length) return;
+    if (
+      !(await this.confirms.ask({
+        title: ids.length === 1 ? 'confirm_delete_one' : 'confirm_delete',
+        message: 'confirm_delete_body',
+        params: { count: ids.length },
+        accept: 'delete_action',
+        danger: true,
+      })) ||
+      this.busy()
+    )
+      return;
     this.busy.set(true);
     this.feedback.set('');
     this.service
