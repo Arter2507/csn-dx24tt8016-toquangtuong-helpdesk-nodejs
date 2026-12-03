@@ -20,14 +20,14 @@ backupRoutes.get('/', async (req, res) => {
   res.json({ success: true, data: await backups.index(accountId(req)), meta: null });
 });
 backupRoutes.post('/', async (req, res) => {
-  res.status(202).json({ success: true, data: await backups.manual(), meta: null });
+  res.status(202).json({ success: true, data: await backups.manual(req.account?.fullName), meta: null });
 });
 backupRoutes.put('/schedule', validate(schedule, 'body'), async (req, res) => {
   const data = await backups.saveSchedule(accountId(req), req.validated.body);
   res.json({ success: true, data, meta: null });
 });
 backupRoutes.post('/schedule/check', async (req, res) => {
-  const data = await backups.checkSchedule(accountId(req));
+  const data = await backups.checkSchedule(accountId(req), req.account?.fullName);
   if (data) return res.status(202).json({ success: true, data, meta: null });
   res.status(204).end();
 });
@@ -39,5 +39,10 @@ backupRoutes.get('/:id/download', validate(jobId, 'params'), async (req, res) =>
 backupRoutes.post('/:id/restore', validate(jobId, 'params'), validate(
   z.object({ confirmed: z.literal(true) }).strict(), 'body',
 ), async (req, res) => {
-  res.json({ success: true, data: await backups.restore(req.validated.params.id), meta: null });
+  res.json({ success: true, data: await backups.restore(req.validated.params.id, req.account?.fullName), meta: null });
+});
+
+backupRoutes.delete('/:id', validate(jobId, 'params'), async (req, res) => {
+  await backups.archive(req.validated.params.id);
+  res.status(204).end();
 });

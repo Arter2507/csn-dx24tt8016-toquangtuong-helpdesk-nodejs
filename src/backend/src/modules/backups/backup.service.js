@@ -56,6 +56,7 @@ function transact(operation) {
 
 const filePath = id => join(directory, id + '.zip');
 const activeJob = () => state.jobs.find(job => workingStatuses.has(job.status));
+const availableJob = id => state.jobs.find(job => job.id === id && !job.archivedAt);
 
 function changeJob(id, fields) {
   return transact(() => persist({
@@ -113,11 +114,11 @@ async function runJob(job) {
   }
 }
 
-async function enqueue(kind, schedules = state.schedules, background = true) {
+async function enqueue(kind, performedBy, schedules = state.schedules, background = true) {
   const now = new Date();
   const id = randomUUID();
   const job = {
-    id, kind, createdAt: now.toISOString(), finishedAt: null, status: 'queued', size: null, error: null,
+    id, kind, performedBy: performedBy ?? null, createdAt: now.toISOString(), finishedAt: null, status: 'queued', size: null, error: null,
     filename: 'tram-ho-tro-' + config.dataSource + '-' + now.toISOString().slice(0, 19).replaceAll(':', '-') + '-' + id.slice(0, 8) + '.zip',
   };
   await persist({ schedules, jobs: [job, ...state.jobs] });
@@ -128,12 +129,12 @@ async function enqueue(kind, schedules = state.schedules, background = true) {
 export const backups = {
   index(accountId) {
     return transact(() => ({
-      jobs: state.jobs.slice(0, 50), schedule: state.schedules[accountId] ?? defaultSchedule,
+      jobs: state.jobs.filter(job => !job.archivedAt).slice(0, 50), schedule: state.schedules[accountId] ?? defaultSchedule,
     }));
   },
 
-  manual() {
-    return transact(() => activeJob() ?? enqueue('manual'));
+  manual(performedBy) {
+    return transact(() => activeJob() ?? enqueue('manual', performedBy));
   },
 
   saveSchedule(accountId, input) {
@@ -149,21 +150,21 @@ export const backups = {
     });
   },
 
-  checkSchedule(accountId) {
+  checkSchedule(accountId, performedBy) {
     return transact(() => {
       const schedule = state.schedules[accountId];
       if (!schedule?.enabled || Date.parse(schedule.nextAt) > Date.now() || activeJob()) return null;
       const nextAt = new Date(Date.now() + schedule.intervalMinutes * intervalMs).toISOString();
-      return enqueue('automatic', { ...state.schedules, [accountId]: { ...schedule, nextAt } });
+      return enqueue('automatic', performedBy, { ...state.schedules, [accountId]: { ...schedule, nextAt } });
     });
   },
 
-  restore(id) {
+  restore(id, performedBy) {
     return duringRestore(async () => {
       const { path } = await this.download(id);
       const safety = await transact(() => {
         if (activeJob()) throw new AppError(409, 'RESTORE_BUSY', 'Đợi sao lưu hiện tại hoàn tất');
-        return enqueue('pre_restore', state.schedules, false);
+        return enqueue('pre_restore', performedBy, state.schedules, false);
       });
       await runJob(safety);
       await this.download(safety.id).catch(() => {
@@ -173,10 +174,23 @@ export const backups = {
     });
   },
 
+  archive(id) {
+    return transact(async () => {
+      const job = state.jobs.find(item => item.id === id);
+      if (!job) throw new AppError(404, 'NOT_FOUND');
+      if (workingStatuses.has(job.status)) throw new AppError(409, 'BACKUP_BUSY');
+      if (job.archivedAt) return;
+      await persist({
+        ...state,
+        jobs: state.jobs.map(item => item.id === id ? { ...item, archivedAt: new Date().toISOString() } : item),
+      });
+    });
+  },
+
   download(id) {
     return transact(() => {
-      const job = state.jobs.find(item => item.id === id && item.status === 'completed');
-      if (!job) throw new AppError(404, 'NOT_FOUND', 'Chưa có bản sao để tải xuống');
+      const job = availableJob(id);
+      if (job?.status !== 'completed') throw new AppError(404, 'NOT_FOUND', 'Chưa có bản sao để tải xuống');
       return { path: filePath(job.id), filename: job.filename };
     });
   },

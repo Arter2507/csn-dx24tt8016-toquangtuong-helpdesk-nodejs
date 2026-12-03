@@ -20,9 +20,9 @@ import { policySchema, slaPlanSchema } from '../sla/policy.js';
 const invalid = () => new AppError(422, 'RESTORE_INVALID', 'Bản sao thiếu dữ liệu, hỏng hoặc khác chế độ');
 const tables = ['categories', 'technician_categories', 'tickets', 'ticket_comments', 'ticket_events',
   'ticket_attachments', 'notifications', 'user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
-  'knowledge_article_activity', 'live_support_sessions', 'live_support_messages'];
+  'knowledge_article_activity', 'knowledge_article_feedback', 'live_support_sessions', 'live_support_messages', 'team_messages'];
 const optional = new Set(['user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
-  'knowledge_article_activity', 'live_support_sessions', 'live_support_messages']);
+  'knowledge_article_activity', 'knowledge_article_feedback', 'live_support_sessions', 'live_support_messages', 'team_messages']);
 const versionedTables = new Set(['tickets', 'task_items']);
 const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy', 'images', 'sla_plan', 'checklist']);
 
@@ -74,6 +74,9 @@ async function mysqlRestore(data) {
       'SELECT a.id, c.code FROM knowledge_articles a JOIN categories c ON c.id = a.category_id',
     );
     for (const row of data.tickets) row.display_code ??= legacyTicketCode(row.id);
+    for (const row of data.live_support_sessions ?? []) {
+      if (row.state === 'WAITING') row.state = 'WAITING_AGENT';
+    }
     if (data.knowledge_articles?.some(row => row.organization_id == null)) {
       const [[organization]] = await conn.query('SELECT id FROM organizations ORDER BY id LIMIT 1');
       if (!organization) throw invalid();
