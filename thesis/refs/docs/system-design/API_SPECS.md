@@ -1,6 +1,6 @@
 # Đặc tả REST API (`/api/v1`) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `src/backend/src/app.js` và toàn bộ route files trong `src/backend/src/modules/*`.
+> **Nguồn đối chiếu:** `local/src/backend/src/app.js` và toàn bộ route files trong `local/src/backend/src/modules/*`.
 
 ---
 
@@ -83,6 +83,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/categories` | `ACTIVE` Member | Danh sách danh mục (`search`, `isActive`, `page`, `pageSize`, `sortBy`, `sortOrder`) | `200` |
 | `GET` | `/categories/:id` | `ACTIVE` Member | Chi tiết danh mục | `200` |
+| `GET` | `/categories/:id/usage` | `category:manage` | Trả về `{ tickets, units }` gồm số phiếu chưa lưu trữ và đơn vị được cấu hình tiếp nhận loại phiếu trong tổ chức hiện tại. | `200`, `404` |
 | `POST` | `/categories` | `ADMIN` | Tạo `{ code, name, parentId }` | `201` |
 | `PATCH` | `/categories/:id` | `ADMIN` | Sửa `{ name?, isActive?, parentId? }` | `200` |
 | `PATCH` | `/categories/batch-state` | `ADMIN` | Bật/tắt hàng loạt `{ ids, isActive }` | `200` |
@@ -92,7 +93,10 @@
 
 ### 2.5. Yêu cầu Hỗ trợ (Tickets) (`/api/v1/tickets`)
 
-- `GET /tickets/folders` đếm phiếu theo loại, tháng tạo tại Việt Nam và đơn vị người gửi. Owner, Admin và Technician có thể dùng theo quyền xem phiếu.
+- `GET /tickets/folders` dùng chung bộ lọc tìm kiếm, trạng thái, ưu tiên và phạm vi của danh sách phiếu. Trả số phiếu, số đang xử lý và kỹ thuật viên theo loại, tháng tạo tại Việt Nam và phòng ban người gửi.
+- `GET /tickets/overview-workload` trả tối đa 5 kỹ thuật viên đang hoạt động, gồm số phiếu mới hoặc đang xử lý được giao. Dành cho Owner và Admin.
+- `PUT /tickets/:id/assignee` cho phép Owner, Admin hoặc Dispatcher gán phiếu cho kỹ thuật viên phù hợp.
+- `PUT /tickets/:id/classification` cho phép Owner và Admin chuyển loại phiếu đang mở bằng `{ version, categoryId }`. Hệ thống giữ mã phiếu và ghi lịch sử đổi loại.
 - `GET /tickets` nhận `catalogCategoryId`, `createdYear`, `createdMonth` và `unitId` khi mở thư mục. `unitId=0` lọc người gửi chưa gán đơn vị.
 | Method | Endpoint | Auth / Role | Mô tả & Payload | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -114,24 +118,25 @@
 | `GET` | `/tickets/:ticketId/attachments/:attachmentId` | Owner/Tech/Admin | Tải/xem tệp đính kèm | `200` |
 | `GET` | `/tickets/:ticketId/comments` | Owner/Tech/Admin | Lấy tối đa 100 bình luận (lọc `is_internal` nếu là `USER`) + `meta` chat | `200` |
 | `POST` | `/tickets/:ticketId/comments` | Owner/Tech/Admin | Gửi `{ body, internal }` (chặn nếu quá 24h hoặc chứa link KB `INTERNAL`) | `201` |
-| `GET` | `/tickets/:ticketId/mentions` | Người có quyền bình luận | Danh sách nhân sự được phép nhắc trong Worklog nội bộ | `200` |
-| `POST` | `/tickets/:ticketId/comments` | Chuyên viên phụ trách | Gửi Worklog `{ body, kind: "WORKLOG", mentions, files }` khi phiếu ở `IN_PROGRESS` | `201` |
-| `POST` | `/tickets/:id/transitions` | Chuyên viên phụ trách | Khi danh mục yêu cầu ảnh nghiệm thu, transition hoàn tất phải kèm ít nhất một ảnh hợp lệ | `200` |
 
 ### 2.6. Cơ sở Tri thức, Thông báo, Nhiệm vụ, Mail & Sao lưu
+
+Kho hướng dẫn lọc dữ liệu theo tổ chức và quyền người đọc. Bản nháp và bài chờ duyệt chỉ hiện với tác giả kỹ thuật viên và quản trị viên. `POST /knowledge/:id/review` dành cho quản trị viên để duyệt hoặc trả về bản nháp. Khi đề xuất sửa được duyệt, liên kết bài gốc tiếp tục sử dụng được. `POST /knowledge/:id/activity` lưu lượt đọc và phiếu đánh giá theo tài khoản. `GET /knowledge/from-ticket/:id` tạo dữ liệu nháp cho phiếu hoàn thành. `POST /knowledge/:id/share` thêm liên kết bài xuất bản vào trao đổi của phiếu đang mở.
+
+`GET /tickets?work=1` và `GET /tickets/folders?work=1` áp dụng chuyên môn cá nhân cùng phạm vi phòng ban cho kỹ thuật viên. `GET /reports/tickets?reportFrom=YYYY-MM-DD&reportTo=YYYY-MM-DD` đọc phiếu tiếp nhận, xử lý xong hoặc đóng trong kỳ theo giờ Việt Nam.
 | Method | Endpoint | Auth / Role | Mô tả | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/knowledge` | Thành viên đang hoạt động | Tìm kiếm bài viết (`q`, `categoryId`, `publicOnly`, `limit`, `before`) | `200` |
+| `GET` | `/knowledge/public-topics` | Thành viên đang hoạt động | Số bài công khai đã xuất bản theo bốn nhóm FAQ, bao gồm danh mục con | `200` |
 | `GET` | `/knowledge/categories` | Thành viên đang hoạt động | Danh sách danh mục đang hoạt động | `200` |
 | `GET` | `/knowledge/:id` | Thành viên đang hoạt động | Chi tiết bài viết và `images` (`INTERNAL` chỉ dành cho Owner, Admin và Technician) | `200` |
 | `POST` / `PUT` / `DELETE` | `/knowledge` & `/knowledge/:id` | `ADMIN` | Tạo / cập nhật / xóa mềm bài KB. Gửi tùy chọn `images: [{ id, src }]` | `201`/`200`/`204` |
-| `GET` / `POST` | `/knowledge/:id/feedback` | Thành viên phù hợp visibility | Đọc hoặc gửi phản hồi bài viết; bản ghi được cập nhật theo cặp bài viết và người dùng | `200` |
-| `POST` | `/knowledge/:id/review` | `ADMIN` với `knowledge:review` | Duyệt hoặc thay đổi trạng thái bài viết | `200` |
 | `GET` | `/notifications/stream` | `ACTIVE` Member | Kết nối SSE nhận sự kiện `event: inbox` | `200` |
 | `GET` | `/notifications` | `ACTIVE` Member | Lấy tối đa 100 thông báo của tài khoản | `200` |
 | `PATCH` | `/notifications/read` | `ACTIVE` Member | Đánh dấu đã đọc `{ ids: number[] }` | `204` |
-| `GET` | `/tasks/tickets?q=...` | `ADMIN` / `TECHNICIAN` | Tìm mã hoặc tiêu đề phiếu trong phạm vi quyền đọc. | `200` |
-| `GET` / `POST` / `PATCH` | `/tasks` & `/tasks/:id` | `ADMIN` / `TECHNICIAN` | Quản lý nhiệm vụ. Ghi tối đa 20 `ticketIds`, cần `version` khi `PATCH`. Đọc trả `tickets` với mã, tiêu đề và trạng thái hiện tại. | `200` / `201` |
+| `GET` | `/tasks/tickets?q=...` | `ADMIN` / `DISPATCHER` / `TECHNICIAN` | Tìm mã hoặc tiêu đề phiếu trong phạm vi quyền đọc. | `200` |
+| `GET` / `POST` / `PATCH` | `/tasks` & `/tasks/:id` | `ADMIN` / `DISPATCHER` / `TECHNICIAN` | Quản lý nhiệm vụ với `priority`, `checklist` tối đa 30 mục và `ticketIds` tối đa 20 phiếu. `PATCH` cần `version`. `POST` nhận `personal: true` khi tự giao cho tài khoản hiện tại. Nhắc việc cá nhân chỉ xuất hiện với người tạo. | `200` / `201` |
+| `DELETE` | `/tasks/:id` | Người có quyền sửa nhiệm vụ | Lưu trữ mềm bằng `version`. Giữ phiếu yêu cầu và liên kết trong dữ liệu sao lưu. | `204` / `409` |
 | `POST` | `/mail/inbound` | Bearer `INBOUND_MAIL_TOKEN` | Nhận email `message/rfc822` tạo ticket tự động | `202` / `204` |
 | `GET` / `POST` | `/backups` | `ADMIN` / `OWNER` | Lịch sử sao lưu & tạo bản sao lưu thủ công | `200` / `202` |
 | `PUT` / `POST` | `/backups/schedule` & `/check` | `ADMIN` / `OWNER` | Lưu lịch tự động & kiểm tra kích hoạt | `200` / `202` / `204` |
@@ -146,9 +151,10 @@
 | --- | --- | --- |
 | GET / POST | `/live-support` | Xem các phiên của mình hoặc bắt đầu phiên với `{ language }`. |
 | GET | `/live-support/queue` | Tổng đài viên xem phiên đang chờ và phiên mình tiếp nhận. |
-| GET | `/live-support/:id` | Người gửi và tổng đài viên phụ trách xem hội thoại. Tham số `before` dùng để đọc tin nhắn cũ hơn. |
+| GET | `/live-support/:id` | Người gửi, tổng đài viên phụ trách và tổng đài viên có quyền xem hàng đợi khi phiên ở trạng thái `WAITING_AGENT`. Tham số `before` dùng để đọc tin nhắn cũ hơn. |
 | POST | `/live-support/:id/messages`, `/handoff` | Gửi `{ body }` hoặc người gửi yêu cầu gặp tổng đài viên. |
 | POST | `/live-support/:id/claim`, `/close`, `/convert` | Tổng đài viên tiếp nhận, kết thúc hoặc tạo phiếu với `{ title, categoryId }`. |
+| POST | `/live-support/:id/resolve-bot` | Người gửi xác nhận tự xử lý thành công và đóng phiên với lý do `BOT_RESOLVED`. |
 | POST | `/live-support/:id/rate` | Người gửi đánh giá một lần bằng `{ rating }` từ 1 đến 5. |
 | GET | `/live-support/tickets/:id` | Đọc lịch sử chat theo đúng phạm vi quyền xem phiếu. |
 
@@ -178,17 +184,28 @@ Kênh SSE thông báo thay đổi cho các bên liên quan. Nội dung được 
 | `GET /organizations/roles` | Danh sách vai trò tùy chỉnh, quyền có thể cấp theo phạm vi và quyền mặc định. |
 | `POST /organizations/roles`, `PUT /organizations/roles/:id` | Tạo và cập nhật tên hoặc danh sách quyền. Phạm vi của vai trò đã tạo được giữ cố định. |
 | `DELETE /organizations/roles/:id` | Lưu trữ vai trò đã được gỡ khỏi toàn bộ hồ sơ nhân sự. |
-| `GET, PUT /organizations/employee-numbering` | Đọc và lưu `prefix`, `digits`, `nextNumber` và `departmentPrefix`. |
+| `GET, PUT /organizations/employee-numbering` | Đọc và lưu tiền tố, cách cấp số, số chữ số, số kế tiếp và tùy chọn hậu tố phòng ban. |
+| `GET /organizations/employee-numbering/preview?fullName=...&unitId=...` | Xem mã dự kiến từ tên và phòng ban. Yêu cầu quyền tạo hồ sơ nhân sự. |
 | `POST /users`, `PATCH /users/:id` | Gán vai trò tùy chỉnh bằng `accessRoleId`. Phản hồi trả mã nhân viên do hệ thống cấp khi tạo. |
 | `DELETE /users/:id/avatar` | Gỡ ảnh đại diện khi có quyền sửa hồ sơ. |
-| `GET /reports/tickets` | Lấy dữ liệu phiếu phân trang theo quyền báo cáo và phạm vi tổ chức. |
+| `GET /reports/tickets` | Lấy phiếu theo quyền báo cáo và phạm vi tổ chức. Kết quả phân trang có `closedAt`, `resolvedAt`, `requesterUnitId`, trạng thái SLA và lịch sử trạng thái để đối soát theo kỳ. |
 
-## Báo cáo và chat nhóm
 
-| Phương thức và đường dẫn dưới `/api/v1` | Quyền | Công dụng |
-| --- | --- | --- |
-| `GET /reports/filters` | `report:list` | Trả danh sách đơn vị và chuyên viên dùng cho bộ lọc báo cáo. |
-| `GET /reports/summary` | `report:list` | Tổng hợp số liệu theo ngày bắt đầu/kết thúc, nhóm theo danh mục/chuyên viên/SLA/đơn vị và tùy chọn so sánh kỳ. |
-| `GET /team-chat/directory` | Nhân viên có `ticket:view` | Trả danh bạ đồng nghiệp và kênh đơn vị được phép tham gia. |
-| `GET /team-chat/:kind/:id` | Nhân viên có `ticket:view` | Đọc tối đa 100 tin mới nhất từ hội thoại cá nhân hoặc kênh đơn vị. |
-| `POST /team-chat/:kind/:id` | Nhân viên có `ticket:view` | Gửi tin nhắn văn bản tối đa 2.000 ký tự và phát sự kiện thông báo cho người nhận. |
+Danh sách Kho hướng dẫn hỗ trợ `search`, `category_id`, `visibility` (`PUBLIC` hoặc `INTERNAL`), `scope` và `sort_by` (`newest`, `most_viewed`, `most_helpful`). Khi gửi `page`, API trả các trường phân trang trong `meta`. Các tham số cũ `q`, `categoryId` và `before` vẫn dùng được với luồng hiện có.
+
+`GET /live-support/:id/context` trả hồ sơ và các phiếu gần đây của người gửi khi tổng đài viên được xem phiên đang chờ hoặc phiên của mình. `POST /live-support/:id/typing` nhận `{ "active": true }` hoặc `{ "active": false }`. Trạng thái gõ hết hạn sau vài giây và được giữ trong bộ nhớ của tiến trình API.
+
+### Điều phối và vai trò
+
+- `GET /tickets?work=1` trả phiếu đang hoạt động. `deskScope=assigned|queue|requested` lọc phạm vi kỹ thuật viên và `handlingUnitId` lọc phòng ban xử lý cho điều phối hoặc quản trị.
+- `GET /tickets/:id/routing-options` trả đơn vị khả dụng và kỹ thuật viên có tải đang mở theo quyền. `PUT /tickets/:id/routing` nhận `version`, `unitId`, `assigneeId` và ghi lịch sử. `PUT /tickets/:id/claim` tự nhận theo phiên đăng nhập. `PUT /tickets/:id/transfer` ghi lý do và chuyển về điều phối hoặc đơn vị đích.
+- `POST /live-support/:id/convert` nhận tùy chọn `unitId` và `assigneeId`. Việc tạo phiếu, phân công và đóng hội thoại sử dụng cùng giao dịch.
+- Vai trò tùy chỉnh mới gửi `dataScope` cho phiếu, `taskScope` cho nhiệm vụ và mảng `permissions`. Hai trường phạm vi dùng `PERSONAL`, `DEPARTMENT` hoặc `ORGANIZATION`. Khi thiếu `taskScope`, vai trò hiện có dùng phạm vi đã lưu hoặc kế thừa `dataScope`. Vai trò cũ vẫn nhận `baseRole`.
+- `GET /organizations/roles` trả bộ quyền mặc định và vai trò tùy chỉnh cho quản trị. `GET /organizations/roles/choices` trả lựa chọn dùng cho form Nhân sự. `PUT /organizations/roles/default/:role` sửa mô tả và bổ sung quyền. `PUT /organizations/roles/default/:role/state` đổi trạng thái, bắt buộc có vai trò thay thế nếu đang có thành viên giữ vai trò.
+
+## Báo cáo, bản sao lưu và mật khẩu
+
+- `GET /reports/filters` trả danh sách phòng ban và kỹ thuật viên của tổ chức, kể cả khi kỳ thống kê chưa có phiếu.
+- `GET /reports/summary` nhận `start`, `end` và tùy chọn `dates`, `categoryId`, `departmentId`, `assigneeId`, `compare=1`. Thống kê theo phiếu tạo trong kỳ và dùng giờ Việt Nam. Thời gian xử lý trung bình tính từ lúc tạo đến lúc giải quyết.
+- `DELETE /backups/:id` lưu trữ mềm bản sao đã hoàn tất hoặc thất bại. Bản sao đã lưu trữ không còn xuất hiện trong lịch sử hoặc dùng để tải và phục hồi qua API.
+- `PATCH /auth/me/password` xác minh mật khẩu hiện tại, từ chối dùng lại mật khẩu đó và yêu cầu mật khẩu mới có ít nhất 8 ký tự, chữ hoa, chữ thường và chữ số.
