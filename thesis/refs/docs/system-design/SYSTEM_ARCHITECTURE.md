@@ -33,14 +33,14 @@ flowchart TB
         MW["Global Middlewares\nRequest ID · guardWrites · express.json(100kb)"]
         Sec["Security Middlewares\nsameOrigin · requireAccount · requireMember · RBAC"]
         Val["Zod Validation Middleware (body / query / params)"]
-        Mod["Business Modules\n(auth, organizations, tickets, sla, knowledge, tasks, notifications, backups)"]
+        Mod["Business Modules\n(auth, organizations, tickets, reports, sla, knowledge, tasks, live-support, notifications, backups)"]
         Err["Centralized errorHandler (AppError -> JSON + requestId)"]
         MW --> Sec --> Val --> Mod --> Err
     end
 
     subgraph Data ["Tầng Dữ liệu & Lưu trữ"]
         Pool["mysql2 Connection Pool (UTC timezone 'Z')"]
-        DB[("MySQL 8.4 (21 bảng)")]
+        DB[("MySQL 8.4 (29 Prisma models)")]
         Files["Local/Volume Storage\n(UPLOAD_DIR & BACKUP_DIR)"]
         Pool --> DB
     end
@@ -74,7 +74,7 @@ flowchart TB
   * `deliverStatusMail`: Đọc hàng đợi `ticket_status_mail` để gửi email thông báo trạng thái qua SMTP.
 
 ### 2.3. Giao tiếp Thời gian thực & Polling
-* **Server-Sent Events (SSE):** `GET /api/v1/notifications/stream` giữ kết nối `text/event-stream` (tối đa 8 kết nối/user, heartbeat mỗi 25s, tự đóng nếu tài khoản bị khóa hoặc đổi tổ chức). Khi có ticket/comment/SLA mới trong transaction thành công (`publishNotifications`), backend phát sự kiện `event: inbox\ndata: refresh` để frontend tải lại danh sách thông báo và hiển thị toast.
+* **Server-Sent Events (SSE):** `GET /api/v1/notifications/stream` giữ kết nối `text/event-stream` (tối đa 8 kết nối/user, heartbeat mỗi 25s, tự đóng nếu tài khoản bị khóa hoặc đổi tổ chức). Sự kiện inbox làm mới thông báo; sự kiện `team-chat` làm mới hội thoại nội bộ của người nhận.
 * **Cơ chế Polling / Tải theo sự kiện:**
   * Lịch sao lưu tự động trên trình duyệt Owner hoặc Admin kiểm tra định kỳ mỗi 30 giây (`backup-scheduler.ts` gọi `POST /api/v1/backups/schedule/check`).
   * Live Chat trong ticket tải lại danh sách bình luận khi mở phiếu, sau khi gửi bình luận hoặc khi nhận tín hiệu làm mới.
