@@ -10,6 +10,7 @@ import { usernameInput } from '../auth/username.js';
 
 export const demoProfiles = new Map();
 const text = max => z.string().trim().max(max);
+const todayInVietnam = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 const details = z.object({
   fullName: text(150).min(1),
   username: z.union([z.literal(''), usernameInput]).optional(),
@@ -17,7 +18,7 @@ const details = z.object({
   department: text(100).optional(),
   jobTitle: text(100).optional(),
   location: text(200).optional(),
-  birthDate: z.union([z.literal(''), z.iso.date().refine(date => date <= new Date().toISOString().slice(0, 10))]),
+  birthDate: z.union([z.literal(''), z.iso.date().refine(date => date <= todayInVietnam.format(new Date()))]),
   bio: text(1000),
 }).strict();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2_000_000, files: 1, fields: 0 } }).single('avatar');
@@ -55,11 +56,13 @@ async function find(req) {
     return { account: { ...user, roleCodes: [...new Set(['USER', user.role])] }, profile: demoProfiles.get(id) ?? {} };
   }
   const [rows] = await pool.execute(
-    `SELECT u.phone, p.details, p.avatar_mime AS avatarMime, unit.name AS department,
-       m.position AS jobTitle, unit.work_location AS location
+    `SELECT u.phone, p.details, p.avatar_mime AS avatarMime, COALESCE(unit.name, m.department) AS department,
+       m.position AS jobTitle, unit.work_location AS location, r.description AS roleDescription, d.description AS defaultRoleDescription
      FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
      JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organization_units unit ON unit.organization_id = m.organization_id AND unit.id = m.unit_id
+     LEFT JOIN access_roles r ON r.id = m.access_role_id AND r.organization_id = m.organization_id AND r.archived_at IS NULL
+     LEFT JOIN default_access_roles d ON d.organization_id = m.organization_id AND d.role = CAST(m.role AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci
      WHERE u.id = ?`,
     [id],
   );
@@ -71,6 +74,7 @@ function response({ account, profile }) {
   return {
     ...account, phone: account.phone ?? '',
     details: profile.details ?? {}, avatarMime: profile.avatarMime ?? null,
+    roleDescription: (account.accessRoleId ? profile.roleDescription : profile.defaultRoleDescription) ?? '',
     work: { department: profile.department ?? '', jobTitle: profile.jobTitle ?? '', location: profile.location ?? '' },
   };
 }

@@ -31,7 +31,7 @@ import { Translate, errorKey } from '../../core/i18n/i18n';
                     name="password"
                     [(ngModel)]="password"
                     autocomplete="new-password"
-                    minlength="12"
+                    minlength="8"
                     maxlength="72"
                     required
                   />
@@ -43,7 +43,7 @@ import { Translate, errorKey } from '../../core/i18n/i18n';
                     name="confirmed"
                     [(ngModel)]="confirmed"
                     autocomplete="new-password"
-                    minlength="12"
+                    minlength="8"
                     maxlength="72"
                     required
                   />

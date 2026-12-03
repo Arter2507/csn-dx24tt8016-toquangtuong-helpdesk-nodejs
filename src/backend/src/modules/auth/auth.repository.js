@@ -7,20 +7,21 @@ const accountColumns = 'u.id, u.email, u.username, u.full_name AS fullName, u.is
 async function account(where, values) {
   const [rows] = await pool.execute(
     `SELECT ${accountColumns}, m.role, m.position, m.organization_id AS organizationId, o.name AS organizationName,
-      m.access_role_id AS accessRoleId, r.name AS accessRoleName, r.permissions,
+      m.access_role_id AS accessRoleId, r.name AS accessRoleName, r.data_scope AS dataScope, r.task_scope AS taskScope, r.permissions, d.extra_permissions AS extraPermissions, d.is_active AS defaultActive,
       EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar_mime IS NOT NULL) AS hasAvatar
      FROM users u LEFT JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organizations o ON o.id = m.organization_id
      LEFT JOIN access_roles r ON r.organization_id = m.organization_id AND r.id = m.access_role_id AND r.archived_at IS NULL
+     LEFT JOIN default_access_roles d ON d.organization_id = m.organization_id AND d.role = CAST(m.role AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci
      WHERE ${where} AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
     values,
   );
   if (!rows.length) return null;
-  const { id, email, username, fullName, role, position, organizationId, organizationName, hasAvatar, accessRoleId, accessRoleName, permissions } = rows[0];
+  const { id, email, username, fullName, role, position, organizationId, organizationName, hasAvatar, accessRoleId, accessRoleName, dataScope, taskScope, permissions, extraPermissions, defaultActive } = rows[0];
   return {
     id: Number(id), email, username, fullName, role, position, organizationId, organizationName,
-    accessRoleId: accessRoleId == null ? null : Number(accessRoleId), accessRoleName,
-    permissions: effectivePermissions({ role, accessRoleId, permissions }),
+    accessRoleId: accessRoleId == null ? null : Number(accessRoleId), accessRoleName, dataScope, taskScope,
+    permissions: effectivePermissions({ role, accessRoleId, dataScope, permissions, extraPermissions, defaultActive }),
     hasAvatar: Boolean(hasAvatar), isActive: true,
     status: organizationId ? 'ACTIVE' : 'UNASSIGNED',
     roleCodes: role ? [...new Set([role, 'USER'])] : [],

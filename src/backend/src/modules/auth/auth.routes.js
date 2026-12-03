@@ -30,7 +30,7 @@ if (config.dataSource === 'mysql' && (secret.length < 32 || !Number.isSafeIntege
   throw new Error('MySQL cần JWT_SECRET ít nhất 32 byte và REFRESH_TOKEN_DAYS từ 1 đến 30');
 }
 const password = z.string().min(1).refine(value => Buffer.byteLength(value) <= 72);
-export const newPassword = password.refine(value => value.length >= 12);
+export const newPassword = password.refine(value => value.length >= 8);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const refreshToken = () => randomBytes(32).toString('hex');
 const unauthorized = () => new AppError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập');
@@ -222,6 +222,10 @@ authRoutes.patch('/me/password', requireAccount, validate(z.object({
   const credentials = await authRepository.credentials(req.account.email);
   if (!credentials || !await compare(currentPassword, credentials.passwordHash)) {
     throw new AppError(422, 'INVALID_CREDENTIALS', 'Mật khẩu hiện tại chưa đúng');
+  }
+  if (nextPassword === currentPassword) throw new AppError(422, 'PASSWORD_REUSED');
+  if (!/\p{Lu}/u.test(nextPassword) || !/\p{Ll}/u.test(nextPassword) || !/[0-9]/.test(nextPassword)) {
+    throw new AppError(422, 'PASSWORD_COMPLEXITY');
   }
   if (!await authRepository.changePassword(req.account.id, credentials.passwordHash, await hash(nextPassword, 12))) {
     throw new AppError(409, 'CONFLICT', 'Thông tin tài khoản đã thay đổi');

@@ -13,6 +13,22 @@
 @if (profile(); as user) {
   <div class="profile-overview">
     <section class="panel portal-card profile-photo">
+      <div class="profile-identity">
+        <h2>{{ user.fullName }}</h2>
+        <p>{{ user.email }}</p>
+        @if (user.work.department) {
+          <p class="muted">{{ user.work.department }}</p>
+        }
+        <div class="portal-choices">
+          @if (user.accessRoleName) {
+            <span class="badge">{{ user.accessRoleName }}</span>
+          } @else {
+            @for (role of user.roleCodes; track role) {
+              <span class="badge">{{ roleLabel(role) | t }}</span>
+            }
+          }
+        </div>
+      </div>
       @if (user.avatarMime) {
         <button
           type="button"
@@ -20,7 +36,7 @@
           (click)="viewAvatar()"
           [attr.aria-label]="'profile_view_avatar' | t"
         >
-          <img [src]="avatarUrl()" alt="" width="112" height="112" />
+          <img [src]="avatarUrl()" alt="" width="96" height="96" />
         </button>
       } @else {
         <span class="profile-avatar-placeholder" aria-hidden="true">{{ user.fullName[0] }}</span>
@@ -44,153 +60,252 @@
       </div>
       <small class="muted">{{ 'profile_photo_hint' | t }}</small>
     </section>
-    <section class="panel portal-card profile-summary">
-      <h2>{{ user.fullName }}</h2>
-      <p>{{ user.email }}</p>
-      @if (user.work.jobTitle || user.work.department) {
-        <p class="muted">
-          {{ user.work.jobTitle }}
-          @if (user.work.jobTitle && user.work.department) {
-            ·
-          }
-          {{ user.work.department }}
-        </p>
-      }
-      <div class="portal-choices">
-        @for (role of user.roleCodes; track role) {
-          <span class="badge">{{ roleLabel(role) | t }}</span>
+    <section class="panel portal-card profile-settings">
+      <div class="bookmark-tabs" role="tablist" [attr.aria-label]="'profile' | t">
+        @for (item of tabs; track item) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'profile-tab-' + item"
+            aria-controls="profile-content"
+            [attr.aria-selected]="tab() === item"
+            [attr.tabindex]="tab() === item ? 0 : -1"
+            (click)="tab.set(item)"
+            (keydown)="moveTab($event, item)"
+          >
+            {{ 'profile_tab_' + item | t }}
+          </button>
         }
       </div>
+      <section
+        id="profile-content"
+        class="profile-content"
+        role="tabpanel"
+        [attr.aria-labelledby]="'profile-tab-' + tab()"
+      >
+        @switch (tab()) {
+          @case ('details') {
+            <form class="profile-fields" #details="ngForm" (ngSubmit)="save()">
+              <label class="field"
+                >{{ 'full_name' | t
+                }}<input name="name" [(ngModel)]="draft.fullName" maxlength="150" required
+              /></label>
+              @if (session.mode() === 'mysql') {
+                <label class="field">
+                  {{ 'username' | t }}
+                  <input
+                    name="username"
+                    [(ngModel)]="draft.username"
+                    minlength="3"
+                    maxlength="32"
+                    pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}"
+                    autocapitalize="none"
+                  />
+                  <small class="muted">{{ 'username_help' | t }}</small>
+                </label>
+              }
+              <label class="field"
+                >{{ 'email' | t }}<input type="email" [value]="user.email" readonly /><small
+                  class="muted"
+                  >{{ 'profile_email_policy' | t }}</small
+                ></label
+              >
+              <label class="field"
+                >{{ 'profile_phone' | t
+                }}<input type="tel" name="phone" [(ngModel)]="draft.phone" maxlength="30"
+              /></label>
+              <div class="field">
+                <span>{{ 'profile_birth' | t }}</span>
+                <app-unified-date-picker
+                  [label]="'profile_birth' | t"
+                  [days]="draft.birthDate ? [draft.birthDate] : []"
+                  [max]="today"
+                  (daysChange)="draft.birthDate = $event[0] ?? ''"
+                />
+              </div>
+              <label class="field wide"
+                >{{ 'profile_bio' | t
+                }}<textarea name="bio" [(ngModel)]="draft.bio" maxlength="1000"></textarea>
+              </label>
+              <div class="wide">
+                <button
+                  class="primary"
+                  type="submit"
+                  [disabled]="pending() || details.invalid || !profileDirty()"
+                >
+                  {{ 'save_changes' | t }}
+                </button>
+              </div>
+            </form>
+          }
+          @case ('roles') {
+            <h2>{{ 'profile_tab_roles' | t }}</h2>
+            <dl class="iam-fields iam-metadata">
+              <div>
+                <dt>{{ 'profile_department' | t }}</dt>
+                <dd>{{ user.work.department || '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'profile_job' | t }}</dt>
+                <dd>{{ user.work.jobTitle || '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'profile_location' | t }}</dt>
+                <dd>{{ user.work.location || '—' }}</dd>
+              </div>
+            </dl>
+            <div class="table-scroll">
+              <table class="profile-role-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'role' | t }}</th>
+                    <th scope="col">{{ 'access_data_scope_label' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (user.accessRoleName) {
+                    <tr>
+                      <th scope="row">{{ user.accessRoleName }}</th>
+                      <td>
+                        @if (user.dataScope) {
+                          <strong>{{ 'access_data_scope_' + user.dataScope | t }}</strong>
+                        }
+                        @if (user.roleDescription) {
+                          <p>{{ user.roleDescription }}</p>
+                        }
+                        @if (!user.dataScope && !user.roleDescription) {
+                          &mdash;
+                        }
+                      </td>
+                    </tr>
+                  } @else {
+                    @for (role of user.roleCodes; track role) {
+                      <tr>
+                        <th scope="row">{{ roleLabel(role) | t }}</th>
+                        <td>
+                          {{
+                            role === user.role && user.roleDescription
+                              ? user.roleDescription
+                              : ('profile_role_' + role | t)
+                          }}
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @case ('security') {
+            @if (session.account()) {
+              @let checks = passwordChecks();
+              <form class="profile-security" (ngSubmit)="password()">
+                <input
+                  name="account"
+                  autocomplete="username"
+                  [value]="user.username || user.email"
+                  hidden
+                  readonly
+                />
+                @for (input of passwordFields; track input.field) {
+                  @let field = input.field;
+                  @let errorId = 'profile-password-error-' + field;
+                  @let fieldError =
+                    field === 'current'
+                      ? passwordError() === 'api_INVALID_CREDENTIALS'
+                        ? passwordError()
+                        : passwordTouched.current && !passwords.current
+                          ? 'password_current_required'
+                          : ''
+                      : field === 'next'
+                        ? (passwordError() === 'api_INVALID_CREDENTIALS' ? '' : passwordError()) ||
+                          (passwords.next && !checks.different && passwords.current
+                            ? 'api_PASSWORD_REUSED'
+                            : passwords.next && (!checks.length || !checks.complexity)
+                              ? 'password_new_invalid'
+                              : '')
+                        : (passwords.confirmation || passwordTouched.confirmation) && !checks.match
+                          ? 'password_mismatch'
+                          : '';
+                  <div class="field">
+                    <label [for]="'profile-password-' + field"
+                      >{{ input.label | t }} <span aria-hidden="true">*</span></label
+                    >
+                    <div class="profile-password-input">
+                      <input
+                        [id]="'profile-password-' + field"
+                        [type]="visible[field] ? 'text' : 'password'"
+                        [attr.autocomplete]="input.autocomplete"
+                        [name]="field"
+                        [ngModel]="passwords[field]"
+                        (ngModelChange)="passwords[field] = $event; passwordError.set('')"
+                        (blur)="passwordTouched[field] = true"
+                        [attr.aria-invalid]="fieldError ? 'true' : null"
+                        [attr.aria-describedby]="fieldError ? errorId : null"
+                        [readOnly]="pending()"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="icon-button"
+                        (click)="visible[field] = !visible[field]"
+                        [attr.aria-pressed]="visible[field]"
+                        [attr.aria-label]="
+                          (visible[field] ? 'hide_password' : 'show_password')
+                            | t: { field: (input.label | t) }
+                        "
+                      >
+                        <i
+                          class="bi"
+                          [class]="visible[field] ? 'bi-eye-slash' : 'bi-eye'"
+                          aria-hidden="true"
+                        ></i>
+                      </button>
+                    </div>
+                    @if (fieldError) {
+                      <small class="profile-password-error" [id]="errorId">{{
+                        fieldError | t
+                      }}</small>
+                    }
+                  </div>
+                  @if (field === 'next') {
+                    <ul
+                      class="profile-password-checklist"
+                      [attr.aria-label]="'password_checklist' | t"
+                      aria-live="polite"
+                    >
+                      @for (rule of passwordRules; track rule) {
+                        <li [class.is-met]="checks[rule]">
+                          <i
+                            class="bi"
+                            [class]="checks[rule] ? 'bi-check-circle-fill' : 'bi-circle'"
+                            aria-hidden="true"
+                          ></i>
+                          <span class="visually-hidden">{{
+                            (checks[rule] ? 'password_rule_met' : 'password_rule_unmet') | t
+                          }}</span>
+                          {{ 'password_rule_' + rule | t }}
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+                <button
+                  class="modal-primary"
+                  type="submit"
+                  [disabled]="!passwordValid() || pending()"
+                >
+                  {{ 'change_password' | t }}
+                </button>
+              </form>
+            } @else {
+              <p class="muted">{{ 'profile_security_demo' | t }}</p>
+            }
+          }
+        }
+      </section>
     </section>
   </div>
-
-  <div class="bookmark-tabs" role="tablist" [attr.aria-label]="'profile' | t">
-    @for (item of tabs; track item) {
-      <button
-        type="button"
-        role="tab"
-        [id]="'profile-tab-' + item"
-        aria-controls="profile-content"
-        [attr.aria-selected]="tab() === item"
-        [attr.tabindex]="tab() === item ? 0 : -1"
-        (click)="tab.set(item)"
-        (keydown)="moveTab($event, item)"
-      >
-        {{ 'profile_tab_' + item | t }}
-      </button>
-    }
-  </div>
-  <section
-    id="profile-content"
-    class="panel portal-card"
-    role="tabpanel"
-    [attr.aria-labelledby]="'profile-tab-' + tab()"
-  >
-    @switch (tab()) {
-      @case ('details') {
-        <form class="profile-fields" #details="ngForm" (ngSubmit)="save()">
-          <label class="field"
-            >{{ 'full_name' | t
-            }}<input name="name" [(ngModel)]="draft.fullName" maxlength="150" required
-          /></label>
-          <label class="field"
-            >{{ 'email' | t }}<input type="email" [value]="user.email" readonly /><small
-              class="muted"
-              >{{ 'profile_email_policy' | t }}</small
-            ></label
-          >
-          @if (session.mode() === 'mysql') {
-            <label class="field">
-              {{ 'username' | t }}
-              <input
-                name="username"
-                [(ngModel)]="draft.username"
-                minlength="3"
-                maxlength="32"
-                pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}"
-                autocapitalize="none"
-              />
-              <small class="muted">{{ 'username_help' | t }}</small>
-            </label>
-          }
-          <label class="field"
-            >{{ 'profile_phone' | t
-            }}<input type="tel" name="phone" [(ngModel)]="draft.phone" maxlength="30"
-          /></label>
-          <label class="field"
-            >{{ 'profile_birth' | t }}<input type="date" name="birth" [(ngModel)]="draft.birthDate"
-          /></label>
-          <label class="field wide"
-            >{{ 'profile_bio' | t
-            }}<textarea name="bio" [(ngModel)]="draft.bio" maxlength="1000"></textarea>
-          </label>
-          <div class="wide">
-            <button class="primary" type="submit" [disabled]="pending() || details.invalid">
-              {{ 'save_changes' | t }}
-            </button>
-          </div>
-        </form>
-      }
-      @case ('roles') {
-        <h2>{{ 'profile_tab_roles' | t }}</h2>
-        <dl class="iam-fields iam-metadata">
-          <div>
-            <dt>{{ 'profile_department' | t }}</dt>
-            <dd>{{ user.work.department || '—' }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'profile_job' | t }}</dt>
-            <dd>{{ user.work.jobTitle || '—' }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'profile_location' | t }}</dt>
-            <dd>{{ user.work.location || '—' }}</dd>
-          </div>
-        </dl>
-        <ul class="portal-updates">
-          @for (role of user.roleCodes; track role) {
-            <li>
-              <strong>{{ roleLabel(role) | t }}</strong
-              ><span class="muted">{{ 'profile_role_' + role | t }}</span>
-            </li>
-          }
-        </ul>
-      }
-      @case ('security') {
-        @if (session.account()) {
-          <form #passwordForm="ngForm" class="profile-fields" (ngSubmit)="password()">
-            <label class="field"
-              >{{ 'current_password' | t
-              }}<input
-                type="password"
-                autocomplete="current-password"
-                name="current"
-                [(ngModel)]="currentPassword"
-                required
-            /></label>
-            <label class="field"
-              >{{ 'new_password' | t
-              }}<input
-                type="password"
-                autocomplete="new-password"
-                name="new"
-                [(ngModel)]="nextPassword"
-                minlength="12"
-                maxlength="72"
-                required
-            /></label>
-            <div class="wide">
-              <button type="submit" class="primary" [disabled]="passwordForm.invalid || pending()">
-                {{ 'change_password' | t }}
-              </button>
-            </div>
-          </form>
-        } @else {
-          <p class="muted">{{ 'profile_security_demo' | t }}</p>
-        }
-      }
-    }
-  </section>
   @if (user.avatarMime) {
     <dialog #avatarDialog class="profile-avatar-view" [attr.aria-label]="'profile_view_avatar' | t">
       <button type="button" class="secondary" (click)="closeAvatar()">{{ 'close' | t }}</button>

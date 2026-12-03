@@ -9,6 +9,8 @@ import { memberRoleLabel, memberRoles } from '../../shared/data/iam';
 import { errorKey, Translate } from '../../core/i18n/i18n';
 import { Preferences } from '../../core/preferences/preferences';
 import { Account, Session } from '../../core/auth/session';
+import { calendarDay } from '../../shared/date/calendar-date';
+import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
 
 type Tab = 'details' | 'roles' | 'security';
 type Details = {
@@ -20,12 +22,14 @@ interface Profile extends Account {
   work: { department: string; jobTitle: string; location: string };
   details: Partial<Details>;
   avatarMime: string | null;
+  roleDescription: string;
 }
 const url = '/api/v1/profile';
 
 @Component({
-  imports: [FormsModule, Translate],
+  imports: [FormsModule, Translate, UnifiedDatePicker],
   templateUrl: './profile.html',
+  styleUrl: './profile.css',
 })
 export class ProfilePage {
   private readonly http = inject(HttpClient);
@@ -48,8 +52,36 @@ export class ProfilePage {
     birthDate: '',
     bio: '',
   };
-  currentPassword = '';
-  nextPassword = '';
+  readonly today = calendarDay.format(new Date());
+  private original = JSON.stringify(this.draft);
+  readonly passwordFields = [
+    { field: 'current', label: 'current_password', autocomplete: 'current-password' },
+    { field: 'next', label: 'new_password', autocomplete: 'new-password' },
+    { field: 'confirmation', label: 'confirm_new_password', autocomplete: 'new-password' },
+  ] as const;
+  readonly passwords = { current: '', next: '', confirmation: '' };
+  readonly visible = { current: false, next: false, confirmation: false };
+  readonly passwordError = signal('');
+  readonly passwordRules = ['different', 'length', 'complexity', 'match'] as const;
+  readonly passwordTouched = { current: false, next: false, confirmation: false };
+
+  passwordChecks() {
+    const { current, next, confirmation } = this.passwords;
+    return {
+      different: !!current && !!next && current !== next,
+      length: next.length >= 8 && new TextEncoder().encode(next).length <= 72,
+      complexity: /\p{Lu}/u.test(next) && /\p{Ll}/u.test(next) && /[0-9]/.test(next),
+      match: !!next && next === confirmation,
+    };
+  }
+
+  passwordValid() {
+    return Object.values(this.passwordChecks()).every(Boolean);
+  }
+
+  profileDirty() {
+    return JSON.stringify(this.draft) !== this.original;
+  }
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.load());
@@ -70,6 +102,7 @@ export class ProfilePage {
       birthDate: profile.details.birthDate ?? '',
       bio: profile.details.bio ?? '',
     });
+    this.original = JSON.stringify(this.draft);
   }
 
   load() {
@@ -125,7 +158,7 @@ export class ProfilePage {
   }
 
   save() {
-    if (!this.begin()) return;
+    if (!this.profileDirty() || !this.begin()) return;
     this.http
       .patch<ApiResponse<Profile>>(url, this.draft, { params: this.params })
       .pipe(
@@ -173,13 +206,14 @@ export class ProfilePage {
   }
 
   password() {
-    if (!this.begin()) return;
+    if (!this.passwordValid() || !this.begin()) return;
+    this.passwordError.set('');
     this.session
-      .changePassword(this.currentPassword, this.nextPassword)
+      .changePassword(this.passwords.current, this.passwords.next)
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.pending.set(false)),
       )
-      .subscribe({ error: (error) => this.error.set(errorKey(error)) });
+      .subscribe({ error: (error) => this.passwordError.set(errorKey(error)) });
   }
 }

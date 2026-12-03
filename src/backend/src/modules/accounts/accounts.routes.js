@@ -1,22 +1,22 @@
 import { AppError } from '../../shared/errors.js';
 import { pool } from '../../database/pool.js';
-import { isDispatcher } from '../organizations/permissions.js';
+import { isDispatcher, isTechnician } from '../organizations/permissions.js';
 import { ticketParticipantScope } from '../tickets/unit-scope.js';
 import { manageableMember, manageOrganization, members } from '../organizations/members.repository.js';
 
 export async function accountsDirectory(req, res) {
   const { id, organizationId } = req.account;
-  const scope = isDispatcher(req.account) ? { sql: 'TRUE', args: [] } : ticketParticipantScope(req.account, 't');
+  const scope = ticketParticipantScope(req.account, 't');
   const [rows] = await pool.execute(
     `SELECT u.id, u.full_name AS fullName, u.is_active AS isActive, m.role, COALESCE(unit.name, m.department) AS department, m.position
      FROM users u JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organization_units unit ON unit.organization_id = m.organization_id AND unit.id = m.unit_id
-     WHERE m.organization_id = ? AND (u.id = ? OR EXISTS (
+     WHERE m.organization_id = ? AND (u.id = ? OR (? AND m.role = 'TECHNICIAN') OR EXISTS (
        SELECT 1 FROM tickets t WHERE t.archived_at IS NULL AND (u.id = t.requester_id OR u.id = t.assignee_id)
          AND t.requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
          AND ${scope.sql}
      )) ORDER BY u.id`,
-    [organizationId, id, organizationId, ...scope.args],
+    [organizationId, id, isDispatcher(req.account), organizationId, ...scope.args],
   );
   res.json({ success: true, data: rows.map(row => ({ ...row, id: Number(row.id), isActive: Boolean(row.isActive) })), meta: null });
 }
@@ -35,7 +35,7 @@ export const technicianCategories = {
     const ids = [...new Set(req.validated.body.categoryIds)];
     await manageOrganization(req.account, async (conn, actor, organization) => {
       const member = await manageableMember(conn, actor, id, organization.id);
-      if (member.role !== 'TECHNICIAN') throw new AppError(422, 'INVALID_ASSIGNEE', 'Tài khoản cần có vai trò chuyên viên kỹ thuật');
+      if (!isTechnician(member)) throw new AppError(422, 'INVALID_ASSIGNEE', 'Tài khoản cần có vai trò chuyên viên kỹ thuật');
       if (ids.length) {
         const [categories] = await conn.execute(
           `SELECT id FROM categories WHERE id IN (${ids.map(() => '?').join(',')})`, ids,
