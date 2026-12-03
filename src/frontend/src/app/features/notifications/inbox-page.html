@@ -21,7 +21,11 @@
   @if (!session.account()) {
     <label class="field notification-account">
       <span>{{ 'choose_account' | t }}</span>
-      <select [ngModel]="inbox.demoAccount()" (ngModelChange)="chooseNotificationAccount($event)">
+      <select
+        appCustomSelect
+        [ngModel]="inbox.demoAccount()"
+        (ngModelChange)="chooseNotificationAccount($event)"
+      >
         @for (user of rows; track user.id) {
           <option [ngValue]="user.id">{{ i18n.personKey(user) | t }}</option>
         }

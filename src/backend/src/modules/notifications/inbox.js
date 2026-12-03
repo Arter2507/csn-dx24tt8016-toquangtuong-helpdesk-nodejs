@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { pool } from '../../database/pool.js';
 import { validate } from '../../middlewares/validate.js';
 import { currentAccount } from '../auth/auth.routes.js';
+import { hasPermission } from '../organizations/permissions.js';
+import { ticketParticipantScope } from '../tickets/unit-scope.js';
 
 const changes = new EventEmitter();
 changes.setMaxListeners(0);
@@ -25,6 +27,10 @@ export function publishNotifications(conn) {
 
 export function discardNotifications(conn) {
   pending.delete(conn);
+}
+
+export function publishTeamChat(organizationId, recipients) {
+  for (const id of new Set(recipients)) changes.emit(`team-chat:${organizationId}:${id}`);
 }
 
 export function publishTickets(organizationId) {
@@ -83,9 +89,15 @@ notificationRoutes.get('/stream', (req, res) => {
   changes.on(key, send);
   const ticketsKey = 'tickets:' + req.account.organizationId;
   changes.on(ticketsKey, sendTickets);
+  const teamKey = `team-chat:${req.account.organizationId}:${key}`;
+  const refreshTeam = () => {
+    if (!res.writableEnded) res.write('event: team-chat\ndata: refresh\n\n');
+  };
+  changes.on(teamKey, refreshTeam);
   res.on('close', () => {
     changes.off(key, send);
     changes.off(ticketsKey, sendTickets);
+    changes.off(teamKey, refreshTeam);
     for (const chatKey of chatKeys) changes.off(chatKey, refreshLiveSupport);
     clearInterval(heartbeat);
     const count = streams.get(key) - 1;
@@ -95,9 +107,17 @@ notificationRoutes.get('/stream', (req, res) => {
 });
 
 notificationRoutes.get('/', async (req, res) => {
+  const actor = req.account;
+  const scope = ticketParticipantScope(actor, 't');
   const [rows] = await pool.execute(
     `SELECT id, ticket_id AS ticketId, type, title, body AS status, read_at AS readAt, created_at AS createdAt
-     FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 100`, [req.account.id],
+     FROM notifications n WHERE n.user_id = ?
+       AND ((n.ticket_id IS NULL AND (n.type <> 'LIVE_SUPPORT_QUEUED' OR ?)) OR
+         (? AND EXISTS (SELECT 1 FROM tickets t WHERE t.id = n.ticket_id AND t.archived_at IS NULL
+             AND t.requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
+             AND ${scope.sql})))
+     ORDER BY created_at DESC, id DESC LIMIT 100`,
+    [actor.id, hasPermission(actor, 'chat:queue'), hasPermission(actor, 'ticket:view'), actor.organizationId, ...scope.args],
   );
   res.json({ success: true, data: rows.map(row => ({ ...row, id: Number(row.id), ticketId: Number(row.ticketId) || null })), meta: null });
 });

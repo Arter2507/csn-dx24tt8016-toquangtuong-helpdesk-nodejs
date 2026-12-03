@@ -93,7 +93,7 @@
           routerLink="/help-center/knowledge"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
-          ><i class="bi bi-book" aria-hidden="true"></i>{{ 'knowledge' | t }}</a
+          ><i class="bi bi-book" aria-hidden="true"></i>{{ 'knowledge_blog' | t }}</a
         >
         <a routerLink="/help-center/faq" routerLinkActive="active" ariaCurrentWhenActive="page"
           ><i class="bi bi-question-circle" aria-hidden="true"></i>{{ 'frequently_asked' | t }}</a
@@ -242,6 +242,7 @@
 </div>
 
 <ng-template #accountControls>
+  <app-team-chat />
   <app-notification-bell
     [basePath]="portalBase()"
     class="topbar-notifications"

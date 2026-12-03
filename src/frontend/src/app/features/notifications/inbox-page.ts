@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,7 +12,7 @@ import { Loading } from '../../shared/ui/loading';
 import { Notifications } from './notifications';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, Translate, Loading],
+  imports: [CustomSelect, DatePipe, FormsModule, RouterLink, Translate, Loading],
   templateUrl: './inbox-page.html',
 })
 export class InboxPage implements OnInit {

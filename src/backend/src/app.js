@@ -2,6 +2,7 @@ import express from 'express';
 import { profileRoutes } from './modules/accounts/profile.routes.js';
 import { taskRoutes } from './modules/tasks/task.routes.js';
 import { guardWrites } from './modules/backups/maintenance.js';
+import { reportRoutes } from './modules/tickets/reports.routes.js';
 import { backupRoutes } from './modules/backups/backup.routes.js';
 import { authRoutes, requireAccount, sameOrigin } from './modules/auth/auth.routes.js';
 import { requireAdmin, requireMember, requirePermission, requireOwner } from './modules/organizations/permissions.js';
@@ -31,6 +32,7 @@ import { knowledgeRoutes } from './modules/knowledge/routes.js';
 import { ticketsMysql } from './modules/tickets/mysql.repository.js';
 import { discardFailedUpload, receiveTicket, sendAttachment } from './modules/tickets/attachments.js';
 import { slaRoutes } from './modules/sla/sla.routes.js';
+import { teamChatRoutes } from './modules/organizations/team-chat.routes.js';
 import { liveSupportRoutes } from './modules/live-support/live-support.routes.js';
 
 const useMysql = config.dataSource === 'mysql';
@@ -70,6 +72,7 @@ if (useMysql) {
   app.use('/api/v1/settings/sla', requirePermission('settings:sla'), slaRoutes);
   app.get('/api/v1/directory', accountsDirectory);
   app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/team-chat', teamChatRoutes);
   app.use('/api/v1/live-support', liveSupportRoutes);
   app.get('/api/v1/users/:id/categories', requireAdmin, validate(idSchema, 'params'), technicianCategories.list);
   app.put('/api/v1/users/:id/categories', requireAdmin, validate(idSchema, 'params'),
@@ -78,12 +81,14 @@ if (useMysql) {
   app.use('/api/v1/organizations', organizationRoutes);
   app.use('/api/v1/users', memberRoutes);
   app.get('/api/v1/tickets/:ticketId/attachments/:attachmentId', requirePermission('ticket:view'), sendAttachmentFromMysql);
+  app.get('/api/v1/tickets/:ticketId/mentions', requirePermission('ticket:comment'), ticketComments.mentions);
   app.get('/api/v1/tickets/:ticketId/comments', requirePermission('ticket:view'), ticketComments.list);
-  app.post('/api/v1/tickets/:ticketId/comments', requirePermission('ticket:comment'), ticketComments.create);
+  app.post('/api/v1/tickets/:ticketId/comments', requirePermission('ticket:comment'), receiveTicket, ticketComments.create, discardFailedUpload);
   app.post('/api/v1/tickets/:ticketId/supplement', requirePermission('ticket:comment'), receiveTicket, ticketComments.supplement, discardFailedUpload);
   app.post('/api/v1/tickets/archive', requirePermission('ticket:archive'));
   registerTicketActions(app);
   app.patch('/api/v1/tickets/:id', (_req, _res, next) => next(new AppError(403, 'TICKET_IMMUTABLE')));
+  app.use('/api/v1/reports', requirePermission('report:list'), reportRoutes);
   app.use('/api/v1/reports/tickets', requirePermission('report:list'), asyncResourceRoutes({
     repository: ticketsMysql,
     listOnly: true,
@@ -107,7 +112,7 @@ if (useMysql) {
     try {
       const [usersPage, ticketsPage, categoriesPage] = await Promise.all([
         members.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc' }, req.account),
-        ticketsMysql.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc' }),
+        ticketsMysql.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc' }, req.account),
         mysqlRepository.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc', isActive: undefined }),
       ]);
       res.set('Cache-Control', 'no-store').json({

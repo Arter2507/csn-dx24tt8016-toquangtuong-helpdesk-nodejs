@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { Session } from '../core/auth/session';
 import { BackupScheduler } from '../features/backups/backup-scheduler';
 import { Preferences } from '../core/preferences/preferences';
+import { TeamChat } from '../features/notifications/team-chat';
 import { NotificationBell } from '../features/notifications/notification-bell';
 import { Notifications } from '../features/notifications/notifications';
 import { NetworkProgress } from '../core/http/network-progress';
@@ -22,6 +23,7 @@ import { memberRoleLabel } from '../shared/data/iam';
     RouterLinkActive,
     RouterOutlet,
     NotificationBell,
+    TeamChat,
     NgTemplateOutlet,
   ],
   templateUrl: './shell.html',
@@ -89,6 +91,7 @@ export class Shell {
           icon: 'bi-ticket-perforated',
         },
         { path: '/admin-management/tasks', label: 'agent_desk', icon: 'bi-kanban' },
+        { path: '/admin-management/live-support', label: 'live_support', icon: 'bi-chat-dots' },
         { path: '/admin-management/knowledge', label: 'knowledge', icon: 'bi-book' },
         { path: '/admin-management/notifications', label: 'notifications', icon: 'bi-bell' },
       ],
@@ -96,7 +99,6 @@ export class Shell {
     {
       label: 'administration',
       links: [
-        { path: '/admin-management/live-support', label: 'live_support', icon: 'bi-chat-dots' },
         { path: '/admin-management/categories', label: 'categories', icon: 'bi-tags' },
         { path: '/admin-management/reports', label: 'reports', icon: 'bi-bar-chart' },
         { path: '/admin-management/backup', label: 'backups_2', icon: 'bi-database' },
@@ -236,7 +238,7 @@ export class Shell {
     if (path === '/admin-management' && this.session.account()?.accessRoleId) return false;
     if (path === '/admin-management/backup') return this.session.allows('ADMIN');
     if (path === '/admin-management/tasks')
-      return this.staffAccess() && !this.session.account()?.accessRoleId;
+      return this.staffAccess() && this.session.can('task:list', 'ticket:assign');
     if (path === '/admin-management/knowledge')
       return this.session.mode() === 'mysql' && !this.session.hasRole('DISPATCHER');
     return true;

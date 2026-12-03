@@ -24,6 +24,8 @@ const inboxUrl = '/api/v1/notifications';
 export function notificationLabel(item: NotificationRecord) {
   if (item.type === 'TICKET_CREATED') return 'notification_ticket_created';
   if (item.type === 'TICKET_SUBMITTED') return 'ticket_submitted';
+  if (item.type === 'IT_MENTION') return 'team_mention_notification';
+  if (item.type === 'TICKET_REOPENED') return 'ticket_quality_alert';
   if (item.type === 'COMMENT_ADDED') return 'notification_comment';
   if (item.type === 'INFO_REQUESTED') return 'notification_info_requested';
   if (item.type === 'INFO_RECEIVED') return 'notification_info_received';
@@ -48,6 +50,8 @@ export class Notifications {
   private readonly refreshRequests = new Subject<void>();
   private readonly ticketEvents = new Subject<void>();
   readonly ticketChanges = this.ticketEvents.asObservable();
+  private readonly teamEvents = new Subject<void>();
+  readonly teamChanges = this.teamEvents.asObservable();
   private readonly liveSupportEvents = new Subject<void>();
   readonly liveSupportChanges = this.liveSupportEvents.asObservable();
   private readonly records = signal<NotificationRecord[]>([]);
@@ -109,6 +113,7 @@ export class Notifications {
         stream = new EventSource(inboxUrl + '/stream');
         stream.addEventListener('inbox', () => streamChanges.next());
         stream.addEventListener('tickets', () => this.ticketEvents.next());
+        stream.addEventListener('team-chat', () => this.teamEvents.next());
         stream.addEventListener('live-support', () => this.liveSupportEvents.next());
         stream.onerror = () => {
           reconnectAfter = Date.now() + 3000;
