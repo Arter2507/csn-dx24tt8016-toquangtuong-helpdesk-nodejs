@@ -68,6 +68,7 @@ model Organization {
   members     OrganizationMember[]
   units       OrganizationUnit[]
   accessRoles AccessRole[]
+  defaultAccessRoles DefaultAccessRole[]
   slaSettings SlaSettings?
   liveSupport LiveSupportSession[]
   knowledgeArticles KnowledgeArticle[]
@@ -94,6 +95,7 @@ model OrganizationUnit {
   parent OrganizationUnit? @relation("UnitTree", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_org_units_parent")
   children OrganizationUnit[] @relation("UnitTree")
   members OrganizationMember[]
+  routedTickets Ticket[]
 
   @@unique([organizationId, code], map: "uq_org_units_code")
   @@unique([organizationId, id], map: "uq_org_units_id")
@@ -101,11 +103,20 @@ model OrganizationUnit {
   @@map("organization_units")
 }
 
+enum AccessDataScope {
+  PERSONAL
+  DEPARTMENT
+  ORGANIZATION
+}
+
 model AccessRole {
   id             BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   organizationId Int @map("organization_id") @db.UnsignedTinyInt
   name           String @db.VarChar(80)
+  description    String @default("") @db.VarChar(500)
   baseRole       MemberRole @map("base_role")
+  dataScope      AccessDataScope? @map("data_scope")
+  taskScope      AccessDataScope? @map("task_scope")
   permissions    Json
   archivedAt     DateTime? @map("archived_at") @db.DateTime(3)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_access_roles_org")
@@ -114,6 +125,18 @@ model AccessRole {
   @@unique([organizationId, name], map: "uq_access_roles_name")
   @@unique([organizationId, id], map: "uq_access_roles_id")
   @@map("access_roles")
+}
+
+model DefaultAccessRole {
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  role MemberRole
+  description String @default("") @db.VarChar(500)
+  extraPermissions Json @map("extra_permissions")
+  isActive Boolean @default(true) @map("is_active")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_default_access_roles_org")
+
+  @@id([organizationId, role])
+  @@map("default_access_roles")
 }
 
 model OrganizationMember {
@@ -193,6 +216,7 @@ model AuthSession {
 }
 
 model Category {
+  requireResolutionImage Boolean @default(false) @map("require_resolution_image")
   id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
   code      String   @unique @db.VarChar(30)
   name      String   @db.VarChar(100)
@@ -212,6 +236,7 @@ model Category {
 }
 
 model KnowledgeArticle {
+  contentType KnowledgeContentType @default(GUIDE) @map("content_type")
   organizationId Int @map("organization_id") @db.UnsignedTinyInt
   authorId BigInt? @map("author_id") @db.UnsignedBigInt
   status KnowledgeStatus @default(PUBLISHED)
@@ -279,6 +304,9 @@ model Ticket {
   displayCode String    @unique(map: "uq_tickets_display_code") @map("display_code") @db.VarChar(40)
   requesterId BigInt    @map("requester_id") @db.UnsignedBigInt
   assigneeId  BigInt?   @map("assignee_id") @db.UnsignedBigInt
+  handlingUnitId BigInt? @map("handling_unit_id") @db.UnsignedBigInt
+  manualRouting Boolean @default(false) @map("manual_routing")
+  handlingUnit OrganizationUnit? @relation(fields: [handlingUnitId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ticket_handling_unit")
   categoryId  BigInt    @map("category_id") @db.UnsignedBigInt
   title       String    @db.VarChar(200)
   description String    @db.Text
@@ -319,6 +347,7 @@ model Ticket {
   @@index([responseDueAt], map: "idx_tickets_response_due")
   @@index([resolutionDueAt], map: "idx_tickets_resolution_due")
   @@index([categoryId, createdAt, id], map: "idx_tickets_category_created")
+  @@index([handlingUnitId, status, assigneeId], map: "idx_ticket_handling_unit")
   @@map("tickets")
 }
 
@@ -333,6 +362,7 @@ model TicketNumberRule {
 }
 
 model TicketComment {
+  kind TicketCommentKind @default(COMMENT)
   id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
   ticketId  BigInt   @map("ticket_id") @db.UnsignedBigInt
   authorId  BigInt   @map("author_id") @db.UnsignedBigInt
@@ -397,12 +427,14 @@ enum LiveSupportState {
   WAITING
   HUMAN
   CLOSED
+  WAITING_AGENT
 }
 
 enum LiveSupportCloseReason {
   IDLE
   DISPATCHER
   CONVERTED
+  BOT_RESOLVED
 }
 
 enum LiveSupportSender {
@@ -423,6 +455,7 @@ model LiveSupportSession {
   lastActivityAt DateTime @map("last_activity_at") @db.DateTime(3)
   createdAt      DateTime @map("created_at") @db.DateTime(3)
   closedAt       DateTime? @map("closed_at") @db.DateTime(3)
+  botMisses      Int @default(0) @map("bot_misses") @db.UnsignedTinyInt
   closeReason    LiveSupportCloseReason? @map("close_reason")
   rating         Int? @db.UnsignedTinyInt
 
@@ -442,6 +475,7 @@ model LiveSupportMessage {
   id         BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   sessionId  BigInt @map("session_id") @db.UnsignedBigInt
   sender     LiveSupportSender
+  articleId  BigInt? @map("article_id") @db.UnsignedBigInt
   body       String @db.VarChar(2000)
   createdAt  DateTime @map("created_at") @db.DateTime(3)
 
@@ -537,4 +571,42 @@ model TaskTicketLink {
   @@id([taskId, ticketId])
   @@index([ticketId], map: "idx_task_ticket_ticket")
   @@map("task_ticket_links")
+}
+
+enum TicketCommentKind {
+  COMMENT
+  WORKLOG
+  RESOLUTION
+}
+
+enum KnowledgeContentType {
+  FAQ
+  GUIDE
+  PROCEDURE
+  ANNOUNCEMENT
+}
+
+model KnowledgeArticleFeedback {
+  articleId BigInt @map("article_id") @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  reason String @db.VarChar(20)
+  body String @db.VarChar(1000)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)
+
+  @@id([articleId, userId])
+  @@map("knowledge_article_feedback")
+}
+
+model TeamMessage {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  senderId BigInt @map("sender_id") @db.UnsignedBigInt
+  recipientId BigInt? @map("recipient_id") @db.UnsignedBigInt
+  unitId BigInt? @map("unit_id") @db.UnsignedBigInt
+  body String @db.VarChar(2000)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([organizationId, unitId, id], map: "idx_team_unit")
+  @@index([organizationId, senderId, recipientId, id], map: "idx_team_dm")
+  @@map("team_messages")
 }

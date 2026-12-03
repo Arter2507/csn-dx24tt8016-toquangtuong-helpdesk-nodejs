@@ -36,6 +36,7 @@ DROP TABLE IF EXISTS auth_sessions;
 DROP TABLE IF EXISTS organization_members;
 DROP TABLE IF EXISTS organization_units;
 DROP TABLE IF EXISTS sla_settings;
+DROP TABLE IF EXISTS default_access_roles;
 DROP TABLE IF EXISTS organizations;
 DROP TABLE IF EXISTS user_roles;
 DROP TABLE IF EXISTS roles;
@@ -163,6 +164,7 @@ CREATE TABLE auth_sessions (
 -- categories / technician_categories
 -- ---------------------------------------------------------------------------
 CREATE TABLE categories (
+  require_resolution_image BOOLEAN NOT NULL DEFAULT FALSE,
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(30) NOT NULL,
   name VARCHAR(100) NOT NULL,
@@ -200,6 +202,7 @@ CREATE TABLE technician_categories (
 -- tickets
 -- ---------------------------------------------------------------------------
 CREATE TABLE knowledge_articles (
+  content_type ENUM('FAQ','GUIDE','PROCEDURE','ANNOUNCEMENT') NOT NULL DEFAULT 'GUIDE',
   organization_id TINYINT UNSIGNED NOT NULL,
   author_id BIGINT UNSIGNED NULL,
   status ENUM('DRAFT','PENDING_REVIEW','PUBLISHED') NOT NULL DEFAULT 'PUBLISHED',
@@ -300,6 +303,7 @@ INSERT INTO ticket_number_rules (category_id) VALUES (0);
 -- ticket_comments
 -- ---------------------------------------------------------------------------
 CREATE TABLE ticket_comments (
+  kind ENUM('COMMENT','WORKLOG','RESOLUTION') NOT NULL DEFAULT 'COMMENT',
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   ticket_id BIGINT UNSIGNED NOT NULL,
   author_id BIGINT UNSIGNED NOT NULL,
@@ -558,3 +562,56 @@ ALTER TABLE organization_members
     REFERENCES access_roles(organization_id, id);
 
 ALTER TABLE organization_units ADD COLUMN updated_at DATETIME(3) NULL;
+
+ALTER TABLE tickets
+  ADD COLUMN handling_unit_id BIGINT UNSIGNED NULL,
+  ADD COLUMN manual_routing BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD KEY idx_ticket_handling_unit (handling_unit_id, status, assignee_id),
+  ADD CONSTRAINT fk_ticket_handling_unit FOREIGN KEY (handling_unit_id) REFERENCES organization_units(id);
+
+ALTER TABLE access_roles ADD COLUMN description VARCHAR(500) NOT NULL DEFAULT '';
+
+CREATE TABLE default_access_roles (
+  organization_id TINYINT UNSIGNED NOT NULL,
+  role ENUM('OWNER','ADMIN','DISPATCHER','TECHNICIAN','USER') NOT NULL,
+  description VARCHAR(500) NOT NULL DEFAULT '',
+  extra_permissions JSON NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  PRIMARY KEY (organization_id, role),
+  CONSTRAINT fk_default_access_roles_org FOREIGN KEY (organization_id) REFERENCES organizations(id)
+);
+
+ALTER TABLE access_roles ADD COLUMN data_scope ENUM('PERSONAL','DEPARTMENT','ORGANIZATION') NULL;
+ALTER TABLE access_roles ADD COLUMN task_scope ENUM('PERSONAL','DEPARTMENT','ORGANIZATION') NULL;
+
+ALTER TABLE live_support_sessions
+  ADD COLUMN bot_misses TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  MODIFY COLUMN close_reason ENUM('IDLE','DISPATCHER','CONVERTED','BOT_RESOLVED') NULL,
+  MODIFY COLUMN state ENUM('BOT','WAITING','HUMAN','CLOSED','WAITING_AGENT') NOT NULL;
+
+UPDATE live_support_sessions SET state='WAITING_AGENT' WHERE state='WAITING';
+
+ALTER TABLE live_support_messages ADD COLUMN article_id BIGINT UNSIGNED NULL;
+
+CREATE TABLE knowledge_article_feedback (
+  article_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  reason VARCHAR(20) NOT NULL,
+  body VARCHAR(1000) NOT NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (article_id, user_id)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE TABLE team_messages (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  organization_id TINYINT UNSIGNED NOT NULL,
+  sender_id BIGINT UNSIGNED NOT NULL,
+  recipient_id BIGINT UNSIGNED NULL,
+  unit_id BIGINT UNSIGNED NULL,
+  body VARCHAR(2000) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  INDEX idx_team_unit (organization_id, unit_id, id),
+  INDEX idx_team_dm (organization_id, sender_id, recipient_id, id),
+  CONSTRAINT chk_team_target CHECK ((recipient_id IS NULL) <> (unit_id IS NULL))
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
