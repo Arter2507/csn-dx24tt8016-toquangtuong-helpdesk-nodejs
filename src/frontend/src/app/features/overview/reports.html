@@ -15,7 +15,7 @@
   <div id="report-export" class="report-export" #exportMenu popover="auto">
     <label class="field"
       >{{ 'report_export_scope' | t }}
-      <select [ngModel]="exportScope()" (ngModelChange)="exportScope.set($event)">
+      <select appCustomSelect [ngModel]="exportScope()" (ngModelChange)="exportScope.set($event)">
         <option value="summary">{{ 'report_export_summary' | t }}</option>
         <option value="details">{{ 'report_export_details' | t }}</option>
       </select>
@@ -38,59 +38,26 @@
 } @else if (!tickets()) {
   <app-loading />
 } @else {
-  <form class="panel report-filter" (ngSubmit)="apply()">
+  <form class="panel report-filter" appFilterToolbar (ngSubmit)="apply()">
     <label class="field"
       >{{ 'time_period' | t }}
-      <select name="preset" [ngModel]="preset" (ngModelChange)="setPeriod($event)">
+      <select appCustomSelect name="preset" [ngModel]="preset" (ngModelChange)="setPeriod($event)">
         <option value="custom">{{ 'report_custom_range' | t }}</option>
         <option value="month">{{ 'report_this_month' | t }}</option>
         <option value="quarter">{{ 'report_this_quarter' | t }}</option>
       </select>
     </label>
-    <label class="field"
-      >{{ 'report_date_mode' | t }}
-      <select name="dateMode" [ngModel]="mode" (ngModelChange)="setMode($event)">
-        <option value="range">{{ 'report_date_range' | t }}</option>
-        <option value="single">{{ 'report_date_single' | t }}</option>
-        <option value="multiple">{{ 'report_date_multiple' | t }}</option>
-      </select>
-    </label>
-    @if (mode === 'multiple') {
-      <label class="field"
-        >{{ 'report_date_single' | t }}<input #multiDate type="date" (change)="addDate(multiDate)"
-      /></label>
-      <div class="report-selected-days">
-        @for (day of form.dates; track day) {
-          <button class="secondary" type="button" (click)="removeDate(day)">
-            {{ day }} <i class="bi bi-x" aria-hidden="true"></i>
-          </button>
-        }
-      </div>
-    } @else {
-      <label class="field"
-        >{{ (mode === 'single' ? 'report_date_single' : 'report_start') | t }}
-        <input
-          name="start"
-          type="date"
-          [ngModel]="form.start"
-          (ngModelChange)="setDate('start', $event)"
-          required
-        />
-      </label>
-      @if (mode === 'range') {
-        <label class="field"
-          >{{ 'report_end' | t }}
-          <input
-            name="end"
-            type="date"
-            [min]="form.start"
-            [ngModel]="form.end"
-            (ngModelChange)="setDate('end', $event)"
-            required
-          />
-        </label>
-      }
-    }
+    <div class="field report-date-filter">
+      <span>{{ 'report_date_filter_label' | t }}</span>
+      <app-unified-date-picker
+        [label]="'report_date_filter_label' | t"
+        [includeModes]="true"
+        [mode]="mode"
+        [days]="pickedDays"
+        (modeChange)="mode = $event"
+        (daysChange)="setDates($event)"
+      />
+    </div>
     <label class="report-compare"
       ><input name="compare" type="checkbox" [(ngModel)]="form.compare" />{{
         'report_compare' | t
@@ -99,7 +66,7 @@
     @for (key of dimensionOptions; track key) {
       <label class="field"
         >{{ 'report_filter_' + key | t }}
-        <select [name]="key" [(ngModel)]="form[key]">
+        <select appCustomSelect [name]="key" [(ngModel)]="form[key]">
           <option value="">{{ 'all' | t }}</option>
           @for (item of options()[key]; track item.id) {
             <option [value]="item.id">{{ item.label }}</option>
@@ -260,8 +227,7 @@
   }
 }
 
-<dialog #detail appRightDrawer #drawer="rightDrawer" aria-labelledby="report-detail-title">
-  <span class="drawer-resize" (pointerdown)="drawer.resize($event)" aria-hidden="true"></span>
+<dialog #detail appBaseDrawer #drawer="baseDrawer" aria-labelledby="report-detail-title">
   <div class="drawer-workflow report-detail">
     <header class="drawer-header">
       <div>

@@ -1,13 +1,19 @@
+import { HttpClient } from '@angular/common/http';
+import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
+import { ApiResponse } from '../../core/http/api-response';
+import { DateMode, UnifiedDatePicker } from '../../shared/date/unified-date-picker';
+import { of } from 'rxjs';
 import { I18n, Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 import { DataTable } from '../../shared/ui/data-table';
 import { Loading } from '../../shared/ui/loading';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { downloadFile, printDocument } from '../../shared/ui/file-export';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { ticketReference, ticketStatus } from '../../shared/data/workspace-labels';
@@ -19,6 +25,13 @@ import { csv, ExportRows, spreadsheet } from './report-spreadsheet';
 
 type Ticket = Row & TicketDetails;
 type Topic = 'category' | 'technician' | 'sla' | 'department';
+type Option = { id: string | number; label: string };
+interface Summary {
+  rows: Ticket[];
+  total: ReturnType<typeof statistics>;
+  previous: ReturnType<typeof statistics> | null;
+  groups: Record<Topic, Record<string, ReturnType<typeof statistics>>>;
+}
 type Measure = 'received' | 'closed' | 'working' | 'overdue' | 'completion' | 'duration' | 'sla';
 type Filters = ReturnType<typeof defaultFilters>;
 const dayMs = 86400000;
@@ -60,8 +73,7 @@ const assessed = (row: Ticket) => {
   const clocks = checks(row);
   return overdue(row) || (clocks.length > 0 && clocks.every((clock) => clock.state === 'met'));
 };
-const durationOf = (row: Ticket) =>
-  row.sla?.resolution?.elapsedMs ?? completionTime(row) - createdTime(row);
+const durationOf = (row: Ticket) => completionTime(row) - createdTime(row);
 
 function defaultFilters(quarter = false) {
   const today = daysBack(0);
@@ -103,12 +115,23 @@ function statistics(rows: Ticket[], end: number) {
 }
 
 @Component({
-  imports: [Translate, FormsModule, Loading, RightDrawer, RouterLink, DataTable],
+  imports: [
+    FilterToolbar,
+    CustomSelect,
+    UnifiedDatePicker,
+    Translate,
+    FormsModule,
+    Loading,
+    BaseDrawer,
+    RouterLink,
+    DataTable,
+  ],
   templateUrl: './reports.html',
   styleUrl: './reports.css',
 })
 export class Reports {
   readonly i18n = inject(I18n);
+  private readonly http = inject(HttpClient);
   private readonly workspace = inject(WorkspaceService);
   private readonly categoryService = inject(CategoryService);
   private readonly session = inject(Session);
@@ -123,7 +146,9 @@ export class Reports {
   readonly columns = columns;
   readonly kpis: Measure[] = ['received', 'completion', 'duration', 'sla'];
   form = defaultFilters();
-  mode: 'range' | 'single' | 'multiple' = 'range';
+  mode: DateMode = 'range';
+  private readonly summary = signal<Summary | null>(null);
+  private readonly lookup = signal<{ department: Option[]; technician: Option[] } | null>(null);
   preset = 'month';
   readonly loading = signal(false);
   private request = 0;
@@ -152,8 +177,11 @@ export class Reports {
     end: time(this.applied().end) + dayMs,
   }));
   readonly cohort = computed(() => this.within(this.range().start, this.range().end));
-  readonly total = computed(() => statistics(this.cohort(), this.range().end));
+  readonly total = computed(
+    () => this.summary()?.total ?? statistics(this.cohort(), this.range().end),
+  );
   readonly previous = computed(() => {
+    if (this.summary()) return this.summary()!.previous;
     if (!this.applied().compare) return null;
     const { start, end } = this.range();
     return statistics(this.within(start - (end - start), start, end - start), start);
@@ -167,7 +195,11 @@ export class Reports {
       items.set(item.id, entry);
     }
     return [...items.values()]
-      .map((item) => ({ ...item, stats: statistics(item.rows, this.range().end) }))
+      .map((item) => ({
+        ...item,
+        stats:
+          this.summary()?.groups[this.tab()][item.id] ?? statistics(item.rows, this.range().end),
+      }))
       .sort(
         (a, b) =>
           b.stats.received - a.stats.received ||
@@ -214,28 +246,37 @@ export class Reports {
     this.error.set(false);
     this.loading.set(true);
     const request = ++this.request;
-    const { start, end } = this.range();
     const choice = this.applied();
-    const from = choice.compare ? start - (end - start) : start;
     const demo = this.session.mode() === 'demo';
+    const params = {
+      start: choice.start,
+      end: choice.end,
+      ...(choice.dates.length ? { dates: choice.dates.join(',') } : {}),
+      ...(choice.compare ? { compare: '1' } : {}),
+      ...(choice.department ? { departmentId: choice.department } : {}),
+      ...(choice.category ? { categoryId: choice.category } : {}),
+      ...(choice.technician ? { assigneeId: choice.technician } : {}),
+    };
     forkJoin({
-      tickets: this.workspace.listAll(
-        demo ? 'tickets' : 'reports/tickets',
-        demo
-          ? {}
-          : {
-              reportFrom: localDay(new Date(from).toISOString()),
-              reportTo: choice.end,
-            },
-      ),
+      tickets: demo ? this.workspace.listAll('tickets') : of(null),
+      summary: demo
+        ? of(null)
+        : this.http.get<ApiResponse<Summary>>('/api/v1/reports/summary', { params }),
+      lookups: demo
+        ? of(null)
+        : this.http.get<ApiResponse<{ department: Option[]; technician: Option[] }>>(
+            '/api/v1/reports/filters',
+          ),
       categories: this.categoryService.listAll(),
     })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: ({ tickets, categories }) => {
+        next: ({ tickets, summary, lookups, categories }) => {
           if (request !== this.request) return;
           this.categories.set(categories);
-          this.tickets.set(tickets);
+          this.lookup.set(lookups?.data ?? null);
+          this.summary.set(summary?.data ?? null);
+          this.tickets.set(summary?.data.rows ?? tickets ?? []);
           this.loading.set(false);
         },
         error: () => {
@@ -257,12 +298,16 @@ export class Reports {
   }
 
   private optionsFor(topic: 'technician' | 'department') {
-    const values = new Map(
-      (this.tickets() ?? []).map((row) => {
-        const item = this.group(row, topic);
-        return [item.id, item];
-      }),
-    );
+    const initial = this.lookup()?.[topic] ?? [];
+    const values = new Map(initial.map(({ id, label }) => [String(id), { id: String(id), label }]));
+    values.set('0', {
+      id: '0',
+      label: this.i18n.text(topic === 'department' ? 'org_unassigned_unit' : 'unassigned'),
+    });
+    for (const row of this.tickets() ?? []) {
+      const item = this.group(row, topic);
+      if (!values.has(item.id)) values.set(item.id, item);
+    }
     return [...values.values()].sort((a, b) =>
       a.label.localeCompare(b.label, this.i18n.language()),
     );
@@ -276,7 +321,7 @@ export class Reports {
     }
     if (topic === 'department') {
       const label = String(row['requesterDepartment'] || this.i18n.text('org_unassigned_unit'));
-      return { id: String(row['requesterUnitId'] ?? row['requesterDepartment'] ?? '0'), label };
+      return { id: String(row['requesterUnitId'] ?? '0'), label };
     }
     if (topic === 'technician')
       return {
@@ -303,29 +348,20 @@ export class Reports {
     this.form = { ...this.form, start, end, dates: [] };
     this.mode = 'range';
   }
-  setMode(mode: typeof this.mode) {
-    this.mode = mode;
+  get pickedDays() {
+    if (this.mode === 'multiple') return this.form.dates;
+    return [this.form.start, ...(this.mode === 'range' ? [this.form.end] : [])].filter(Boolean);
+  }
+
+  setDates(days: string[]) {
     this.preset = 'custom';
-    this.form.dates = [];
-    if (mode === 'single') this.form.end = this.form.start;
+    const [first = '', second = ''] = days;
+    this.form.dates = this.mode === 'multiple' ? days : [];
+    this.form.start = first;
+    this.form.end =
+      this.mode === 'single' ? first : this.mode === 'multiple' ? (days.at(-1) ?? '') : second;
   }
-  setDate(key: 'start' | 'end', value: string) {
-    this.preset = 'custom';
-    this.form[key] = value;
-    if (this.mode === 'single') this.form.end = value;
-    else if (this.form.start && this.form.end && this.form.start > this.form.end) {
-      this.form[key === 'start' ? 'end' : 'start'] = value;
-    }
-  }
-  removeDate(day: string) {
-    this.form.dates = this.form.dates.filter((value) => value !== day);
-  }
-  addDate(field: HTMLInputElement) {
-    if (field.validity.valid && Number.isFinite(time(field.value))) {
-      this.form.dates = [...new Set([...this.form.dates, field.value])].sort();
-      field.value = '';
-    }
-  }
+
   apply() {
     const dates = this.mode === 'multiple' ? this.form.dates : [];
     const start = this.mode === 'multiple' ? dates[0] : this.form.start;
