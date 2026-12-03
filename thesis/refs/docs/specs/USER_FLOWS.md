@@ -108,7 +108,21 @@ sequenceDiagram
 3. Backend kích hoạt khóa ghi tạm thời (`maintenance.js`), tạo một bản sao dự phòng tự động trước khi ghi đè dữ liệu nghiệp vụ và tệp đính kèm từ gói ZIP, sau đó mở khóa lại hệ thống.
 ## 5. Chat trực tiếp và chuyển thành phiếu
 
-1. Thành viên mở **Chat trực tiếp** trong Help Center. Trợ lý trả lời theo kịch bản Việt hoặc Anh.
-2. Khi người dùng chọn gặp tổng đài viên hoặc câu hỏi nằm ngoài kịch bản, phiên vào hàng đợi. Một tổng đài viên tiếp nhận và trả lời.
-3. Sau tám phút không có tin nhắn, giao diện hiện nhắc. Phiên đóng ở phút thứ mười. Tổng đài viên cũng có thể xác nhận kết thúc và người gửi có thể chấm 1–5 sao.
-4. Với sự cố cần xử lý kỹ thuật, tổng đài viên điền tiêu đề và loại phiếu rồi chuyển đổi. Phiếu thuộc về người gửi ban đầu, chứa tóm tắt và liên kết tới toàn bộ hội thoại trong trang chi tiết.
+1. Thành viên mở **Chat trực tiếp** trong Help Center. Trợ lý trả lời theo kịch bản Việt hoặc Anh và có thể liên kết bài tri thức công khai.
+2. Nếu câu hỏi không có phản hồi phù hợp, trợ lý yêu cầu diễn đạt lại ở lần đầu; lần không khớp thứ hai tự đưa phiên vào hàng đợi. Người gửi cũng có thể yêu cầu nhân viên trực tiếp.
+3. Dispatcher có quyền mở hàng đợi, xem ngữ cảnh phiếu và nhận phiên. Giao diện tải cập nhật phiên và hội thoại theo thông báo/polling.
+4. Trợ lý có thể đánh dấu phiên đã giải quyết; người gửi đánh giá phiên. Dispatcher cũng có thể đóng phiên hoặc kết thúc theo thao tác xử lý.
+5. Với sự cố cần xử lý kỹ thuật, Dispatcher điền tiêu đề và loại phiếu rồi chuyển đổi. Phiếu thuộc về người gửi ban đầu và liên kết với hội thoại nguồn.
+
+## 6. Worklog và ảnh nghiệm thu
+
+1. Chuyên viên phụ trách đang xử lý phiếu mở hội thoại và chọn chế độ Worklog.
+2. Chuyên viên nhập nội dung nội bộ, chọn người nhận thông báo và có thể đính kèm tệp theo quy tắc upload.
+3. Backend lưu loại bản ghi `WORKLOG`, phát thông báo đến người được nhắc và loại nội dung khỏi dữ liệu người gửi.
+4. Khi danh mục yêu cầu ảnh nghiệm thu, chuyên viên gửi transition hoàn tất cùng ảnh. API từ chối yêu cầu nếu thiếu ảnh; khi hợp lệ, nội dung kết quả được lưu dưới loại `RESOLUTION`.
+
+## 7. Trò chuyện nội bộ
+
+1. Nhân viên mở Team Chat trong cổng quản lý; danh bạ và kênh đơn vị được tải theo membership và quyền phiên.
+2. Nhân viên chọn hội thoại cá nhân hoặc đơn vị, tải tin gần nhất và gửi nội dung văn bản.
+3. Backend giới hạn truy cập trong tổ chức, xác nhận người nhận ở mỗi request và phát sự kiện `team-chat` để cập nhật hộp thư các thành viên.
