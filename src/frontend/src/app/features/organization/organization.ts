@@ -1,7 +1,7 @@
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
 import { EntityMark } from '../../shared/ui/entity-mark';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { HttpClient } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -21,7 +21,7 @@ import { errorKey, I18n, Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 import { SettingsNav } from '../settings/settings-nav';
 import { TreeMember, UnitTree } from './unit-tree';
-import { RowMenu } from '../../shared/ui/row-menu';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 
 interface Organization {
   id: number;
@@ -40,19 +40,19 @@ const views = [
 @Component({
   imports: [
     FormsModule,
-    NgTemplateOutlet,
     RouterLink,
-    RowMenu,
+    DropdownMenu,
     Translate,
     SettingsNav,
     UnitTree,
-    RightDrawer,
+    BaseDrawer,
     EntityMark,
   ],
   templateUrl: './organization.html',
   styleUrl: './organization.css',
 })
 export class OrganizationPage {
+  private readonly confirms = inject(ConfirmDialogs);
   private readonly http = inject(HttpClient);
   private readonly workspace = inject(WorkspaceService);
   readonly session = inject(Session);
@@ -77,7 +77,6 @@ export class OrganizationPage {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly saved = signal(false);
-  readonly pendingMember = signal<TreeMember | null>(null);
   readonly viewedMember = signal<(TreeMember & { department?: string; position?: string }) | null>(
     null,
   );
@@ -108,24 +107,17 @@ export class OrganizationPage {
     if (dialog && !dialog.open) dialog.showModal();
   }
 
-  cancelOrganizationEdit() {
-    if (!this.organizationDirty() || window.confirm(this.i18n.text('unsaved_drawer_changes')))
+  async cancelOrganizationEdit(canSave: boolean) {
+    if (!this.organizationDirty()) {
       this.editing.set(false);
+      return;
+    }
+    const choice = await this.confirms.leave(canSave);
+    if (choice === 'save') this.save(true);
+    if (choice === 'discard') this.editing.set(false);
   }
 
-  memberAvatar(member: TreeMember) {
-    return member.hasAvatar && this.session.can('member:view')
-      ? '/api/v1/users/' + member.id + '/avatar'
-      : '';
-  }
-
-  canAssignRole(role: MemberRole) {
-    if (!this.session.can('member:create') || role === 'OWNER') return false;
-    if (role === 'USER') return true;
-    return this.session.can('roles:manage') && (role !== 'ADMIN' || this.session.hasRole('OWNER'));
-  }
-
-  removeFromRole(member: TreeMember) {
+  async removeFromRole(member: TreeMember) {
     if (
       !this.canManageMember(member) ||
       !this.session.can('roles:manage') ||
@@ -133,7 +125,16 @@ export class OrganizationPage {
       this.busy()
     )
       return;
-    if (!window.confirm(this.i18n.text('org_remove_role_confirm', { name: member.name }))) return;
+    if (
+      !(await this.confirms.ask({
+        title: 'org_remove_role',
+        message: 'org_remove_role_confirm',
+        params: { name: member.name },
+        accept: 'org_remove_role',
+        danger: true,
+      }))
+    )
+      return;
     this.error.set('');
     this.busy.set(true);
     this.http.patch('/api/v1/users/' + member.id, { role: 'USER', accessRoleId: null }).subscribe({
@@ -239,8 +240,20 @@ export class OrganizationPage {
     );
   }
 
-  changeMemberStatus(member: TreeMember) {
+  async changeMemberStatus(member: TreeMember) {
     if (this.busy() || !this.canManageMember(member)) return;
+    const enable = member.status === 'DISABLED';
+    const action = enable ? 'enable_member' : 'disable_member';
+    if (
+      !(await this.confirms.ask({
+        title: action,
+        message: enable ? 'confirm_enable_member' : 'confirm_disable_member',
+        params: { name: member.name },
+        accept: action,
+        danger: !enable,
+      }))
+    )
+      return;
     this.busy.set(true);
     this.error.set('');
     this.http
@@ -254,7 +267,11 @@ export class OrganizationPage {
       });
   }
 
-  save() {
+  save(close = false) {
+    if (this.busy()) return;
+    const drawer = this.details()?.nativeElement;
+    const closeAfterSave = close || drawer?.dataset['closeAfterSave'] === 'true';
+    if (drawer) delete drawer.dataset['closeAfterSave'];
     this.busy.set(true);
     this.error.set('');
     this.http
@@ -265,6 +282,7 @@ export class OrganizationPage {
           this.organization.set(data);
           this.editing.set(false);
           this.saved.set(true);
+          if (closeAfterSave) drawer?.close();
         },
         error: (error) => this.error.set(errorKey(error)),
       });

@@ -11,10 +11,11 @@ const statusSql = `CASE
 END`;
 const memberFrom = `FROM organization_members m JOIN users u ON u.id = m.user_id
   LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
-  LEFT JOIN access_roles r ON r.organization_id = m.organization_id AND r.id = m.access_role_id AND r.archived_at IS NULL`;
+  LEFT JOIN access_roles r ON r.organization_id = m.organization_id AND r.id = m.access_role_id AND r.archived_at IS NULL
+  LEFT JOIN default_access_roles d ON d.organization_id = m.organization_id AND d.role = CAST(m.role AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci`;
 const memberSelect = `SELECT u.id, u.email, u.full_name AS fullName, COALESCE(u.phone,'') AS phone,
   m.employee_code AS employeeCode, COALESCE(unit.name, m.department) AS department,
-  m.access_role_id AS accessRoleId, r.name AS accessRoleName, r.permissions, m.unit_id AS unitId, m.position, m.customer_tier AS customerTier, m.role, m.joined_at AS joinedAt, u.updated_at AS updatedAt,
+  m.access_role_id AS accessRoleId, r.name AS accessRoleName, r.data_scope AS dataScope, r.permissions, d.extra_permissions AS extraPermissions, d.is_active AS defaultActive, m.unit_id AS unitId, m.position, m.customer_tier AS customerTier, m.role, m.joined_at AS joinedAt, u.updated_at AS updatedAt,
   ${statusSql} AS status, u.activation_expires_at AS invitationExpiresAt,
   EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar IS NOT NULL) AS hasAvatar
   ${memberFrom}`;
@@ -87,6 +88,12 @@ async function assignedRole(connection, actor, organizationId, input, previous) 
     );
     if (!custom) throw new AppError(422, 'ACCESS_ROLE_INVALID');
     role = custom.baseRole;
+  }
+  if (accessRoleId === null) {
+    const [[builtIn]] = await connection.execute(
+      'SELECT is_active AS active FROM default_access_roles WHERE organization_id = ? AND role = ?', [organizationId, role],
+    );
+    if (builtIn && !builtIn.active) throw new AppError(422, 'ACCESS_ROLE_INVALID');
   }
   return { role, accessRoleId };
 }

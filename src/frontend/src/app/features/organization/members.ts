@@ -1,3 +1,5 @@
+import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { EntityMark } from '../../shared/ui/entity-mark';
 import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
@@ -32,8 +34,7 @@ import { ApiResponse, PageMeta } from '../../core/http/api-response';
 import { CategoryService } from '../categories/services/category.service';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import {
-  AccessRole,
-  AccessRoleCatalog,
+  AccessRoleChoices,
   Invitation,
   Member,
   OrganizationUnit,
@@ -44,11 +45,11 @@ import {
 } from '../../shared/data/iam';
 import { errorKey, I18n, Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
-import { RowMenu } from '../../shared/ui/row-menu';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 import { BatchStateActions, RowSelection } from '../../shared/ui/batch-state-actions';
 
 import { AvatarUploader } from '../../shared/ui/avatar-uploader';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 
 const membersUrl = '/api/v1/users';
 const emptyForm = {
@@ -65,16 +66,18 @@ const emptyForm = {
 
 @Component({
   imports: [
+    FilterToolbar,
+    CustomSelect,
     DataTable,
     DatePipe,
     NgTemplateOutlet,
     AvatarUploader,
     EntityMark,
-    RightDrawer,
+    BaseDrawer,
     FormsModule,
     RouterLink,
     Translate,
-    RowMenu,
+    DropdownMenu,
     BatchStateActions,
   ],
   templateUrl: './members.html',
@@ -96,7 +99,8 @@ export class MembersPage implements OnInit {
   readonly assignable = memberRoles.filter(
     (role) => role !== 'OWNER' && (role !== 'ADMIN' || this.session.hasRole('OWNER')),
   );
-  readonly accessRoles = signal<AccessRole[]>([]);
+  readonly accessRoles = signal<AccessRoleChoices['roles']>([]);
+  readonly activeDefaults = signal<Member['role'][] | null>(null);
   readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('memberDrawer');
   readonly drawerEditing = signal(false);
   private baseline = '';
@@ -176,10 +180,21 @@ export class MembersPage implements OnInit {
         error: (error) => this.error.set(errorKey(error)),
       });
     if (this.session.can('roles:manage')) {
-      this.http.get<ApiResponse<AccessRoleCatalog>>('/api/v1/organizations/roles').subscribe({
-        next: ({ data }) => this.accessRoles.set(data.roles),
-        error: (error) => this.error.set(errorKey(error)),
-      });
+      this.http
+        .get<ApiResponse<AccessRoleChoices>>('/api/v1/organizations/roles/choices')
+        .subscribe({
+          next: ({ data }) => {
+            this.activeDefaults.set(data.activeDefaults);
+            this.accessRoles.set(
+              data.roles.filter((role) => this.assignable.includes(role.baseRole)),
+            );
+            if (this.mode() === 'create' && !data.activeDefaults.includes(this.form.role)) {
+              const role = this.assignable.find((value) => data.activeDefaults.includes(value));
+              if (role) this.form.role = role;
+            }
+          },
+          error: (error) => this.error.set(errorKey(error)),
+        });
     }
     if (this.mode() === 'edit') this.loadMember();
     if (this.mode() === 'create') {
@@ -444,8 +459,13 @@ export class MembersPage implements OnInit {
   private loadSpecialties(member: Member) {
     this.specialties.set(null);
     this.selected.clear();
-    if (member.role !== 'TECHNICIAN' || !this.session.hasRole('ADMIN') || !this.canEdit(member))
-      return;
+    const technical =
+      member.role === 'TECHNICIAN' ||
+      (!!member.dataScope &&
+        ['ticket:edit', 'ticket:claim', 'ticket:route'].some((key) =>
+          member.permissions?.includes(key),
+        ));
+    if (!technical || !this.session.hasRole('ADMIN') || !this.canEdit(member)) return;
     forkJoin([this.categories.listAll(), this.workspace.specialties(member.id)]).subscribe({
       next: ([categories, { data }]) => {
         this.specialties.set(categories);

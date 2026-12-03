@@ -1,6 +1,7 @@
 <div class="unit-tree-tools">
-  <label class="field">
-    {{ 'search' | t }}
+  <ng-container *ngTemplateOutlet="toolbarStart() ?? null" />
+  <label class="field unit-tree-search">
+    <span class="visually-hidden">{{ 'search' | t }}</span>
     <input
       type="search"
       [ngModel]="search()"
@@ -8,10 +9,15 @@
       [placeholder]="'unit_search_hint' | t"
     />
   </label>
-  <label class="field">
-    {{ 'status' | t }}
-    <select [ngModel]="appliedStatus()" (ngModelChange)="setFilter('status', $event)">
-      <option value="">{{ 'all' | t }}</option>
+  <label class="field unit-tree-status">
+    <span class="visually-hidden">{{ 'status' | t }}</span>
+    <select
+      appCustomSelect
+      [ngModel]="appliedStatus()"
+      [attr.aria-label]="appliedStatus() ? ('status' | t) : ''"
+      (ngModelChange)="setFilter('status', $event)"
+    >
+      <option value="">{{ 'status' | t }} · {{ 'all' | t }}</option>
       <option value="ACTIVE">
         {{ (departmentsOnly() ? 'org_department_status_active' : 'member_status_active') | t }}
       </option>
@@ -33,6 +39,7 @@
   >
     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
   </button>
+  <div #columnTools class="unit-column-tools"></div>
   @if (editUnits() && session.can('department:create')) {
     <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
       <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'unit_add' | t }}
@@ -44,30 +51,14 @@
   <p class="muted">{{ 'unit_empty' | t }}</p>
 }
 
-<dialog #removeDialog class="confirm-dialog" aria-labelledby="unit-remove-title">
-  <h2 id="unit-remove-title">{{ 'unit_delete_title' | t }}</h2>
-  @if (pendingRemoval(); as unit) {
-    <p>{{ 'unit_delete_confirm' | t: { name: unit.name } }}</p>
-    <div class="iam-actions">
-      <button class="secondary" type="button" autofocus (click)="removeDialog.close()">
-        {{ 'cancel' | t }}
-      </button>
-      <button class="danger-button" type="button" (click)="remove(unit)">
-        {{ 'delete_action' | t }}
-      </button>
-    </div>
-  }
-</dialog>
-
 <dialog
-  appRightDrawer
+  appBaseDrawer
   class="entity-drawer"
   #unitDrawer
-  #drawer="rightDrawer"
+  #drawer="baseDrawer"
   [dirty]="dirty"
   [attr.aria-label]="'org_departments' | t"
 >
-  <span class="drawer-resize" aria-hidden="true" (pointerdown)="drawer.resize($event)"></span>
   <header class="drawer-header">
     <div class="entity-heading">
       <app-entity-mark icon="bi-building" />
@@ -106,7 +97,7 @@
       <p class="notice success" role="status">{{ saved() | t }}</p>
     }
     @if (editing() !== undefined) {
-      <form class="unit-editor" #unitForm="ngForm" #unitEditor (ngSubmit)="save()">
+      <form data-drawer-save class="unit-editor" #unitForm="ngForm" #unitEditor (ngSubmit)="save()">
         <h3 class="entity-group-title">{{ 'unit_info' | t }}</h3>
         <div class="number-rule-fields">
           <label class="field"
@@ -123,7 +114,7 @@
           /></label>
           <label class="field">
             {{ 'unit_parent' | t }}
-            <select name="parentId" [(ngModel)]="form.parentId">
+            <select appCustomSelect name="parentId" [(ngModel)]="form.parentId">
               <option [ngValue]="null">{{ organization().name }}</option>
               @for (parent of parentOptions(); track parent.id) {
                 <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
@@ -402,30 +393,38 @@
       }
     </li>
   </ng-template>
-} @else {
-  <div
-    class="table-scroll"
-    role="region"
-    [attr.aria-label]="'organization_hierarchy' | t"
-    tabindex="0"
+}
+<div
+  class="table-scroll"
+  [hidden]="chart()"
+  role="region"
+  [attr.aria-label]="'organization_hierarchy' | t"
+  tabindex="0"
+>
+  <table
+    appDataTable="department-tree"
+    [columnToolbarTarget]="columnTools"
+    [customPreview]="true"
+    (rowPreview)="openUnit($event)"
+    class="unit-tree-table"
   >
-    <table appDataTable="department-tree" (rowPreview)="openUnit($event)" class="unit-tree-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ 'name' | t }}</th>
-          <th scope="col">{{ 'code' | t }}</th>
-          <th scope="col">{{ 'unit_parent' | t }}</th>
-          <th scope="col">{{ 'unit_level' | t }}</th>
-          <th scope="col">{{ 'status' | t }}</th>
-          <th scope="col">{{ 'actions' | t }}</th>
-        </tr>
-      </thead>
-      <tbody>
+    <thead>
+      <tr>
+        <th scope="col">{{ 'name' | t }}</th>
+        <th scope="col">{{ 'code' | t }}</th>
+        <th scope="col">{{ 'unit_parent' | t }}</th>
+        <th scope="col">{{ 'unit_level' | t }}</th>
+        <th scope="col">{{ 'status' | t }}</th>
+        <th scope="col">{{ 'actions' | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (!chart()) {
         @for (row of rows(); track row.node.key) {
           <tr [attr.data-row-id]="row.node.unit?.id ?? null">
             <th scope="row">
               <div class="unit-tree-name" [style.--unit-depth]="row.depth">
-                @if (row.node.children.length) {
+                @if (!flat() && row.node.children.length) {
                   <button
                     type="button"
                     class="unit-tree-toggle"
@@ -490,9 +489,11 @@
             </td>
           </tr>
         }
-      </tbody>
-    </table>
-  </div>
+      }
+    </tbody>
+  </table>
+</div>
+@if (!chart()) {
   <p class="muted unit-tree-count" role="status">{{ rows().length }} {{ 'results' | t }}</p>
 }
 
@@ -502,7 +503,7 @@
       *ngTemplateOutlet="memberActions(); context: { $implicit: member, compact: chart() }"
     />
   } @else if (node.unit; as unit) {
-    <app-row-menu
+    <app-dropdown-menu
       [menuId]="'unit-actions-' + unit.id"
       [rowName]="unit.name"
       [split]="!chart()"
@@ -530,12 +531,22 @@
           <i class="bi bi-trash" aria-hidden="true"></i>{{ 'unit_delete_title' | t }}
         </button>
       }
-    </app-row-menu>
-  } @else if (editUnits() && node.key === 'organization' && session.hasRole('OWNER')) {
-    <app-row-menu menuId="organization-actions" [rowName]="node.name" [compact]="chart()">
-      <button class="row-menu-item" type="button" (click)="editOrganization.emit()">
-        <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
-      </button>
-    </app-row-menu>
+    </app-dropdown-menu>
+  } @else if (node.key === 'organization') {
+    @let canEdit = editUnits() && session.hasRole('OWNER');
+    <app-dropdown-menu
+      menuId="organization-actions"
+      [rowName]="node.name"
+      [compact]="chart()"
+      [split]="!chart()"
+      [hasMenu]="canEdit"
+      (preview)="viewOrganization.emit()"
+    >
+      @if (canEdit) {
+        <button class="row-menu-item" type="button" (click)="editOrganization.emit()">
+          <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'organization_edit' | t }}
+        </button>
+      }
+    </app-dropdown-menu>
   }
 </ng-template>

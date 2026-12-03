@@ -1,3 +1,5 @@
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { EntityMark } from '../../shared/ui/entity-mark';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,8 +29,8 @@ import {
   memberStatusLabel,
 } from '../../shared/data/iam';
 import { Session } from '../../core/auth/session';
-import { RowMenu } from '../../shared/ui/row-menu';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { ApiResponse } from '../../core/http/api-response';
 import { OrgCanvas } from './org-canvas';
 
@@ -81,14 +83,15 @@ function byParent<T>(rows: T[], parent: (row: T) => number | null) {
 @Component({
   selector: 'app-unit-tree',
   imports: [
+    CustomSelect,
     DatePipe,
     DataTable,
     FormsModule,
     NgTemplateOutlet,
-    RowMenu,
+    DropdownMenu,
     Translate,
     OrgCanvas,
-    RightDrawer,
+    BaseDrawer,
     EntityMark,
     RouterLink,
   ],
@@ -101,6 +104,8 @@ export class UnitTree {
     ownerName: string | null;
   }>();
   readonly chart = input(false);
+  readonly flat = input(false);
+  readonly toolbarStart = input<TemplateRef<unknown>>();
   readonly departmentsOnly = input(false);
   readonly editUnits = input(true);
   readonly categories = input<{ id: number; name: string }[]>([]);
@@ -113,6 +118,7 @@ export class UnitTree {
   readonly viewOrganization = output<void>();
   readonly session = inject(Session);
   private readonly http = inject(HttpClient);
+  private readonly confirms = inject(ConfirmDialogs);
   private readonly i18n = inject(I18n);
   readonly statusLabel = memberStatusLabel;
   readonly roleLabel = memberRoleLabel;
@@ -169,8 +175,6 @@ export class UnitTree {
   readonly dirty = () =>
     this.editing() !== undefined && this.baseline !== JSON.stringify(this.form);
   readonly editor = viewChild<ElementRef<HTMLFormElement>>('unitEditor');
-  readonly removeDialog = viewChild.required<ElementRef<HTMLDialogElement>>('removeDialog');
-  readonly pendingRemoval = signal<OrganizationUnit | null>(null);
   form = { ...empty };
 
   readonly tree = computed(() => {
@@ -236,7 +240,7 @@ export class UnitTree {
     const rows: { node: TreeNode; parent: string; depth: number }[] = [];
     const flatten = (node: TreeNode, parent = '', depth = 0) => {
       rows.push({ node, parent, depth });
-      if (!this.collapsed().has(node.key)) {
+      if (this.flat() || !this.collapsed().has(node.key)) {
         for (const child of node.children) flatten(child, node.name, depth + 1);
       }
     };
@@ -326,6 +330,9 @@ export class UnitTree {
 
   save() {
     if (this.busy()) return;
+    const drawer = this.detail().nativeElement;
+    const closeAfterSave = drawer.dataset['closeAfterSave'] === 'true';
+    delete drawer.dataset['closeAfterSave'];
     const id = this.editing();
     const request = id
       ? this.http.put<ApiResponse<OrganizationUnit>>(url + '/' + id, this.form)
@@ -338,6 +345,7 @@ export class UnitTree {
         this.previewUnit.set(data);
         this.editing.set(undefined);
         this.saved.set('unit_saved');
+        if (closeAfterSave) drawer.close();
         this.changed.emit();
       },
       error: (error) => this.error.set(errorKey(error)),
@@ -351,14 +359,18 @@ export class UnitTree {
     this.form.scopeCategories = [...selected];
   }
 
-  askRemove(unit: OrganizationUnit) {
-    if (this.busy()) return;
-    this.pendingRemoval.set(unit);
-    this.removeDialog().nativeElement.showModal();
-  }
-
-  remove(unit: OrganizationUnit) {
-    this.removeDialog().nativeElement.close();
+  async askRemove(unit: OrganizationUnit) {
+    if (
+      this.busy() ||
+      !(await this.confirms.ask({
+        title: 'unit_delete_title',
+        message: 'unit_delete_confirm',
+        params: { name: unit.name },
+        accept: 'delete_action',
+        danger: true,
+      }))
+    )
+      return;
     this.write(this.http.delete(url + '/' + unit.id), 'unit_deleted');
   }
 

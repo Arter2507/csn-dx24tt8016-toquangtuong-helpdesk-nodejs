@@ -75,19 +75,14 @@
       @if (organization(); as org) {
         <dialog
           #orgDetails
-          appRightDrawer
-          #detailDrawer="rightDrawer"
+          appBaseDrawer
+          #detailDrawer="baseDrawer"
           class="entity-drawer org-details"
           [dirty]="organizationDirty"
           aria-labelledby="org-detail-title"
           (close)="editing.set(false)"
         >
-          <span
-            class="drawer-resize"
-            (pointerdown)="detailDrawer.resize($event)"
-            aria-hidden="true"
-          ></span>
-          <form class="drawer-workflow" #fields="ngForm" (ngSubmit)="save()">
+          <form data-drawer-save class="drawer-workflow" #fields="ngForm" (ngSubmit)="save()">
             <header class="drawer-header">
               <div>
                 <div class="drawer-identity">
@@ -219,7 +214,7 @@
                     type="button"
                     class="secondary"
                     [disabled]="busy()"
-                    (click)="cancelOrganizationEdit()"
+                    (click)="cancelOrganizationEdit(fields.valid === true && !busy())"
                   >
                     {{ 'cancel' | t }}
                   </button>
@@ -235,38 +230,13 @@
             }
           </form>
         </dialog>
-        <dialog #memberConfirm class="confirm-dialog" aria-labelledby="member-confirm-title">
-          @if (pendingMember(); as member) {
-            <h2 id="member-confirm-title">
-              {{ (member.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
-            </h2>
-            <p>{{ member.name }}</p>
-            <div class="iam-actions">
-              <button class="secondary" type="button" (click)="memberConfirm.close()">
-                {{ 'cancel' | t }}
-              </button>
-              <button
-                class="primary"
-                type="button"
-                (click)="memberConfirm.close(); changeMemberStatus(member)"
-              >
-                {{ (member.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
-              </button>
-            </div>
-          }
-        </dialog>
         <dialog
-          appRightDrawer
+          appBaseDrawer
           class="entity-drawer"
           #orgMemberDrawer
-          #memberDetails="rightDrawer"
+          #memberDetails="baseDrawer"
           [attr.aria-label]="'members' | t"
         >
-          <span
-            class="drawer-resize"
-            (pointerdown)="memberDetails.resize($event)"
-            aria-hidden="true"
-          ></span>
           @if (viewedMember(); as person) {
             <header class="drawer-header">
               <div class="entity-heading">
@@ -333,7 +303,7 @@
         </dialog>
         <ng-template #memberActions let-member let-compact="compact">
           @if (session.can('member:view', 'member:edit')) {
-            <app-row-menu
+            <app-dropdown-menu
               [menuId]="'org-member-actions-' + member.id"
               [rowName]="member.name"
               [split]="!compact"
@@ -369,7 +339,7 @@
                   class="row-menu-item"
                   type="button"
                   [disabled]="busy()"
-                  (click)="pendingMember.set(member); memberConfirm.showModal()"
+                  (click)="changeMemberStatus(member)"
                 >
                   <i
                     class="bi"
@@ -379,15 +349,16 @@
                   {{ (member.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
                 </button>
               }
-            </app-row-menu>
+            </app-dropdown-menu>
           }
         </ng-template>
         <section class="panel iam-panel">
           <h2>{{ 'organization_hierarchy' | t }}</h2>
-          <div class="org-view-layout">
-            <nav class="settings-nav org-view-nav" [attr.aria-label]="'organization_hierarchy' | t">
+          <ng-template #orgViewSwitch>
+            <nav class="org-view-nav" [attr.aria-label]="'organization_hierarchy' | t">
               @for (item of views; track item.key) {
                 <a
+                  class="secondary"
                   routerLink="/admin-management/settings/organizations"
                   [queryParams]="{ view: item.key }"
                   [attr.aria-current]="view() === item.key ? 'page' : null"
@@ -396,93 +367,20 @@
                 </a>
               }
             </nav>
-            <div class="org-view-content">
-              @if (view() === 'list') {
-                <div class="iam-hierarchy-list org-role-groups">
-                  @for (group of hierarchy(); track group.role) {
-                    <section class="panel org-role-group">
-                      <header>
-                        <h3>
-                          {{ roleLabel(group.role) | t }}
-                          <span class="badge">{{ group.members.length }}</span>
-                        </h3>
-                        @if (canAssignRole(group.role)) {
-                          <a
-                            class="secondary"
-                            routerLink="/admin-management/users/new"
-                            [queryParams]="{ role: group.role }"
-                            ><i class="bi bi-plus-lg" aria-hidden="true"></i
-                            >{{ 'add_member' | t }}</a
-                          >
-                        }
-                      </header>
-                      @if (group.members.length) {
-                        <div class="table-scroll">
-                          <table>
-                            <thead>
-                              <tr>
-                                <th scope="col">{{ 'name' | t }}</th>
-                                <th scope="col">{{ 'org_identity_fields' | t }}</th>
-                                <th scope="col">{{ 'member_department' | t }}</th>
-                                <th scope="col">{{ 'status' | t }}</th>
-                                <th scope="col">{{ 'actions' | t }}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              @for (member of group.members; track member.id) {
-                                <tr>
-                                  <th scope="row">
-                                    <span class="org-person"
-                                      ><app-entity-mark
-                                        [name]="member.name"
-                                        [src]="memberAvatar(member)"
-                                      />{{ member.name }}</span
-                                    >
-                                  </th>
-                                  <td>
-                                    <code>{{ member.employeeCode || '—' }}</code
-                                    ><small class="org-member-email">{{ member.email }}</small>
-                                  </td>
-                                  <td>{{ member.department || ('org_unassigned_unit' | t) }}</td>
-                                  <td>
-                                    <span class="entity-status" [attr.data-state]="member.status">{{
-                                      statusLabel(member.status) | t
-                                    }}</span>
-                                  </td>
-                                  <td>
-                                    <ng-container
-                                      *ngTemplateOutlet="
-                                        memberActions;
-                                        context: { $implicit: member, compact: true }
-                                      "
-                                    />
-                                  </td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
-                        </div>
-                      } @else {
-                        <p class="muted">{{ 'no_members' | t }}</p>
-                      }
-                    </section>
-                  }
-                </div>
-              } @else {
-                <app-unit-tree
-                  [organization]="org"
-                  [units]="units()"
-                  [members]="treeMembers()"
-                  [memberActions]="memberActions"
-                  [chart]="view() === 'graph'"
-                  [categories]="categories()"
-                  (changed)="load()"
-                  (editOrganization)="edit(org)"
-                  (viewOrganization)="showOrganization()"
-                />
-              }
-            </div>
-          </div>
+          </ng-template>
+          <app-unit-tree
+            [organization]="org"
+            [units]="units()"
+            [members]="treeMembers()"
+            [memberActions]="memberActions"
+            [toolbarStart]="orgViewSwitch"
+            [chart]="view() === 'graph'"
+            [flat]="view() === 'list'"
+            [categories]="categories()"
+            (changed)="load()"
+            (editOrganization)="edit(org)"
+            (viewOrganization)="showOrganization()"
+          />
         </section>
       }
     </div>
