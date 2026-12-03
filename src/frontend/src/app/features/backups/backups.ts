@@ -1,12 +1,17 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
+import { BackupDetailModal } from './backup-detail-modal';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 import { DataTable } from '../../shared/ui/data-table';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -33,7 +38,16 @@ interface BackupIndex {
 }
 
 @Component({
-  imports: [DataTable, DatePipe, DecimalPipe, FormsModule, Translate],
+  imports: [
+    CustomSelect,
+    DataTable,
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    Translate,
+    DropdownMenu,
+    BackupDetailModal,
+  ],
   templateUrl: './backups.html',
 })
 export class BackupPage {
@@ -51,10 +65,53 @@ export class BackupPage {
     this.index()?.jobs.find((job) => job.status === 'completed'),
   );
   readonly pending = signal(false);
-  readonly selectedRestore = signal<BackupJob | null>(null);
+  private readonly confirms = inject(ConfirmDialogs);
+  private readonly injector = inject(Injector);
+  private readonly detail = viewChild.required(BackupDetailModal);
+  private readonly detailId = signal<string | null>(null);
+  readonly detailRecord = computed(
+    () => this.index()?.jobs.find((job) => job.id === this.detailId()) ?? null,
+  );
+  readonly archiving = signal(false);
+
+  openDetail(job: BackupJob) {
+    this.detailId.set(job.id);
+    afterNextRender(() => this.detail().open(), { injector: this.injector });
+  }
+
+  clearDetail() {
+    this.detailId.set(null);
+  }
+
+  async archive(job: BackupJob) {
+    const confirmed = await this.confirms.ask({
+      title: 'backup_archive_action',
+      message: 'backup_archive_confirm',
+      accept: 'backup_archive_action',
+      danger: true,
+    });
+    if (!confirmed || this.archiving()) return;
+    this.archiving.set(true);
+    this.actionError.set(false);
+    this.http
+      .delete(url + '/' + encodeURIComponent(job.id))
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.archiving.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          if (this.detailId() === job.id) this.detail().close();
+          this.index.update(
+            (index) => index && { ...index, jobs: index.jobs.filter((row) => row.id !== job.id) },
+          );
+          this.refresh();
+        },
+        error: () => this.actionError.set(true),
+      });
+  }
   readonly restoreStatus = signal('');
   readonly restoring = signal(false);
-  private readonly restoreDialog = viewChild<ElementRef<HTMLDialogElement>>('restoreDialog');
   readonly systemError = signal(false);
   readonly actionError = signal(false);
   readonly saved = signal(false);
@@ -145,22 +202,16 @@ export class BackupPage {
       });
   }
 
-  askRestore(job: BackupJob) {
-    this.selectedRestore.set(job);
-    this.restoreStatus.set('');
-    this.restoreDialog()?.nativeElement.showModal();
-  }
-
-  cancelRestore() {
-    if (!this.restoring()) this.restoreDialog()?.nativeElement.close();
-  }
-
-  restore() {
-    const job = this.selectedRestore();
-    if (!job || this.restoring()) return;
+  async askRestore(job: BackupJob) {
+    if (this.restoring() || this.working()) return;
+    const confirmed = await this.confirms.ask({
+      title: 'backup_restore_confirm',
+      message: 'backup_restore_details',
+      accept: 'backup_restore',
+    });
+    if (!confirmed || this.restoring() || this.working()) return;
     this.restoring.set(true);
     this.restoreStatus.set('backup_restoring');
-    this.restoreDialog()?.nativeElement.close();
     this.http
       .post(url + '/' + encodeURIComponent(job.id) + '/restore', { confirmed: true })
       .pipe(

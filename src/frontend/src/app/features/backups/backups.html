@@ -87,6 +87,7 @@
         <label class="field">
           <span>{{ 'backup_interval' | t }}</span>
           <select
+            appCustomSelect
             name="interval"
             [ngModel]="value.intervalMinutes"
             (ngModelChange)="setInterval($event)"
@@ -122,7 +123,7 @@
   </h2>
   @if (index()?.jobs?.length) {
     <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="'backup_history' | t">
-      <table appDataTable="backup-history">
+      <table appDataTable="backup-history" [customPreview]="true">
         <thead>
           <tr>
             <th scope="col">{{ 'backup_created_at' | t }}</th>
@@ -149,22 +150,26 @@
               </td>
               <td>{{ job.size === null ? '—' : (job.size / 1024 | number: '1.0-1') + ' KB' }}</td>
               <td>
-                @if (job.status === 'completed') {
-                  <a class="text-button" [href]="downloadUrl(job.id)" download
+                <app-dropdown-menu
+                  [menuId]="'backup-actions-' + job.id"
+                  [rowName]="job.id"
+                  [split]="true"
+                  [hasMenu]="job.status === 'completed'"
+                  (preview)="openDetail(job)"
+                >
+                  <a class="row-menu-item" [href]="downloadUrl(job.id)" download
                     ><i class="bi bi-download" aria-hidden="true"></i>
                     {{ 'backup_download_zip' | t }}</a
                   >
                   <button
-                    class="text-button"
+                    class="row-menu-item"
                     type="button"
                     [disabled]="restoring() || !!working()"
                     (click)="askRestore(job)"
                   >
                     {{ 'backup_restore' | t }}
                   </button>
-                } @else {
-                  <span class="muted">—</span>
-                }
+                </app-dropdown-menu>
               </td>
             </tr>
           }
@@ -176,13 +181,11 @@
   }
 </section>
 
-<dialog #restoreDialog class="task-editor-dialog" aria-labelledby="backup-restore-title">
-  <h2 id="backup-restore-title">{{ 'backup_restore_confirm' | t }}</h2>
-  <p>{{ 'backup_restore_details' | t }}</p>
-  <div class="portal-choices">
-    <button class="secondary" type="button" autofocus (click)="cancelRestore()">
-      {{ 'cancel' | t }}
-    </button>
-    <button class="primary" type="button" (click)="restore()">{{ 'backup_restore' | t }}</button>
-  </div>
-</dialog>
+<app-backup-detail-modal
+  [job]="detailRecord()"
+  [download]="downloadUrl(detailRecord()?.id ?? '')"
+  [busy]="archiving()"
+  [canArchive]="detailRecord()?.status === 'completed' || detailRecord()?.status === 'failed'"
+  (archive)="archive($event)"
+  (closed)="clearDetail()"
+/>

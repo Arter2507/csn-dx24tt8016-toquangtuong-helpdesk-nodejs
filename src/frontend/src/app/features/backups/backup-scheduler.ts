@@ -13,6 +13,7 @@ export interface BackupJob {
   finishedAt: string | null;
   size: number | null;
   error: string | null;
+  performedBy?: string | null;
 }
 
 export const backupsUrl = '/api/v1/backups';
