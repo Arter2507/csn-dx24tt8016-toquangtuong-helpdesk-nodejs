@@ -1,7 +1,7 @@
 # Thiết kế Cơ sở Dữ liệu (Database Design) — Trạm Hỗ Trợ
 
 > **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `src/backend/prisma/schema.prisma` và các bản migration trong `src/backend/prisma/migrations/`.
-> Schema Prisma hiện khai báo 26 model; số lượng bảng triển khai được xác định bởi model và migration áp dụng.
+> Schema Prisma hiện khai báo 29 model; cấu trúc CSDL thực tế phụ thuộc các migration đã áp dụng.
 
 ---
 
@@ -135,6 +135,7 @@ erDiagram
 | `name` | `VARCHAR(100)` | `NOT NULL` | Tên danh mục |
 | `parent_id` | `BIGINT UNSIGNED` | FK → `categories.id` (`ON DELETE SET NULL`) | Danh mục cha |
 | `is_active` | `BOOLEAN` | `DEFAULT true` | Trạng thái hiển thị |
+| `require_resolution_image` | `BOOLEAN` | `DEFAULT false` | Bắt buộc có ảnh nghiệm thu khi hoàn tất phiếu thuộc danh mục |
 | `created_at` / `updated_at` | `DATETIME(3)` | `NOT NULL` | Dấu thời gian |
 * **Index:** `idx_categories_parent(parent_id)`.
 
@@ -154,6 +155,8 @@ erDiagram
 | `display_code` | `VARCHAR(40)` | `UNIQUE` (`uq_tickets_display_code`) | Mã phiếu hiển thị (VD: `PYCM00001`) |
 | `requester_id` | `BIGINT UNSIGNED` | FK → `users.id` | Người gửi |
 | `assignee_id` | `BIGINT UNSIGNED` | `NULL`, FK → `users.id` | Kỹ thuật viên phụ trách |
+| `handling_unit_id` | `BIGINT UNSIGNED` | `NULL`, FK → `organization_units.id` | Đơn vị tiếp nhận hoặc xử lý phiếu |
+| `manual_routing` | `BOOLEAN` | `DEFAULT false` | Phân biệt định tuyến thủ công |
 | `category_id` | `BIGINT UNSIGNED` | FK → `categories.id` | Loại phiếu |
 | `title` | `VARCHAR(200)` | `NOT NULL` | Tiêu đề |
 | `description` | `TEXT` | `NOT NULL` | Mô tả chi tiết |
@@ -168,7 +171,7 @@ erDiagram
 * **Indexes:** `idx_tickets_requester_created`, `idx_tickets_assignee_status_created`, `idx_tickets_status_created`, `idx_tickets_response_due`, `idx_tickets_resolution_due`, `idx_tickets_category_created`.
 
 #### Bảng `ticket_comments`, `ticket_attachments`, `ticket_events`
-* **`ticket_comments`:** `id`, `ticket_id` (FK), `author_id` (FK), `body` (`TEXT`), `is_internal` (`BOOLEAN`), `created_at`. Index: `idx_ticket_comments_ticket_created(ticket_id, created_at, id)`.
+* **`ticket_comments`:** `id`, `ticket_id` (FK), `author_id` (FK), `body` (`TEXT`), `is_internal` (`BOOLEAN`), `kind` (`COMMENT`, `WORKLOG`, `RESOLUTION`), `created_at`. Worklog và báo cáo nghiệm thu được phân loại để giới hạn nội dung hiển thị. Index: `idx_ticket_comments_ticket_created(ticket_id, created_at, id)`.
 * **`ticket_attachments`:** `id`, `ticket_id` (FK), `uploader_id` (FK), `original_name` (`VARCHAR(255)`), `storage_key` (`VARCHAR(255)` `UNIQUE`), `archived_at`, `mime_type` (`VARCHAR(100)`), `size_bytes` (`BIGINT UNSIGNED`), `created_at`. Index: `idx_ticket_attachments_ticket_created`.
 * **`ticket_events`:** `id`, `ticket_id` (FK), `actor_id` (FK nullable cho tác vụ tự động), `event_type` (`VARCHAR(30)`), `old_value` (`JSON`), `new_value` (`JSON`), `note` (`TEXT`), `created_at`. Sự kiện giao phiếu lưu thông tin người được giao và nguồn phân công. Index `idx_ticket_events_ticket_created`.
 
@@ -176,11 +179,12 @@ erDiagram
 
 ### 2.3. Nhóm Cơ sở Tri thức, Thông báo, Mail & Nhiệm vụ
 
-* **`knowledge_articles`:** `id`, `category_id` (FK → `categories.id`, `ON DELETE SET NULL`), `title` (`VARCHAR(200)`), `body` (`TEXT`, văn bản và cú pháp định dạng cơ bản), `images` (`JSON`, ảnh nhúng tùy chọn), `visibility` (`ENUM('PUBLIC','INTERNAL')`), `updated_at`, `archived_at`. Indexes: `idx_kb_category`, `FULLTEXT ft_kb_content(title, body)`.
+* **`knowledge_articles`:** `id`, `category_id` (FK → `categories.id`, `ON DELETE SET NULL`), `title` (`VARCHAR(200)`), `body` (`TEXT`, văn bản và cú pháp định dạng cơ bản), `images` (`JSON`, ảnh nhúng tùy chọn), `visibility` (`ENUM('PUBLIC','INTERNAL')`), `content_type` (`FAQ`, `GUIDE`, `PROCEDURE`, `ANNOUNCEMENT`), `updated_at`, `archived_at`. Indexes: `idx_kb_category`, `FULLTEXT ft_kb_content(title, body)`.
+* **`knowledge_article_feedback`:** khóa ghép `(article_id, user_id)`, loại phản hồi, nội dung và thời điểm cập nhật. Một tài khoản có một phản hồi hiện hành cho mỗi bài viết.
 * **`notifications`:** `id`, `user_id` (FK), `ticket_id` (FK, `NULL`), `type` (`VARCHAR(30)`), `title` (`VARCHAR(200)`), `body` (`VARCHAR(500)`), `read_at`, `created_at`. Index: `idx_notifications_user_read_created(user_id, read_at, created_at, id)`.
 * **`ticket_status_mail`:** `id`, `ticket_id`, `ticket_code` (`VARCHAR(40)`), `user_id`, `ticket_status` (`VARCHAR(20)`), `attempts` (`SMALLINT UNSIGNED`), `available_at`, `sent_at`, `failed_at`. Index: `idx_ticket_status_mail_ready(sent_at, failed_at, available_at, id)`.
 * **`inbound_ticket_mail`:** `fingerprint` (`CHAR(64)` PK), `ticket_id` (`BIGINT UNSIGNED` `NULL`), `created_at`.
-* **`task_items`:** `id`, `title` (`VARCHAR(160)`), `description` (`TEXT`), `status` (`VARCHAR(10)`: `TODO`, `DOING`, `DONE`), `due_date` (`DATE`), `assignee_id` (FK → `users.id`), `created_by` (FK → `users.id`), `version` (`INT UNSIGNED` `DEFAULT 1`). Indexes: `task_items_assignee_idx`, `task_items_creator_idx`.
+* **`task_items`:** `id`, `title` (`VARCHAR(160)`), `description` (`TEXT`), `status` (`VARCHAR(10)`: `TODO`, `DOING`, `DONE`), `due_date` (`DATE`), `assignee_id` (FK → `users.id`), `created_by` (FK → `users.id`), `version` (`INT UNSIGNED` `DEFAULT 1`), checklist và nhắc hạn cá nhân theo migration. Indexes: `task_items_assignee_idx`, `task_items_creator_idx`.
 * **`task_ticket_links`:** khóa ghép `(task_id, ticket_id)` và chỉ mục `ticket_id`. Khóa ngoại trỏ tới `task_items` và `tickets`. Bản sao ZIP lưu liên kết cùng dữ liệu nghiệp vụ.
 
 ### 2.4. Chat trực tiếp
@@ -188,10 +192,15 @@ erDiagram
 - `live_support_sessions` lưu tổ chức, người gửi, tổng đài viên đã nhận, trạng thái, thời điểm hoạt động, lý do đóng và điểm đánh giá. `ticket_id` duy nhất bảo đảm một phiên liên kết tối đa một phiếu.
 - `live_support_messages` lưu người gửi theo loại, nội dung, thời điểm và khóa ngoại đến phiên. Toàn bộ hội thoại được giữ trong MySQL và kèm trong bản sao ZIP. Người được phép đọc phiếu có thể mở hội thoại qua liên kết.
 
+### 2.5. Nhắn tin nội bộ
+
+- **`team_messages`:** tổ chức, người gửi, người nhận cá nhân hoặc đơn vị, nội dung tối đa 2.000 ký tự và thời điểm gửi. Ràng buộc kiểm tra yêu cầu đúng một loại đích nhận.
+
 ## Đánh số nhân viên và vai trò tùy chỉnh
 
 | Bảng hoặc trường | Nội dung |
 | --- | --- |
 | `organizations.employee_number_rule` | JSON chứa tiền tố, số kế tiếp, số chữ số tối thiểu và tùy chọn dùng mã phòng ban. Giao dịch tạo hồ sơ khóa dòng tổ chức trước khi cấp mã. |
-| `access_roles` | Tên duy nhất trong tổ chức, vai trò cơ sở quy định phạm vi, danh sách quyền JSON và thời điểm lưu trữ. |
+| `access_roles` | Tên duy nhất trong tổ chức, vai trò cơ sở, danh sách quyền JSON, `data_scope`, `task_scope` và thời điểm lưu trữ. |
+| `default_access_roles` | Cấu hình quyền bổ sung và trạng thái hoạt động cho từng vai trò mặc định trong tổ chức. |
 | `organization_members.access_role_id` | Khóa ngoại ghép với `organization_id` để vai trò và thành viên thuộc cùng tổ chức. |
