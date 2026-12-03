@@ -43,7 +43,7 @@
 @if (mode() === 'list') {
   <section class="panel">
     <div class="table-command-strip">
-      <form class="toolbar" (ngSubmit)="filter()">
+      <form class="toolbar" appFilterToolbar (ngSubmit)="filter()">
         <label class="field search-field"
           >{{ 'search' | t }}
           <input
@@ -55,7 +55,7 @@
         /></label>
         <label class="field"
           >{{ 'status' | t }}
-          <select name="filterActive" [(ngModel)]="isActive">
+          <select appCustomSelect name="filterActive" [(ngModel)]="isActive">
             <option value="">{{ 'all' | t }}</option>
             <option value="true">{{ 'in_use' | t }}</option>
             <option value="false">{{ 'not_in_use' | t }}</option>
@@ -63,7 +63,7 @@
         >
         <label class="field"
           >{{ 'sort_by' | t }}
-          <select name="sortBy" [(ngModel)]="sortBy">
+          <select appCustomSelect name="sortBy" [(ngModel)]="sortBy">
             <option value="id">{{ 'id' | t }}</option>
             <option value="code">{{ 'code' | t }}</option>
             <option value="name">{{ 'name' | t }}</option>
@@ -71,7 +71,7 @@
         >
         <label class="field"
           >{{ 'sort_order' | t }}
-          <select name="sortOrder" [(ngModel)]="sortOrder">
+          <select appCustomSelect name="sortOrder" [(ngModel)]="sortOrder">
             <option value="asc">{{ 'ascending' | t }}</option>
             <option value="desc">{{ 'descending' | t }}</option>
           </select></label
@@ -205,7 +205,7 @@
                     >
                   </td>
                   <td class="aux-cell">
-                    <app-row-menu
+                    <app-dropdown-menu
                       [menuId]="'category-actions-' + row.id"
                       [rowName]="i18n.category(row)"
                       [split]="true"
@@ -231,7 +231,7 @@
                         ></i>
                         {{ (row.isActive ? 'deactivate_action' : 'activate_action') | t }}
                       </button>
-                    </app-row-menu>
+                    </app-dropdown-menu>
                   </td>
                 </tr>
               }
@@ -283,7 +283,13 @@
 }
 
 <ng-template #categoryForm>
-  <form class="editor" [class.panel]="mode() !== 'list'" (ngSubmit)="save(form)" #form="ngForm">
+  <form
+    data-drawer-save
+    class="editor"
+    [class.panel]="mode() !== 'list'"
+    (ngSubmit)="save(form)"
+    #form="ngForm"
+  >
     <div class="editor-heading">
       <h2>{{ 'category_details' | t }}</h2>
       <p>{{ 'fields_marked_are_required' | t }}</p>
@@ -337,7 +343,7 @@
     </div>
     <label class="field">
       {{ 'catalog_parent' | t }}
-      <select name="parentId" [(ngModel)]="parentId" [disabled]="!!catalogError">
+      <select appCustomSelect name="parentId" [(ngModel)]="parentId" [disabled]="!!catalogError">
         <option [ngValue]="null">{{ 'catalog_root' | t }}</option>
         @for (item of eligibleParents(); track item.row.id) {
           <option [ngValue]="item.row.id">{{ item.path }}</option>
@@ -347,6 +353,12 @@
         <small class="field-error">{{ catalogError | t }}</small>
       }
     </label>
+    @if (session.mode() === 'mysql') {
+      <label class="field wide checkbox-field">
+        <input type="checkbox" name="requireResolutionImage" [(ngModel)]="requireResolutionImage" />
+        {{ 'ticket_proof_photo_required' | t }}
+      </label>
+    }
     @if (editingId !== null) {
       <label class="field wide checkbox-field"
         ><input type="checkbox" name="active" [(ngModel)]="active" /> {{ 'in_use' | t }}</label
@@ -369,14 +381,13 @@
   </form>
 </ng-template>
 <dialog
-  appRightDrawer
+  appBaseDrawer
   #categoryDrawer
-  #drawer="rightDrawer"
+  #drawer="baseDrawer"
   class="entity-drawer category-drawer"
   [dirty]="dirty"
   [attr.aria-label]="'ticket_types' | t"
 >
-  <span class="drawer-resize" aria-hidden="true" (pointerdown)="drawer.resize($event)"></span>
   @if (preview(); as row) {
     <header class="drawer-header">
       <div class="entity-heading">

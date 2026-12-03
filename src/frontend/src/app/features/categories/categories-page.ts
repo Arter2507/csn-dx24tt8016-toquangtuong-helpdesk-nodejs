@@ -1,9 +1,11 @@
+import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { EntityMark } from '../../shared/ui/entity-mark';
 import { Session } from '../../core/auth/session';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { DataTable } from '../../shared/ui/data-table';
-import { RowMenu } from '../../shared/ui/row-menu';
+import { DropdownMenu } from '../../shared/ui/dropdown-menu';
 import { BatchStateActions, RowSelection } from '../../shared/ui/batch-state-actions';
 import { Loading } from '../../shared/ui/loading';
 import { Translate, I18n, errorKey } from '../../core/i18n/i18n';
@@ -28,16 +30,18 @@ import { catalogPaths } from './catalog';
 @Component({
   selector: 'app-categories',
   imports: [
+    FilterToolbar,
+    CustomSelect,
     DataTable,
     Translate,
     Loading,
-    RowMenu,
+    DropdownMenu,
     FormsModule,
     RouterLink,
     BatchStateActions,
     NgTemplateOutlet,
     DatePipe,
-    RightDrawer,
+    BaseDrawer,
     EntityMark,
   ],
   templateUrl: './categories-page.html',
@@ -67,12 +71,14 @@ export class CategoriesPage implements OnInit {
       !!row &&
       (this.name !== row.name ||
         this.active !== row.isActive ||
+        this.requireResolutionImage !== Boolean(row.requireResolutionImage) ||
         this.parentId !== (row.parentId ?? null))
     );
   };
   categories: Category[] = [];
   readonly catalog = signal<Category[]>([]);
   catalogError = '';
+  requireResolutionImage = false;
   parentId: number | null = null;
   readonly catalogRows = computed(() =>
     catalogPaths(this.catalog(), (category) => this.i18n.category(category)),
@@ -260,6 +266,7 @@ export class CategoriesPage implements OnInit {
     this.name = row.name;
     this.parentId = row.parentId ?? null;
     this.active = row.isActive;
+    this.requireResolutionImage = Boolean(row.requireResolutionImage);
   }
   save(form: NgForm) {
     if (this.saving) return;
@@ -270,13 +277,15 @@ export class CategoriesPage implements OnInit {
     }
     this.saving = true;
     this.error = '';
+    const proof = this.session.mode() === 'mysql' ? { requireResolutionImage: this.requireResolutionImage } : {};
     const request =
       this.editingId === null
-        ? this.service.create({ code: this.code, name: this.name, parentId: this.parentId })
+        ? this.service.create({ code: this.code, name: this.name, parentId: this.parentId, ...proof })
         : this.service.update(this.editingId, {
             name: this.name,
             isActive: this.active,
             parentId: this.parentId,
+            ...proof,
           });
     request.subscribe({
       next: ({ data }) => {

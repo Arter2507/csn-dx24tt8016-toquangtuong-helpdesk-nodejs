@@ -1,3 +1,5 @@
+import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { HttpClient } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
@@ -22,7 +24,16 @@ interface Policy {
 }
 
 @Component({
-  imports: [FormsModule, Loading, NgTemplateOutlet, RouterLink, SettingsNav, Translate],
+  imports: [
+    UnifiedDatePicker,
+    CustomSelect,
+    FormsModule,
+    Loading,
+    NgTemplateOutlet,
+    RouterLink,
+    SettingsNav,
+    Translate,
+  ],
   templateUrl: './sla-settings.html',
 })
 export class SlaSettings {
@@ -59,6 +70,10 @@ export class SlaSettings {
 
   save() {
     if (!this.policy || this.saving()) return;
+    if (this.policy.holidays.some((holiday) => !holiday.date)) {
+      this.error.set('sla_invalid');
+      return;
+    }
     this.saving.set(true);
     this.saved.set(false);
     this.error.set('');

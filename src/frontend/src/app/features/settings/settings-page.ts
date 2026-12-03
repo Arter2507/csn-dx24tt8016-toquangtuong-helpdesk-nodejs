@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { SettingsNav } from './settings-nav';
 import { ThemeSettings } from './theme-settings';
 
 @Component({
-  imports: [FormsModule, RouterLink, Translate, SettingsNav, ThemeSettings],
+  imports: [CustomSelect, FormsModule, RouterLink, Translate, SettingsNav, ThemeSettings],
   templateUrl: './settings-page.html',
 })
 export class SettingsPage implements OnInit {

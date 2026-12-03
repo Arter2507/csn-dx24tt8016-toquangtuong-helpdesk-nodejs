@@ -111,6 +111,7 @@
                 <label class="field"
                   ><span>{{ 'default_account' | t }}</span>
                   <select
+                    appCustomSelect
                     [ngModel]="preferences.account()"
                     (ngModelChange)="preferences.account.set($event)"
                   >

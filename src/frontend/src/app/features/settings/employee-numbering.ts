@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ interface EmployeeRule {
 
 @Component({
   selector: 'app-employee-numbering',
-  imports: [FormsModule, Translate],
+  imports: [CustomSelect, FormsModule, Translate],
   template: `
     <section class="panel numbering-panel">
       <div>
@@ -34,7 +35,7 @@ interface EmployeeRule {
         <form class="editor" #form="ngForm" (ngSubmit)="save(draft)">
           <label class="field">
             {{ 'employee_prefix_type' | t }}
-            <select name="prefixType" [(ngModel)]="draft.prefixType">
+            <select appCustomSelect name="prefixType" [(ngModel)]="draft.prefixType">
               <option value="FIXED">{{ 'employee_prefix_fixed' | t }}</option>
               <option value="INITIALS">{{ 'employee_prefix_initials' | t }}</option>
             </select>
@@ -47,7 +48,7 @@ interface EmployeeRule {
           }
           <label class="field">
             {{ 'employee_number_type' | t }}
-            <select name="numberType" [(ngModel)]="draft.numberType">
+            <select appCustomSelect name="numberType" [(ngModel)]="draft.numberType">
               <option value="SEQUENTIAL">{{ 'employee_number_sequential' | t }}</option>
               <option value="RANDOM">{{ 'employee_number_random' | t }}</option>
             </select>

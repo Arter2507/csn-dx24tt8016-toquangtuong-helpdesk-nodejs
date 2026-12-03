@@ -70,15 +70,15 @@
             <legend>{{ 'sla_holidays' | t }}</legend>
             @for (holiday of value.holidays; track holiday; let pos = $index) {
               <div class="sla-slot">
-                <label class="field"
-                  >{{ 'sla_date' | t }}
-                  <input
-                    type="date"
-                    [name]="'holiday-date-' + pos"
-                    [(ngModel)]="holiday.date"
-                    required
+                <div class="field">
+                  <span>{{ 'sla_date' | t }}</span>
+                  <app-unified-date-picker
+                    [label]="'sla_date' | t"
+                    [days]="holiday.date ? [holiday.date] : []"
+                    [disabled]="saving()"
+                    (daysChange)="holiday.date = $event[0] ?? ''"
                   />
-                </label>
+                </div>
                 <label class="field"
                   >{{ 'name' | t }}
                   <input
@@ -179,6 +179,7 @@
                 <label class="field"
                   >{{ 'sla_coverage' | t }}
                   <select
+                    appCustomSelect
                     [name]="group + '-calendar-' + priority.value"
                     [attr.aria-label]="('sla_coverage' | t) + ' · ' + (priority.label | t)"
                     [ngModel]="targets[priority.value].calendar ?? 'BUSINESS'"

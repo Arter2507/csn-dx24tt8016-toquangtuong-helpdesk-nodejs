@@ -2,9 +2,9 @@ import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
 import { assertCategoryTree } from './hierarchy.js';
 const columns = { id: 'id', code: 'code', name: 'name' };
-const select = 'SELECT id, code, name, parent_id AS parentId, is_active AS isActive, updated_at AS updatedAt FROM categories';
+const select = 'SELECT id, code, name, parent_id AS parentId, require_resolution_image AS requireResolutionImage, is_active AS isActive, updated_at AS updatedAt FROM categories';
 const normalize = row => row && ({
-  ...row, id: Number(row.id), parentId: row.parentId == null ? null : Number(row.parentId), isActive: Boolean(row.isActive),
+  ...row, id: Number(row.id), parentId: row.parentId == null ? null : Number(row.parentId), isActive: Boolean(row.isActive), requireResolutionImage: Boolean(row.requireResolutionImage),
 });
 async function changeCatalog(change) {
   const connection = await pool.getConnection();
@@ -65,11 +65,11 @@ export const mysqlRepository = {
   async find(id) { const [rows] = await pool.execute(select + ' WHERE id = ?', [id]); return normalize(rows[0]); },
   create(data) {
     return changeCatalog(async (connection, rows) => {
-      const row = { code: data.code, name: data.name, parentId: data.parentId ?? null, isActive: true };
+      const row = { code: data.code, name: data.name, parentId: data.parentId ?? null, isActive: true, requireResolutionImage: data.requireResolutionImage ?? false };
       assertCategoryTree([...rows, { ...row, id: -1 }]);
       const [result] = await connection.execute(
-        'INSERT INTO categories (code, name, parent_id, is_active, created_at, updated_at) VALUES (?, ?, ?, 1, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))',
-        [row.code, row.name, row.parentId],
+        'INSERT INTO categories (code, name, parent_id, is_active, require_resolution_image, created_at, updated_at) VALUES (?, ?, ?, 1, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))',
+        [row.code, row.name, row.parentId, row.requireResolutionImage],
       );
       return { ...row, id: Number(result.insertId) };
     });
@@ -81,8 +81,8 @@ export const mysqlRepository = {
       Object.assign(row, data);
       assertCategoryTree(rows);
       await connection.execute(
-        'UPDATE categories SET name = ?, parent_id = ?, is_active = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
-        [row.name, row.parentId, row.isActive, id],
+        'UPDATE categories SET name = ?, parent_id = ?, is_active = ?, require_resolution_image = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
+        [row.name, row.parentId, row.isActive, row.requireResolutionImage, id],
       );
       const [[saved]] = await connection.execute(select + ' WHERE id = ?', [id]);
       return normalize(saved);
