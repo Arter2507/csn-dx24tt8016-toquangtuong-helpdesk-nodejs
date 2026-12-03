@@ -1,7 +1,8 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Translate } from '../../core/i18n/i18n';
+import { I18n, Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 import { Article, KnowledgeService } from '../knowledge/knowledge.service';
 import { ticketReference, ticketStatuses } from '../../shared/data/workspace-labels';
@@ -10,10 +11,10 @@ import { Row } from '../../shared/data/workspace.types';
 import { Preferences } from '../../core/preferences/preferences';
 import { Loading } from '../../shared/ui/loading';
 import { HelpArticles } from './help-articles';
-import { KnowledgeLinks } from '../knowledge/knowledge-links';
+import { HelpSearchSuggestions } from '../knowledge/help-search-suggestions';
 
 @Component({
-  imports: [RouterLink, Translate, Loading, HelpArticles, KnowledgeLinks],
+  imports: [RouterLink, Translate, Loading, HelpArticles, HelpSearchSuggestions, DatePipe],
   templateUrl: './help-home.html',
 })
 export class HelpHome implements OnInit {
@@ -23,6 +24,8 @@ export class HelpHome implements OnInit {
   private readonly preferences = inject(Preferences);
   private readonly destroy = inject(DestroyRef);
   readonly session = inject(Session);
+  readonly i18n = inject(I18n);
+  readonly popular = ['account', 'network', 'printer', 'software'];
   readonly articles = signal<Article[] | null>(null);
   readonly tickets = signal<Row[] | null>(null);
   readonly knowledgeFailed = signal(false);
@@ -51,7 +54,7 @@ export class HelpHome implements OnInit {
   loadArticles() {
     this.knowledgeFailed.set(false);
     this.knowledge
-      .list('', { publicOnly: true, limit: 4 })
+      .list('', { publicOnly: true, type: 'FAQ', sort: 'most_helpful', limit: 4 })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: ({ data }) => this.articles.set(data),
@@ -65,8 +68,8 @@ export class HelpHome implements OnInit {
       .list('tickets', {
         requesterId: this.session.account()?.id ?? this.preferences.account(),
         page: 1,
-        pageSize: 5,
-        sortBy: 'id',
+        pageSize: 3,
+        sortBy: this.session.mode() === 'mysql' ? 'updatedAt' : 'id',
         sortOrder: 'desc',
       })
       .pipe(takeUntilDestroyed(this.destroy))

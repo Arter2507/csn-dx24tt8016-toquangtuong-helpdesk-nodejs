@@ -1,3 +1,6 @@
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
+import { FilterToolbar, SurfaceCard } from '../../shared/ui/work-surfaces';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -23,20 +26,26 @@ import {
   switchMap,
 } from 'rxjs';
 import { Session } from '../../core/auth/session';
-import { Translate, errorKey } from '../../core/i18n/i18n';
+import { I18n, Translate, errorKey } from '../../core/i18n/i18n';
 import {
   Article,
   ArticleActivity,
   ArticleForm,
   ArticleStatus,
+  ArticleSort,
+  ArticleType,
+  FeedbackReason,
+  PrivateFeedback,
   KnowledgeService,
 } from './knowledge.service';
 import { Loading } from '../../shared/ui/loading';
-import { RightDrawer } from '../../shared/ui/right-drawer';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { HelpArticles } from '../help-center/help-articles';
 import { ArticleEditor } from './article-editor';
+import { EntityMark } from '../../shared/ui/entity-mark';
+import { HelpSearchSuggestions } from './help-search-suggestions';
 import { ArticleContent } from './article-content';
-import { PageStepper, pageOf } from '../../shared/ui/page-stepper';
+import { PageStepper } from '../../shared/ui/page-stepper';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { Row } from '../../shared/data/workspace.types';
 import { ticketReference } from '../../shared/data/workspace-labels';
@@ -47,19 +56,25 @@ const empty = (): ArticleForm => ({
   body: '',
   categoryId: null,
   visibility: 'INTERNAL',
+  contentType: 'GUIDE',
   images: [],
 });
 
 @Component({
   imports: [
+    FilterToolbar,
+    SurfaceCard,
+    CustomSelect,
     DatePipe,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,
     Translate,
     Loading,
-    RightDrawer,
+    BaseDrawer,
     HelpArticles,
+    HelpSearchSuggestions,
+    EntityMark,
     ArticleEditor,
     ArticleContent,
     PageStepper,
@@ -72,6 +87,7 @@ export class KnowledgePage implements OnInit {
   readonly publicOnly = input(false);
   readonly crumb = input('knowledge');
   readonly session = inject(Session);
+  private readonly i18n = inject(I18n);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(KnowledgeService);
@@ -79,11 +95,39 @@ export class KnowledgePage implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private readonly compose = viewChild.required<ElementRef<HTMLDialogElement>>('compose');
   private readonly preview = viewChild.required<ElementRef<HTMLDialogElement>>('articlePreview');
-  private readonly filters = new Subject<string>();
+  private readonly filters = new Subject<void>();
   private editingId?: number;
   private baseline = '';
   private previewSerial = 0;
   readonly rows = signal<Article[]>([]);
+  readonly faq = computed(() => this.publicOnly() && this.crumb() === 'frequently_asked');
+  readonly faqTopics = [
+    { code: 'NETWORK', icon: 'bi-wifi' },
+    { code: 'SOFTWARE', icon: 'bi-window' },
+    { code: 'ACCOUNT', icon: 'bi-person-lock' },
+    { code: 'HARDWARE', icon: 'bi-pc-display' },
+  ] as const;
+  readonly faqTerms = ['account', 'network', 'printer'];
+  readonly topicCounts = signal<Record<string, { id: number; count: number }>>({});
+  suggest(term: string) {
+    this.query = this.i18n.text('faq_term_' + term);
+    this.setCategory(null);
+  }
+  readonly searchFocused = signal(false);
+  readonly articleTypes = ['FAQ', 'GUIDE', 'PROCEDURE', 'ANNOUNCEMENT'] as const;
+  readonly blogType = signal<Exclude<ArticleType, 'FAQ'> | 'BLOG'>('BLOG');
+  readonly listType = computed(() =>
+    this.faq() ? 'FAQ' : this.publicOnly() ? this.blogType() : undefined,
+  );
+  readonly feedbackReasons: FeedbackReason[] = ['OUTDATED', 'UNCLEAR', 'STILL_FAILS'];
+  readonly feedbackArticle = signal<number | null>(null);
+  readonly feedbackBusy = signal(false);
+  readonly privateEntries = signal<PrivateFeedback[] | null>(null);
+  reason: FeedbackReason | null = null;
+  feedbackBody = '';
+  backLink(article: Article) {
+    return this.publicOnly() && article.contentType === 'FAQ' ? '/help-center/faq' : this.basePath;
+  }
   readonly categories = signal<{ id: number; name: string }[]>([]);
   readonly current = signal<Article | null>(null);
   readonly quickArticle = signal<Article | null>(null);
@@ -96,15 +140,25 @@ export class KnowledgePage implements OnInit {
   readonly editorError = signal('');
   readonly readingError = signal('');
   readonly feedback = signal('');
-  readonly deleteTarget = signal<Article | null>(null);
+  readonly copyStatus = signal('');
+  private copyTimer?: ReturnType<typeof setTimeout>;
+  private readonly confirms = inject(ConfirmDialogs);
   readonly topic = signal<Topic>('published');
-  readonly sort = signal('recent');
+  readonly sort = signal<ArticleSort>('newest');
   readonly categoryId = signal<number | null>(null);
   readonly page = signal(1);
+  readonly pages = signal(1);
+  readonly related = signal<Article[]>([]);
   readonly account = this.session.account;
-  readonly moderator = computed(() => !this.publicOnly() && this.session.hasRole('ADMIN'));
+  readonly moderator = computed(
+    () => this.session.hasRole('ADMIN') && this.session.can('knowledge:review'),
+  );
   readonly contributor = computed(
-    () => this.moderator() || (!this.publicOnly() && this.session.hasRole('TECHNICIAN')),
+    () =>
+      this.moderator() ||
+      (!this.publicOnly() &&
+        this.session.hasRole('TECHNICIAN') &&
+        this.session.can('knowledge:contribute')),
   );
   readonly shareChoices = signal<Row[] | null>(null);
   readonly shareOpen = signal(false);
@@ -124,48 +178,23 @@ export class KnowledgePage implements OnInit {
           ...(this.moderator() ? ['review' as const] : []),
         ],
   );
-  readonly scopes = computed(() => {
-    const mine = this.account()?.id;
-    const rows = this.rows();
-    const published = rows.filter((article) => article.status === 'PUBLISHED');
-    return {
-      published,
-      public: published.filter((article) => article.visibility === 'PUBLIC'),
-      internal: published.filter((article) => article.visibility === 'INTERNAL'),
-      mine: rows.filter((article) => article.authorId === mine),
-      review: rows.filter((article) => article.status === 'PENDING_REVIEW'),
-    };
-  });
-  readonly categoryCounts = computed(() => {
-    const totals = new Map<number, number>();
-    for (const article of this.scopes()[this.topic()]) {
-      if (article.categoryId)
-        totals.set(article.categoryId, (totals.get(article.categoryId) ?? 0) + 1);
-    }
-    return totals;
-  });
-  readonly results = computed(() => {
-    const category = this.categoryId();
-    const sort = this.sort();
-    const rows = this.scopes()[this.topic()].filter(
-      (row) => !category || row.categoryId === category,
-    );
-    rows.sort(
-      (a, b) =>
-        (sort === 'popular' ? b.views - a.views : 0) ||
-        Date.parse(b.updatedAt) - Date.parse(a.updatedAt) ||
-        b.id - a.id,
-    );
-    return pageOf(rows, this.page(), 12);
-  });
-
   get basePath() {
     return this.publicOnly() ? '/help-center/knowledge' : '/admin-management/knowledge';
   }
 
   async ngOnInit() {
+    this.destroy.onDestroy(() => clearTimeout(this.copyTimer));
     await this.session.initialize().catch(() => undefined);
     if (this.destroy.destroyed) return;
+    if (this.faq())
+      this.service
+        .publicTopics()
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe({
+          next: ({ data }) =>
+            this.topicCounts.set(Object.fromEntries(data.map((row) => [row.code, row]))),
+          error: () => {},
+        });
     this.service
       .categories()
       .pipe(takeUntilDestroyed(this.destroy))
@@ -175,24 +204,44 @@ export class KnowledgePage implements OnInit {
       });
     this.filters
       .pipe(
-        debounceTime(180),
-        switchMap((query) => {
+        debounceTime(300),
+        switchMap(() => {
           this.loading.set(true);
           this.error.set('');
-          return this.service.listAll(query, this.publicOnly()).pipe(
-            catchError((err) => {
-              this.error.set(errorKey(err));
-              return EMPTY;
-            }),
-            finalize(() => this.loading.set(false)),
-          );
+          const topic = this.topic();
+          return this.service
+            .list(this.query, {
+              publicOnly: this.publicOnly(),
+              type: this.listType(),
+              categoryId: this.categoryId(),
+              sort: this.sort(),
+              page: this.page(),
+              limit: 12,
+              scope: topic === 'mine' || topic === 'review' ? topic : 'published',
+              visibility:
+                topic === 'public' ? 'PUBLIC' : topic === 'internal' ? 'INTERNAL' : undefined,
+            })
+            .pipe(
+              catchError((err) => {
+                this.error.set(errorKey(err));
+                return EMPTY;
+              }),
+              finalize(() => this.loading.set(false)),
+            );
         }),
         takeUntilDestroyed(this.destroy),
       )
-      .subscribe((rows) => this.rows.set(rows));
+      .subscribe(({ data, meta }) => {
+        const pages = meta?.totalPages ?? 1;
+        this.pages.set(pages);
+        if (this.page() > pages) this.movePage(pages);
+        else this.rows.set(data);
+      });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
       const id = params.get('id');
       this.current.set(null);
+      this.resetReaderFeedback();
+      this.related.set([]);
       this.shareOpen.set(false);
       if (id) {
         this.loading.set(true);
@@ -206,6 +255,7 @@ export class KnowledgePage implements OnInit {
             next: ({ data }) => {
               this.current.set(data);
               this.record(data);
+              this.loadRelated(data);
             },
             error: (err) => this.error.set(errorKey(err)),
           });
@@ -214,6 +264,8 @@ export class KnowledgePage implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
       if (this.id()) return;
       this.query = params.get('q') ?? '';
+      const category = Number(params.get('categoryId'));
+      if (Number.isSafeInteger(category) && category > 0) this.categoryId.set(category);
       this.filter();
       const source = Number(params.get('fromTicket'));
       if (this.contributor() && Number.isSafeInteger(source) && source > 0) {
@@ -230,16 +282,40 @@ export class KnowledgePage implements OnInit {
 
   filter() {
     this.page.set(1);
-    this.filters.next(this.query);
+    this.filters.next();
   }
   setTopic(topic: Topic) {
     this.topic.set(topic);
     this.categoryId.set(null);
-    this.page.set(1);
+    this.filter();
   }
   setCategory(id: number | null) {
     this.categoryId.set(id);
-    this.page.set(1);
+    this.filter();
+  }
+  movePage(page: number) {
+    this.page.set(page);
+    this.filters.next();
+  }
+  loadRelated(article: Article) {
+    this.related.set([]);
+    if (!article.categoryId) return;
+    this.service
+      .list('', {
+        publicOnly: this.publicOnly(),
+        categoryId: article.categoryId,
+        scope: 'published',
+        sort: 'newest',
+        limit: 6,
+      })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: ({ data }) => {
+          if ((this.quickArticle() ?? this.current())?.id === article.id)
+            this.related.set(data.filter((row) => row.id !== article.id).slice(0, 3));
+        },
+        error: () => {},
+      });
   }
   articleLabel(a: Article) {
     return a.status === 'PUBLISHED'
@@ -252,6 +328,7 @@ export class KnowledgePage implements OnInit {
   previewArticle(article: Article) {
     const serial = ++this.previewSerial;
     this.quickArticle.set(article);
+    this.resetReaderFeedback();
     this.readingError.set('');
     this.shareOpen.set(false);
     this.quickLoading.set(true);
@@ -269,6 +346,7 @@ export class KnowledgePage implements OnInit {
           if (serial === this.previewSerial) {
             this.quickArticle.set(data);
             this.record(data);
+            this.loadRelated(data);
           }
         },
         error: (err) => {
@@ -276,9 +354,14 @@ export class KnowledgePage implements OnInit {
         },
       });
   }
+  closePreview() {
+    const drawer = this.preview().nativeElement;
+    if (drawer.open) drawer.close();
+  }
   resetPreview() {
     this.previewSerial++;
     this.quickArticle.set(null);
+    if (this.current()) this.loadRelated(this.current()!);
     this.shareOpen.set(false);
   }
   private mergeActivity(id: number, activity: ArticleActivity) {
@@ -302,12 +385,58 @@ export class KnowledgePage implements OnInit {
       });
   }
 
+  resetReaderFeedback() {
+    this.copyStatus.set('');
+    this.feedbackArticle.set(null);
+    this.privateEntries.set(null);
+    this.reason = null;
+    this.feedbackBody = '';
+  }
+  openNegativeFeedback(article: Article) {
+    this.feedbackArticle.set(article.id);
+    this.record(article, false);
+  }
+  sendPrivateFeedback(article: Article) {
+    if (!this.reason || this.feedbackBusy()) return;
+    this.feedbackBusy.set(true);
+    this.readingError.set('');
+    this.service
+      .sendFeedback(article.id, this.reason, this.feedbackBody.trim())
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.feedbackBusy.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.feedbackArticle.set(null);
+          this.reason = null;
+          this.feedbackBody = '';
+          this.feedback.set('knowledge_private_saved');
+        },
+        error: (error) => this.readingError.set(errorKey(error)),
+      });
+  }
+  readPrivateFeedback(article: Article) {
+    this.readingError.set('');
+    this.service
+      .privateFeedback(article.id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: ({ data }) => {
+          if ((this.quickArticle() ?? this.current())?.id === article.id)
+            this.privateEntries.set(data);
+        },
+        error: (error) => this.readingError.set(errorKey(error)),
+      });
+  }
   async copy(article: Article) {
     const path =
       article.visibility === 'PUBLIC' ? '/help-center/knowledge' : '/admin-management/knowledge';
     try {
       await navigator.clipboard.writeText(new URL(path + '/' + article.id, document.baseURI).href);
-      this.feedback.set('knowledge_link_copied');
+      this.copyStatus.set('knowledge_link_copied');
+      clearTimeout(this.copyTimer);
+      this.copyTimer = setTimeout(() => this.copyStatus.set(''), 3200);
     } catch {
       this.feedback.set('knowledge_copy_error');
     }
@@ -320,6 +449,7 @@ export class KnowledgePage implements OnInit {
     const draft = article
       ? {
           title: article.title,
+          contentType: article.contentType,
           categoryId: article.categoryId,
           visibility: article.visibility,
           body: article.body ?? '',
@@ -378,8 +508,12 @@ export class KnowledgePage implements OnInit {
 
   private async refreshAfterChange(id: number, status: ArticleStatus) {
     if (this.id()) {
+      if (this.publicOnly() && status !== 'PUBLISHED') return;
       if (id !== Number(this.id())) await this.router.navigate([this.basePath, id]);
-      else this.current.set((await firstValueFrom(this.service.find(String(id)))).data);
+      else
+        this.current.set(
+          (await firstValueFrom(this.service.find(String(id), this.publicOnly()))).data,
+        );
     } else {
       if (status !== 'PUBLISHED' && this.topic() !== 'review') this.setTopic('mine');
       this.filter();
@@ -440,18 +574,21 @@ export class KnowledgePage implements OnInit {
     }
   }
 
-  askRemove(article: Article, dialog: HTMLDialogElement) {
-    this.deleteTarget.set(article);
-    dialog.showModal();
-  }
-  async remove() {
-    const row = this.deleteTarget();
-    if (!row || this.saving()) return;
+  async askRemove(row: Article) {
+    if (
+      this.saving() ||
+      !(await this.confirms.ask({
+        title: 'knowledge_delete_confirm',
+        message: row.title,
+        accept: 'delete_action',
+        danger: true,
+      }))
+    )
+      return;
     this.saving.set(true);
     this.error.set('');
     try {
       await firstValueFrom(this.service.archive(row.id));
-      this.deleteTarget.set(null);
       if (this.preview().nativeElement.open) this.preview().nativeElement.close();
       if (this.id()) await this.router.navigate([this.basePath]);
       else this.filter();

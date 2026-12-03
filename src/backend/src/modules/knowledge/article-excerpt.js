@@ -1,7 +1,7 @@
 const richMarker = '<!--kb-rich-v1-->';
 const entities = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"], ['nbsp', ' ']]);
 
-export function articleExcerpt(body) {
+export function articleExcerpt(body, limit = 160) {
   const text = body.startsWith(richMarker) ? body
     .slice(richMarker.length)
     .replace(/<\/(?:p|h[2-4]|li|blockquote|pre)>|<br\s*\/?>/gi, ' ')
@@ -11,5 +11,5 @@ export function articleExcerpt(body) {
       .replace(/^(?:## |[-*] )/gm, '')
       .replace(/\*\*([^*]+)\*\*|\*([^*]+)\*/g, (_, bold, italic) => bold ?? italic);
   const chars = Array.from(text.replace(/\s+/g, ' ').trim());
-  return chars.length > 160 ? chars.slice(0, 159).join('').trimEnd() + '…' : chars.join('');
+  return chars.length > limit ? chars.slice(0, limit - 1).join('').trimEnd() + '…' : chars.join('');
 }

@@ -21,33 +21,59 @@
         <button class="primary" type="submit">
           <i class="bi bi-search" aria-hidden="true"></i> {{ 'search' | t }}
         </button>
-        @if (searchFocused() && searchTerm().trim().length >= 3) {
-          <div class="help-search-suggestions">
-            <app-knowledge-links mode="suggestions" [title]="searchTerm()" />
-          </div>
-        }
+        <app-help-search-suggestions [term]="searchTerm()" [active]="searchFocused()" />
       </form>
+      <div class="help-popular">
+        <span>{{ 'help_popular_searches' | t }}</span>
+        @for (term of popular; track term) {
+          <a
+            class="secondary"
+            routerLink="/help-center/faq"
+            [queryParams]="{ q: i18n.text('faq_term_' + term) }"
+            >{{ 'faq_term_' + term | t }}</a
+          >
+        }
+      </div>
     </div>
   </section>
 
   <div class="help-shortcuts">
     <a class="panel" routerLink="/help-center/knowledge">
       <span class="stat-icon"><i class="bi bi-book" aria-hidden="true"></i></span>
-      <strong>{{ 'knowledge' | t }}</strong>
-      <small>{{ 'help_home_guides' | t }}</small>
+      <span
+        ><strong>{{ 'knowledge_blog' | t }}</strong
+        ><small>{{ 'help_home_guides' | t }}</small></span
+      >
+      <i class="bi bi-arrow-right" aria-hidden="true"></i>
     </a>
     @if (session.can('ticket:list')) {
       <a class="panel" routerLink="/help-center/tickets">
         <span class="stat-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span>
-        <strong>{{ 'my_support_requests' | t }}</strong
-        ><small>{{ 'help_track_hint' | t }}</small>
+        <span
+          ><strong>{{ 'my_support_requests' | t }}</strong
+          ><small>{{ 'help_track_hint' | t }}</small></span
+        >
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
       </a>
     }
     <a class="panel" routerLink="/help-center/faq">
       <span class="stat-icon"><i class="bi bi-question-circle" aria-hidden="true"></i></span>
-      <strong>{{ 'frequently_asked' | t }}</strong
-      ><small>{{ 'help_faq_hint' | t }}</small>
+      <span
+        ><strong>{{ 'frequently_asked' | t }}</strong
+        ><small>{{ 'help_faq_hint' | t }}</small></span
+      >
+      <i class="bi bi-arrow-right" aria-hidden="true"></i>
     </a>
+    @if (session.can('chat:list')) {
+      <a class="panel" routerLink="/help-center/live-support">
+        <span class="stat-icon"><i class="bi bi-chat-dots" aria-hidden="true"></i></span>
+        <span
+          ><strong>{{ 'live_support' | t }}</strong
+          ><small>{{ 'help_chat_card' | t }}</small></span
+        >
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    }
   </div>
 
   <div class="help-columns">
@@ -70,11 +96,17 @@
                   <a [routerLink]="['/help-center/tickets', row.id, 'view']">
                     <span class="ticket-reference">{{ ticketReference(row) }}</span>
                     <strong>{{ row['title'] }}</strong>
+                    <time>{{
+                      row['updatedAt']?.toString() | date: 'dd/MM/yyyy HH:mm' : '+0700'
+                    }}</time>
                   </a>
                 } @else {
                   <div>
                     <span class="ticket-reference">{{ ticketReference(row) }}</span>
                     <strong>{{ row['title'] }}</strong>
+                    <time>{{
+                      row['updatedAt']?.toString() | date: 'dd/MM/yyyy HH:mm' : '+0700'
+                    }}</time>
                   </div>
                 }
                 <span class="badge" [attr.data-tone]="status(row['status'])?.tone">{{
@@ -85,6 +117,11 @@
               <li>{{ 'you_havent_sent_any_support_requests_yet' | t }}</li>
             }
           </ul>
+          @if (rows.length < 3 && session.can('ticket:create')) {
+            <a class="secondary" routerLink="/help-center/tickets/new">{{
+              'help_search_create' | t
+            }}</a>
+          }
         } @else {
           <app-loading />
         }
@@ -93,7 +130,7 @@
     <section class="panel">
       <div class="section-heading">
         <h2>{{ 'help_home_common_guides' | t }}</h2>
-        <a class="text-button" routerLink="/help-center/knowledge">{{ 'see_all' | t }}</a>
+        <a class="text-button" routerLink="/help-center/faq">{{ 'see_all' | t }}</a>
       </div>
       @if (knowledgeFailed()) {
         <p role="alert">{{ 'we_couldnt_load_your_data' | t }}</p>

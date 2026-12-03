@@ -10,7 +10,7 @@
       </a>
     }
   </header>
-  <form class="panel request-filters" role="search" (ngSubmit)="applyFilters()">
+  <form class="panel request-filters" appFilterToolbar role="search" (ngSubmit)="applyFilters()">
     <label class="field"
       >{{ 'search' | t }}
       <input
@@ -24,7 +24,7 @@
     </label>
     <label class="field"
       >{{ 'status' | t }}
-      <select name="status" [(ngModel)]="filter" (ngModelChange)="applyFilters()">
+      <select appCustomSelect name="status" [(ngModel)]="filter" (ngModelChange)="applyFilters()">
         <option value="">{{ 'all' | t }}</option>
         @for (item of statuses; track item.value) {
           <option [value]="item.value">{{ item.label | t }}</option>
@@ -105,7 +105,11 @@
         }}</span>
         <label
           >{{ 'rows_per_page' | t }}
-          <select [ngModel]="pageSize" (ngModelChange)="pageSize = $event; applyFilters()">
+          <select
+            appCustomSelect
+            [ngModel]="pageSize"
+            (ngModelChange)="pageSize = $event; applyFilters()"
+          >
             @for (size of pageSizes; track size) {
               <option [ngValue]="size">{{ size }}</option>
             }

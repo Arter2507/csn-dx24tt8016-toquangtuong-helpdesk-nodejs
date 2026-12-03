@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../shared/ui/custom-select';
 import {
   AfterViewInit,
   Component,
@@ -33,7 +34,7 @@ const bodyLimit = 12000;
 
 @Component({
   selector: 'app-article-editor',
-  imports: [Translate, ArticleContent],
+  imports: [CustomSelect, Translate, ArticleContent],
   templateUrl: './article-editor.html',
   styleUrl: './article-editor.css',
   encapsulation: ViewEncapsulation.None,

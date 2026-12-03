@@ -1,3 +1,5 @@
+import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { CustomSelect } from '../../shared/ui/custom-select';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +18,16 @@ import { QuickTicket } from '../workspace/quick-ticket';
 import { Notifications } from '../notifications/notifications';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, Translate, Loading, QuickTicket],
+  imports: [
+    FilterToolbar,
+    CustomSelect,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    Translate,
+    Loading,
+    QuickTicket,
+  ],
   templateUrl: './my-requests.html',
 })
 export class MyRequests implements OnInit {

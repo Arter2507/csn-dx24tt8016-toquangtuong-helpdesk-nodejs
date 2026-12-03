@@ -2,6 +2,7 @@
   <strong>{{ 'knowledge_body' | t }}</strong>
   <div class="article-tools" role="group" [attr.aria-label]="'article_format' | t">
     <select
+      appCustomSelect
       class="article-block-select"
       [attr.aria-label]="'article_heading' | t"
       [value]="block()"

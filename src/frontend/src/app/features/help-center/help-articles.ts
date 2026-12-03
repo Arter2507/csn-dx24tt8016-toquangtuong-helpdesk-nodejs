@@ -2,12 +2,11 @@ import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Translate, errorKey } from '../../core/i18n/i18n';
-import { Article, ArticleImage, KnowledgeService } from '../knowledge/knowledge.service';
-import { ArticleContent } from '../knowledge/article-content';
+import { Article, ArticleActivity, KnowledgeService } from '../knowledge/knowledge.service';
 
 @Component({
   selector: 'app-help-articles',
-  imports: [RouterLink, Translate, ArticleContent],
+  imports: [RouterLink, Translate],
   template: `
     <ul class="help-articles">
       @for (article of articles(); track article.id) {
@@ -17,18 +16,27 @@ import { ArticleContent } from '../knowledge/article-content';
               {{ article.title }} <i class="bi bi-chevron-down" aria-hidden="true"></i>
             </summary>
             <div class="help-article-answer">
-              @if (answers()[article.id]; as answer) {
-                @if ('body' in answer) {
-                  <app-article-content [body]="answer.body" [images]="answer.images" />
-                } @else {
-                  <p role="alert">{{ answer.error | t }}</p>
-                }
-              } @else {
-                <p role="status">{{ 'loading' | t }}</p>
+              <p>{{ article.excerpt }}</p>
+              <div class="iam-actions">
+                <a [routerLink]="['/help-center/knowledge', article.id]">
+                  {{ 'help_open_guide' | t }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+                <button type="button" class="secondary" (click)="vote(article.id, true)">
+                  <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>
+                  {{ 'feedback_helpful' | t }} ({{
+                    stats()[article.id]?.helpfulCount ?? article.helpfulCount
+                  }})
+                </button>
+                <button type="button" class="secondary" (click)="vote(article.id, false)">
+                  <i class="bi bi-hand-thumbs-down" aria-hidden="true"></i>
+                  {{ 'knowledge_not_helpful' | t }} ({{
+                    stats()[article.id]?.unhelpfulCount ?? article.unhelpfulCount
+                  }})
+                </button>
+              </div>
+              @if (messages()[article.id]; as message) {
+                <p role="status">{{ message | t }}</p>
               }
-              <a [routerLink]="['/help-center/knowledge', article.id]">{{
-                'help_open_guide' | t
-              }}</a>
             </div>
           </details>
         </li>
@@ -40,36 +48,33 @@ import { ArticleContent } from '../knowledge/article-content';
 })
 export class HelpArticles {
   readonly articles = input.required<Article[]>();
-  readonly answers = signal<
-    Partial<Record<number, { body: string; images: ArticleImage[] } | { error: string }>>
-  >({});
-  private readonly loading = new Set<number>();
+  readonly stats = signal<Partial<Record<number, ArticleActivity>>>({});
+  readonly messages = signal<Partial<Record<number, string>>>({});
+  private readonly seen = new Set<number>();
   private readonly service = inject(KnowledgeService);
   private readonly destroy = inject(DestroyRef);
 
   load(id: number) {
-    const answer = this.answers()[id];
-    if ((answer && 'body' in answer) || this.loading.has(id)) return;
-    this.loading.add(id);
+    if (this.seen.has(id)) return;
+    this.seen.add(id);
     this.service
-      .find(String(id), true)
+      .activity(id)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: ({ data }) => this.stats.update((rows) => ({ ...rows, [id]: data })),
+        error: () => this.seen.delete(id),
+      });
+  }
+  vote(id: number, helpful: boolean) {
+    this.service
+      .activity(id, helpful)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: ({ data }) => {
-          this.answers.update((answers) => ({
-            ...answers,
-            [id]: { body: data.body ?? '', images: data.images ?? [] },
-          }));
-          this.service
-            .activity(id)
-            .pipe(takeUntilDestroyed(this.destroy))
-            .subscribe({ error: () => {} });
+          this.stats.update((rows) => ({ ...rows, [id]: data }));
+          this.messages.update((rows) => ({ ...rows, [id]: 'knowledge_feedback_saved' }));
         },
-        error: (error) => {
-          this.loading.delete(id);
-          this.answers.update((answers) => ({ ...answers, [id]: { error: errorKey(error) } }));
-        },
-        complete: () => this.loading.delete(id),
+        error: (error) => this.messages.update((rows) => ({ ...rows, [id]: errorKey(error) })),
       });
   }
 }
