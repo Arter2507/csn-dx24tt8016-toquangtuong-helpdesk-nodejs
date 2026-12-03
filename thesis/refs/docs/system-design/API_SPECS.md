@@ -114,6 +114,9 @@
 | `GET` | `/tickets/:ticketId/attachments/:attachmentId` | Owner/Tech/Admin | Tải/xem tệp đính kèm | `200` |
 | `GET` | `/tickets/:ticketId/comments` | Owner/Tech/Admin | Lấy tối đa 100 bình luận (lọc `is_internal` nếu là `USER`) + `meta` chat | `200` |
 | `POST` | `/tickets/:ticketId/comments` | Owner/Tech/Admin | Gửi `{ body, internal }` (chặn nếu quá 24h hoặc chứa link KB `INTERNAL`) | `201` |
+| `GET` | `/tickets/:ticketId/mentions` | Người có quyền bình luận | Danh sách nhân sự được phép nhắc trong Worklog nội bộ | `200` |
+| `POST` | `/tickets/:ticketId/comments` | Chuyên viên phụ trách | Gửi Worklog `{ body, kind: "WORKLOG", mentions, files }` khi phiếu ở `IN_PROGRESS` | `201` |
+| `POST` | `/tickets/:id/transitions` | Chuyên viên phụ trách | Khi danh mục yêu cầu ảnh nghiệm thu, transition hoàn tất phải kèm ít nhất một ảnh hợp lệ | `200` |
 
 ### 2.6. Cơ sở Tri thức, Thông báo, Nhiệm vụ, Mail & Sao lưu
 | Method | Endpoint | Auth / Role | Mô tả | Status |
@@ -122,6 +125,8 @@
 | `GET` | `/knowledge/categories` | Thành viên đang hoạt động | Danh sách danh mục đang hoạt động | `200` |
 | `GET` | `/knowledge/:id` | Thành viên đang hoạt động | Chi tiết bài viết và `images` (`INTERNAL` chỉ dành cho Owner, Admin và Technician) | `200` |
 | `POST` / `PUT` / `DELETE` | `/knowledge` & `/knowledge/:id` | `ADMIN` | Tạo / cập nhật / xóa mềm bài KB. Gửi tùy chọn `images: [{ id, src }]` | `201`/`200`/`204` |
+| `GET` / `POST` | `/knowledge/:id/feedback` | Thành viên phù hợp visibility | Đọc hoặc gửi phản hồi bài viết; bản ghi được cập nhật theo cặp bài viết và người dùng | `200` |
+| `POST` | `/knowledge/:id/review` | `ADMIN` với `knowledge:review` | Duyệt hoặc thay đổi trạng thái bài viết | `200` |
 | `GET` | `/notifications/stream` | `ACTIVE` Member | Kết nối SSE nhận sự kiện `event: inbox` | `200` |
 | `GET` | `/notifications` | `ACTIVE` Member | Lấy tối đa 100 thông báo của tài khoản | `200` |
 | `PATCH` | `/notifications/read` | `ACTIVE` Member | Đánh dấu đã đọc `{ ids: number[] }` | `204` |
@@ -177,3 +182,13 @@ Kênh SSE thông báo thay đổi cho các bên liên quan. Nội dung được 
 | `POST /users`, `PATCH /users/:id` | Gán vai trò tùy chỉnh bằng `accessRoleId`. Phản hồi trả mã nhân viên do hệ thống cấp khi tạo. |
 | `DELETE /users/:id/avatar` | Gỡ ảnh đại diện khi có quyền sửa hồ sơ. |
 | `GET /reports/tickets` | Lấy dữ liệu phiếu phân trang theo quyền báo cáo và phạm vi tổ chức. |
+
+## Báo cáo và chat nhóm
+
+| Phương thức và đường dẫn dưới `/api/v1` | Quyền | Công dụng |
+| --- | --- | --- |
+| `GET /reports/filters` | `report:list` | Trả danh sách đơn vị và chuyên viên dùng cho bộ lọc báo cáo. |
+| `GET /reports/summary` | `report:list` | Tổng hợp số liệu theo ngày bắt đầu/kết thúc, nhóm theo danh mục/chuyên viên/SLA/đơn vị và tùy chọn so sánh kỳ. |
+| `GET /team-chat/directory` | Nhân viên có `ticket:view` | Trả danh bạ đồng nghiệp và kênh đơn vị được phép tham gia. |
+| `GET /team-chat/:kind/:id` | Nhân viên có `ticket:view` | Đọc tối đa 100 tin mới nhất từ hội thoại cá nhân hoặc kênh đơn vị. |
+| `POST /team-chat/:kind/:id` | Nhân viên có `ticket:view` | Gửi tin nhắn văn bản tối đa 2.000 ký tự và phát sự kiện thông báo cho người nhận. |
