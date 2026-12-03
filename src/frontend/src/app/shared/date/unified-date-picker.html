@@ -1,0 +1,144 @@
+<div class="date-trigger-group">
+  <button
+    #trigger
+    type="button"
+    class="date-trigger"
+    [attr.popovertarget]="id"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="label() + (text() ? ' · ' + text() : '')"
+    [disabled]="disabled()"
+  >
+    <span [class.muted]="!text()">{{ text() || ('date_picker_placeholder' | t) }}</span>
+    <i class="bi bi-calendar3" aria-hidden="true"></i>
+  </button>
+  @if (text() && !disabled()) {
+    <button
+      type="button"
+      class="date-clear"
+      [attr.aria-label]="'date_picker_clear' | t"
+      (click)="daysChange.emit([])"
+    >
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  }
+</div>
+<div
+  #panel
+  [id]="id"
+  popover="auto"
+  role="dialog"
+  [attr.aria-label]="label()"
+  class="date-panel dropdown-menu-surface"
+  [class.date-mode-panel]="includeModes()"
+  (toggle)="toggle($event)"
+  (window:resize)="position()"
+  (window:scroll)="position()"
+>
+  @if (includeModes()) {
+    <nav class="date-modes" [attr.aria-label]="'report_date_mode' | t">
+      @for (option of modes; track option) {
+        <button type="button" [attr.aria-pressed]="option === mode()" (click)="setMode(option)">
+          {{ 'report_date_' + option | t }}
+        </button>
+      }
+    </nav>
+  }
+  <section class="date-cal">
+    <header class="date-nav">
+      <button
+        type="button"
+        [attr.aria-label]="(level() === 'year' ? 'date_prev_decade' : 'date_prev_year') | t"
+        (click)="move(level() === 'year' ? -10 : -1)"
+      >
+        «
+      </button>
+      @if (level() === 'day') {
+        <button type="button" [attr.aria-label]="'date_prev_month' | t" (click)="move(0, -1)">
+          ‹
+        </button>
+      } @else {
+        <span></span>
+      }
+      <div class="date-nav-label">
+        @if (level() === 'day') {
+          <button type="button" (click)="level.set('month')">{{ monthName(month()) }}</button>
+        }
+        @if (level() === 'year') {
+          <strong>{{ decade() }} – {{ decade() + 9 }}</strong>
+        } @else {
+          <button type="button" (click)="level.set('year')">{{ year() }}</button>
+        }
+      </div>
+      @if (level() === 'day') {
+        <button type="button" [attr.aria-label]="'date_next_month' | t" (click)="move(0, 1)">
+          ›
+        </button>
+      } @else {
+        <span></span>
+      }
+      <button
+        type="button"
+        [attr.aria-label]="(level() === 'year' ? 'date_next_decade' : 'date_next_year') | t"
+        (click)="move(level() === 'year' ? 10 : 1)"
+      >
+        »
+      </button>
+    </header>
+    @switch (level()) {
+      @case ('day') {
+        <div class="date-days" (pointerleave)="hoverDay.set('')">
+          @for (weekday of weekdays; track weekday) {
+            <span [class.date-sunday]="weekday === 'sun'">{{ 'date_weekday_' + weekday | t }}</span>
+          }
+          @for (day of calendar(); track day.iso) {
+            <button
+              type="button"
+              [attr.data-day]="day.iso"
+              [attr.aria-label]="dayLabel(day.iso)"
+              [attr.aria-current]="day.iso === today ? 'date' : null"
+              [attr.aria-pressed]="selected().has(day.iso)"
+              [class.date-outside]="day.outside"
+              [class.date-band]="day.iso > band()[0] && day.iso < band()[1]"
+              [disabled]="!allowed(day.iso)"
+              (pointerenter)="hoverDay.set(day.iso)"
+              (click)="choose(day.iso)"
+              (keydown)="keyDay($event, day.iso)"
+            >
+              {{ day.number }}
+            </button>
+          }
+        </div>
+      }
+      @case ('month') {
+        <div class="date-period-grid">
+          @for (item of months; track item) {
+            <button type="button" [attr.aria-pressed]="item === month()" (click)="pickMonth(item)">
+              {{ monthName(item) }}
+            </button>
+          }
+        </div>
+      }
+      @case ('year') {
+        <div class="date-period-grid">
+          @for (item of years(); track item) {
+            <button type="button" [attr.aria-pressed]="item === year()" (click)="pickYear(item)">
+              {{ item }}
+            </button>
+          }
+        </div>
+      }
+    }
+    <footer class="date-footer">
+      <button type="button" [disabled]="level() === 'day' && !allowed(today)" (click)="current()">
+        {{
+          (level() === 'day' ? 'today' : level() === 'month' ? 'date_this_month' : 'date_this_year')
+            | t
+        }}
+      </button>
+      @if (mode() !== 'single') {
+        <button type="button" (click)="close()">{{ 'close' | t }}</button>
+      }
+    </footer>
+  </section>
+</div>

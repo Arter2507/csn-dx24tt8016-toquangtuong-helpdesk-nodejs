@@ -1,5 +1,6 @@
-import { Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
-import { Translate } from '../../core/i18n/i18n';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { I18n, Translate } from '../../core/i18n/i18n';
+import { ConfirmDialogs } from './confirm-modal';
 
 export class RowSelection {
   readonly ids = signal(new Set<number>());
@@ -52,23 +53,6 @@ export class SelectionSummary {
     @if (blocked()) {
       <p class="muted batch-hint" role="status">{{ 'batch_members_outside_scope' | t }}</p>
     }
-    <dialog #dialog class="confirm-dialog" [attr.aria-label]="'confirm_state_title' | t">
-      <h2>{{ 'confirm_state_title' | t }}</h2>
-      <p>
-        {{
-          'confirm_state_body'
-            | t: { count: count(), action: ((enabled() ? enableLabel() : disableLabel()) | t) }
-        }}
-      </p>
-      <div class="heading-actions">
-        <button type="button" class="secondary" autofocus (click)="dialog.close()">
-          {{ 'cancel' | t }}
-        </button>
-        <button type="button" class="primary" (click)="confirm()">
-          {{ 'confirm_state_apply' | t }}
-        </button>
-      </div>
-    </dialog>
   `,
 })
 export class BatchStateActions {
@@ -79,16 +63,20 @@ export class BatchStateActions {
   readonly busy = input(false);
   readonly clear = output<void>();
   readonly apply = output<boolean>();
-  readonly enabled = signal(false);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly confirms = inject(ConfirmDialogs);
+  private readonly i18n = inject(I18n);
 
-  ask(enabled: boolean) {
-    this.enabled.set(enabled);
-    this.dialog().nativeElement.showModal();
-  }
-
-  confirm() {
-    this.dialog().nativeElement.close();
-    if (this.count() && !this.blocked() && !this.busy()) this.apply.emit(this.enabled());
+  async ask(enabled: boolean) {
+    const count = this.count();
+    if (!count || this.blocked() || this.busy()) return;
+    const accepted = await this.confirms.ask({
+      title: 'confirm_state_title',
+      message: 'confirm_state_body',
+      params: { count, action: this.i18n.text(enabled ? this.enableLabel() : this.disableLabel()) },
+      accept: 'confirm_state_apply',
+      danger: !enabled,
+    });
+    if (accepted && this.count() === count && !this.blocked() && !this.busy())
+      this.apply.emit(enabled);
   }
 }

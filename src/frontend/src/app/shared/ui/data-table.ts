@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
-import { resizeFromLeft } from './right-drawer';
+import { installDrawerHandle } from './base-drawer';
 
 type Pin = 'left' | 'right' | '';
 interface Column {
@@ -25,6 +25,7 @@ const ignored =
 export class DataTable {
   readonly appDataTable = input.required<string>();
   readonly customPreview = input(false);
+  readonly columnToolbarTarget = input<HTMLElement>();
   readonly rowPreview = output<number>();
   private readonly table: HTMLTableElement = inject(ElementRef).nativeElement;
   private readonly i18n = inject(I18n);
@@ -86,10 +87,8 @@ export class DataTable {
     close.setAttribute('aria-label', this.i18n.text('close'));
     header.append(heading, close);
     dialog.setAttribute('aria-label', title);
-    const resize = document.createElement('span');
-    resize.className = 'drawer-resize';
-    resize.addEventListener('pointerdown', (event) => resizeFromLeft(dialog, event));
-    dialog.replaceChildren(resize, header);
+    dialog.replaceChildren(header);
+    installDrawerHandle(dialog, this.i18n.text('drawer_resize'));
   }
 
   private install() {
@@ -102,11 +101,16 @@ export class DataTable {
     const icon = document.createElement('i');
     icon.className = 'bi bi-gear';
     icon.setAttribute('aria-hidden', 'true');
-    customize.prepend(icon, ' ');
+    const label = document.createElement('span');
+    label.className = 'table-column-label';
+    label.textContent = this.i18n.text('table_customize_columns');
+    customize.title = label.textContent;
+    customize.setAttribute('aria-label', label.textContent);
+    customize.replaceChildren(icon, ' ', label);
     this.toolbar.append(customize);
-    const commands = scroll.parentElement?.querySelector(
-      ':scope > .table-command-strip .toolbar-actions',
-    );
+    const commands =
+      this.columnToolbarTarget() ??
+      scroll.parentElement?.querySelector(':scope > .table-command-strip .toolbar-actions');
     if (commands) commands.append(this.toolbar);
     else scroll.before(this.toolbar);
     this.tools.className = 'right-drawer column-drawer';
@@ -301,6 +305,12 @@ export class DataTable {
       headers[index].querySelector('input[type=checkbox]')
         ? 44
         : Number(headers[index].dataset['columnMin']) || 116;
+    const columnWidth = (index: number) => {
+      const width = this.columns[index].width;
+      return headers[index].hasAttribute('data-column-floor')
+        ? Math.max(width, minimum(index))
+        : width || minimum(index);
+    };
     const positions = new Map(order.map((index, position) => [index, position + 1]));
     this.table.style.setProperty(
       '--columns',
@@ -311,14 +321,13 @@ export class DataTable {
           const first =
             index === order.find((item) => !headers[item].querySelector('input[type=checkbox]'));
           const weight = Number(headers[index].dataset['columnWeight']) || (first ? 1.45 : 1);
-          return `minmax(${width || minimum(index)}px, ${width ? width / 116 : weight}fr)`;
+          return `minmax(${columnWidth(index)}px, ${width ? width / 116 : weight}fr)`;
         })
         .join(' '),
     );
     this.table.style.setProperty(
       '--table-min',
-      order.reduce((total, index) => total + (this.columns[index].width || minimum(index)), 0) +
-        'px',
+      order.reduce((total, index) => total + columnWidth(index), 0) + 'px',
     );
     headers.forEach((header, index) => {
       this.bindHeader(header, index);

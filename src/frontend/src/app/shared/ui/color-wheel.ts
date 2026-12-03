@@ -17,7 +17,7 @@ import { Translate } from '../../core/i18n/i18n';
         <span
           [style.left.%]="point().x"
           [style.top.%]="point().y"
-          [style.background]="color()"
+          [style.--swatch-color]="color()"
         ></span>
       </button>
       <label class="field"
@@ -51,13 +51,25 @@ import { Translate } from '../../core/i18n/i18n';
       margin-inline: auto;
       border: 1px solid var(--ds-border);
       border-radius: 50%;
-      background:
+      --wheel-fill:
         radial-gradient(circle closest-side, white, transparent),
         conic-gradient(from 90deg, red, yellow, lime, cyan, blue, magenta, red);
+      background: var(--wheel-fill);
       touch-action: none;
       cursor: crosshair;
     }
+    .color-wheel:is(:hover, :focus-visible) {
+      background: var(--wheel-fill);
+      box-shadow:
+        0 0 0 2px var(--ds-surface),
+        0 0 0 4px var(--ds-field-border);
+      transform: scale(1.03);
+    }
+    .color-wheel {
+      transition: transform 150ms ease;
+    }
     .color-wheel span {
+      background-color: var(--swatch-color);
       position: absolute;
       width: 12px;
       height: 12px;

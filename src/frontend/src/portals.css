@@ -154,7 +154,9 @@ app-root:has(.management-layout) > .topbar::after {
     radial-gradient(ellipse at 50% 5%, var(--ds-primary-soft), transparent 72%), var(--ds-surface);
   border: 1px solid var(--ds-border);
   border-radius: 1.5rem;
-  padding: clamp(2rem, 6vw, 5rem) clamp(0.8rem, 3vw, 2.4rem) clamp(2rem, 4vw, 3.25rem);
+  padding: clamp(1.6rem, 3.4vw, 3.4rem) clamp(0.8rem, 3vw, 2.4rem);
+  position: relative;
+  overflow: visible;
 }
 .help-hero h1 {
   font-size: clamp(1.8rem, 4vw, 3.15rem);
@@ -229,7 +231,7 @@ app-root:has(.management-layout) > .topbar::after {
   margin-block-start: 0.85rem;
 }
 .help-shortcuts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 .help-columns {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
@@ -237,15 +239,18 @@ app-root:has(.management-layout) > .topbar::after {
 }
 .help-shortcuts a {
   display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.45rem;
-  text-align: center;
-  padding: 1.15rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem;
   color: var(--ds-text);
   text-decoration: none;
 }
+.help-hero:focus-within { z-index: 60; }
+.help-popular { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .45rem; margin-top: .9rem; }
+.help-shortcuts a strong, .help-shortcuts a small, .role-ticket-list time { display: block; }
 .help-shortcuts a:hover {
+  transform: translateY(-2px);
   border-color: var(--ds-primary);
 }
 .help-shortcuts small {
@@ -579,3 +584,5 @@ app-root:has(.management-layout) > .topbar::after {
     padding-inline: 0.45rem;
   }
 }
+
+.ticket-proof-preview { display: block; max-width: min(100%, 11rem); max-height: 8rem; object-fit: contain; border-radius: .5rem; }

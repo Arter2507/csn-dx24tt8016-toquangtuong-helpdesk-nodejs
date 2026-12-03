@@ -11,10 +11,10 @@ import {
 import { Translate } from '../../core/i18n/i18n';
 
 @Component({
-  selector: 'app-row-menu',
+  selector: 'app-dropdown-menu',
   imports: [Translate],
   template: `
-    <div class="row-actions" [class.split]="split()" [class.has-menu]="hasMenu()">
+    <div class="row-actions" [class.split]="split()" [class.has-menu]="hasMenu() || split()">
       @if (split()) {
         <button
           class="secondary row-action-open"
@@ -22,7 +22,7 @@ import { Translate } from '../../core/i18n/i18n';
           (click)="preview.emit()"
           [attr.aria-label]="'row_open_details' | t: { name: rowName() }"
         >
-          {{ 'actions' | t }}
+          {{ 'details' | t }}
         </button>
       }
       @if (hasMenu()) {
@@ -43,11 +43,20 @@ import { Translate } from '../../core/i18n/i18n';
             aria-hidden="true"
           ></i>
         </button>
+      } @else if (split()) {
+        <button
+          class="secondary row-menu-trigger"
+          type="button"
+          disabled
+          [attr.aria-label]="'actions' | t"
+        >
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
       }
     </div>
     <div
       #panel
-      class="row-menu-panel"
+      class="row-menu-panel dropdown-menu-surface"
       popover="auto"
       [id]="menuId()"
       role="group"
@@ -58,7 +67,7 @@ import { Translate } from '../../core/i18n/i18n';
     </div>
   `,
 })
-export class RowMenu implements AfterViewInit {
+export class DropdownMenu implements AfterViewInit {
   readonly menuId = input.required<string>();
   readonly compact = input(false);
   readonly split = input(false);

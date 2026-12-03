@@ -1,0 +1,176 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.date-trigger-group {
+  position: relative;
+}
+.date-trigger-group .date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  min-block-size: 38px;
+  text-align: start;
+  border: 1px solid var(--date-field-border, #cbd5e1);
+  border-radius: var(--ds-radius-input);
+  color: var(--ds-text);
+  background: var(--ds-surface);
+  font-weight: 500;
+}
+:host-context([data-theme='dark']) {
+  --date-field-border: var(--ds-border);
+}
+.date-trigger-group .date-trigger:focus-visible,
+.date-trigger-group .date-trigger[aria-expanded='true'] {
+  border-color: #1e3a8a;
+  outline-color: #1e3a8a;
+}
+.date-trigger span {
+  overflow-wrap: anywhere;
+}
+.date-trigger-group:has(.date-clear) .date-trigger {
+  padding-inline-end: 2.5rem;
+}
+.date-trigger-group .date-clear {
+  position: absolute;
+  inset-inline-end: 0.3rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+.date-panel {
+  --date-accent: #1e3a8a;
+  --date-active: #eff6ff;
+  --date-active-ink: #1e3a8a;
+  --date-hover: #f1f5f9;
+  --date-divider: #e2e8f0;
+  background: var(--menu-surface);
+  color: var(--menu-text);
+  border: 1px solid var(--date-divider);
+  border-radius: 10px;
+  position: fixed;
+  inset: auto;
+  inline-size: min(19rem, calc(100vw - 16px));
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  box-shadow: 0 12px 20px rgb(15 23 42 / 12%);
+}
+.date-panel.date-mode-panel {
+  inline-size: min(calc(19rem + 130px), calc(100vw - 16px));
+}
+.date-mode-panel:popover-open {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+}
+:host-context([data-theme='dark']) .date-panel {
+  --date-active: #263c61;
+  --date-active-ink: #dbeafe;
+  --date-hover: #344258;
+  --date-divider: #46566c;
+}
+.date-modes {
+  display: grid;
+  align-content: start;
+  padding: 0.5rem;
+  border-inline-end: 1px solid var(--date-divider);
+}
+.date-cal {
+  padding: 0.45rem 0.65rem;
+  min-inline-size: 0;
+}
+.date-nav,
+.date-footer {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  gap: 0.1rem;
+}
+.date-nav {
+  grid-template-columns: 1.8rem 1.8rem 1fr 1.8rem 1.8rem;
+  padding-block-end: 0.35rem;
+}
+.date-nav-label {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.date-panel button,
+.date-clear {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  min-block-size: 1.85rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.84rem;
+}
+.date-panel button:hover:not(:disabled),
+.date-clear:hover {
+  background: var(--date-hover, var(--ds-surface-soft));
+}
+.date-modes button {
+  text-align: start;
+}
+.date-modes button[aria-pressed='true'],
+.date-panel button.date-band {
+  background: var(--date-active);
+  color: var(--date-active-ink);
+  font-weight: 600;
+}
+.date-days,
+.date-period-grid {
+  display: grid;
+  gap: 0.1rem;
+  text-align: center;
+}
+.date-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.date-days span {
+  font-size: 0.8rem;
+  padding-block: 0.35rem;
+}
+.date-sunday {
+  color: var(--ds-danger);
+}
+.date-outside {
+  opacity: 0.55;
+}
+.date-period-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.date-panel :is(.date-days, .date-period-grid) button[aria-pressed='true'] {
+  background: var(--date-accent);
+  color: white;
+  opacity: 1;
+}
+.date-days button[aria-current='date'] {
+  outline: 1px solid var(--date-accent);
+  outline-offset: -1px;
+}
+.date-footer {
+  display: flex;
+  justify-content: center;
+  border-block-start: 1px solid var(--date-divider);
+  margin-top: 0.4rem;
+}
+.date-footer button {
+  color: var(--date-active-ink);
+}
+@media (max-width: 440px) {
+  .date-mode-panel:popover-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .date-modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--date-divider);
+  }
+  .date-modes button {
+    text-align: center;
+  }
+}
