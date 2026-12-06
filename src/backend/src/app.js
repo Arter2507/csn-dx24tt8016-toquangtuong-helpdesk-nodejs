@@ -5,11 +5,11 @@ import { guardWrites } from './modules/backups/maintenance.js';
 import { reportRoutes } from './modules/tickets/reports.routes.js';
 import { backupRoutes } from './modules/backups/backup.routes.js';
 import { authRoutes, requireAccount, sameOrigin } from './modules/auth/auth.routes.js';
-import { requireAdmin, requireMember, requirePermission, requireOwner } from './modules/organizations/permissions.js';
+import { requireAdmin, requireMember, requirePermission, requirePersonalAccount } from './modules/organizations/permissions.js';
 import { memberRoutes, organizationRoutes } from './modules/organizations/organization.routes.js';
-import { members } from './modules/organizations/members.repository.js';
 import { accountsDirectory, technicianCategories } from './modules/accounts/accounts.routes.js';
 import { notificationRoutes } from './modules/notifications/inbox.js';
+import { smtpRoutes } from './modules/notifications/smtp.routes.js';
 import { inboundTicketMail } from './modules/notifications/incoming-mail.js';
 import { z } from 'zod';
 import { registerTicketActions } from './modules/tickets/actions.js';
@@ -33,12 +33,16 @@ import { ticketsMysql } from './modules/tickets/mysql.repository.js';
 import { discardFailedUpload, receiveTicket, sendAttachment } from './modules/tickets/attachments.js';
 import { slaRoutes } from './modules/sla/sla.routes.js';
 import { teamChatRoutes } from './modules/organizations/team-chat.routes.js';
+import { scenarioRoutes } from './modules/live-support/scenario.routes.js';
 import { liveSupportRoutes } from './modules/live-support/live-support.routes.js';
+import { observeApi } from './modules/monitor/runtime.js';
+import { monitorRoutes } from './modules/monitor/routes.js';
 
 const useMysql = config.dataSource === 'mysql';
 
 export const app = express();
 app.use((req, res, next) => { req.id = randomUUID(); res.set('X-Request-Id', req.id); next(); });
+app.use(observeApi);
 app.use('/api/v1', guardWrites);
 if (useMysql) app.use('/api/v1/knowledge', knowledgeRoutes);
 app.use(express.json({ limit: '100kb' }));
@@ -53,12 +57,12 @@ if (useMysql) {
     next();
   });
   app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/profile', requireAccount, requirePersonalAccount, profileRoutes);
   app.use('/api/v1', requireAccount, requireMember);
-}
-app.use('/api/v1/profile', profileRoutes);
+} else app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/categories', categoryRoutes(useMysql ? mysqlRepository : demoRepository, useMysql ? requirePermission('category:manage') : undefined));
-if (useMysql) app.use('/api/v1/settings/ticket-number-rules', requireOwner, numberRulesRoutes);
+if (useMysql) app.use('/api/v1/settings/ticket-number-rules', requireAdmin, requirePermission('settings:numbering'), numberRulesRoutes);
 else app.use('/api/v1/settings/ticket-number-rules', numberRulesRoutes);
 
 app.get('/api/v1/tickets/number-preview', validate(z.object({
@@ -69,11 +73,14 @@ app.get('/api/v1/tickets/number-preview', validate(z.object({
 });
 
 if (useMysql) {
+  app.use('/api/v1/settings/email', requireAdmin, smtpRoutes);
+  app.use('/api/v1/system-monitor', requireAdmin, monitorRoutes);
   app.use('/api/v1/settings/sla', requirePermission('settings:sla'), slaRoutes);
   app.get('/api/v1/directory', accountsDirectory);
   app.use('/api/v1/notifications', notificationRoutes);
   app.use('/api/v1/team-chat', teamChatRoutes);
   app.use('/api/v1/live-support', liveSupportRoutes);
+  app.use('/api/v1/bot-scenarios', scenarioRoutes);
   app.get('/api/v1/users/:id/categories', requireAdmin, validate(idSchema, 'params'), technicianCategories.list);
   app.put('/api/v1/users/:id/categories', requireAdmin, validate(idSchema, 'params'),
     validate(z.object({ categoryIds: z.array(z.number().int().positive().safe()).max(100) }).strict(), 'body'),
@@ -108,28 +115,6 @@ if (useMysql) {
     receive: receiveTicket,
     archive: true,
   }), discardFailedUpload);
-  app.get('/api/v1/backups/snapshot', requireAdmin, async (req, res, next) => {
-    try {
-      const [usersPage, ticketsPage, categoriesPage] = await Promise.all([
-        members.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc' }, req.account),
-        ticketsMysql.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc' }, req.account),
-        mysqlRepository.list({ search: '', page: 1, pageSize: 1000, sortBy: 'id', sortOrder: 'asc', isActive: undefined }),
-      ]);
-      res.set('Cache-Control', 'no-store').json({
-        success: true,
-        data: {
-          version: 1,
-          createdAt: new Date().toISOString(),
-          users: usersPage.items,
-          tickets: ticketsPage.items,
-          categories: categoriesPage.items,
-        },
-        meta: null,
-      });
-    } catch (error) {
-      next(error);
-    }
-  });
 } else {
   app.get('/api/v1/notifications', validate(z.object({
     account: z.coerce.number().int().positive().safe().default(1),

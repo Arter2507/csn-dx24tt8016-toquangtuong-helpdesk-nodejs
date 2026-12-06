@@ -1,0 +1,176 @@
+<header class="page-heading">
+  <h1>{{ 'settings' | t }}</h1>
+</header>
+<div class="settings-layout">
+<app-settings-nav active="email" />
+<section class="panel settings-content smtp-page">
+  <h2>{{ 'smtp_settings' | t }}</h2>
+  <div class="smtp-tabs" role="group" [attr.aria-label]="'smtp_settings' | t">
+    @for (item of tabs; track item) {
+      <button class="secondary" type="button" [disabled]="busy()" [attr.aria-pressed]="tab() === item"
+        (click)="select(item)">{{ 'smtp_' + item | t }}</button>
+    }
+  </div>
+  @if (error()) { <p role="alert" class="notice error">{{ error() | t }} {{ reason() }}</p> }
+  @if (notice()) { <p role="status" class="notice">{{ notice() | t }}</p> }
+  @if (tab() === 'server') {
+    @if (settings(); as current) {
+      <section class="smtp-status">
+        <h3><i class="bi bi-server" aria-hidden="true"></i> {{ 'smtp_server' | t }}</h3>
+        <span class="badge" [attr.data-tone]="current.verifiedAt ? 'success' : 'info'">
+          {{ (current.verifiedAt ? 'smtp_verified' : 'smtp_configured') | t }}
+        </span>
+        <dl class="smtp-grid smtp-details">
+          <div><dt>{{ 'smtp_host' | t }}</dt><dd>{{ current.host }}</dd></div>
+          <div><dt>{{ 'smtp_port' | t }}</dt><dd>{{ current.port }}</dd></div>
+          <div><dt>{{ 'smtp_security' | t }}</dt><dd>{{ 'smtp_security_' + current.secureType | t }}</dd></div>
+          <div><dt>{{ 'smtp_username' | t }}</dt><dd>{{ current.username || '—' }}</dd></div>
+          <div><dt>{{ 'smtp_from_email' | t }}</dt><dd>{{ current.fromEmail }}</dd></div>
+          <div><dt>{{ 'smtp_from_name' | t }}</dt><dd>{{ current.fromName || '—' }}</dd></div>
+        </dl>
+      </section>
+    } @else {
+      <section class="smtp-status smtp-empty">
+        <i class="bi bi-envelope-gear" aria-hidden="true"></i>
+        <p>{{ 'smtp_not_configured' | t }}</p>
+        <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'smtp_setup' | t }}
+        </button>
+      </section>
+    }
+    @if (settings() && !editing()) {
+      <div class="iam-actions">
+        <button class="secondary" type="button" [disabled]="busy()" (click)="edit()">{{ 'edit' | t }}</button>
+        @if (settings()?.source === 'DATABASE') {
+          @if (removing()) {
+            <span>{{ 'smtp_remove_confirm' | t }}</span>
+            <button class="secondary" type="button" [disabled]="busy()" (click)="remove()">{{ 'delete' | t }}</button>
+            <button class="text-button" type="button" (click)="removing.set(false)">{{ 'cancel' | t }}</button>
+          } @else {
+            <button class="secondary" type="button" (click)="removing.set(true)">{{ 'smtp_remove' | t }}</button>
+          }
+        }
+      </div>
+    }
+    <dialog appBaseDrawer #serverForm class="entity-drawer smtp-drawer" (close)="closeEditor()"
+      aria-labelledby="smtp-drawer-title">
+      <header class="drawer-header">
+        <h2 id="smtp-drawer-title">{{ 'smtp_server' | t }}</h2>
+        <button class="icon-button" type="button" [disabled]="busy()" (click)="closeEditor()" [attr.aria-label]="'close' | t">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="drawer-body">
+        @if (error()) { <p role="alert" class="notice error">{{ error() | t }} {{ reason() }}</p> }
+        @if (notice()) { <p role="status" class="notice">{{ notice() | t }}</p> }
+      <form id="smtp-form" class="iam-form" (ngSubmit)="save()" #fields="ngForm">
+        <div class="iam-fields smtp-grid">
+          <label class="field">{{ 'smtp_provider' | t }}
+            <select appCustomSelect name="provider" [ngModel]="draft.provider" (ngModelChange)="provider($event)">
+              @for (item of providers; track item) { <option [ngValue]="item">{{ 'smtp_provider_' + item | t }}</option> }
+            </select>
+          </label>
+          <label class="field">{{ 'smtp_host' | t }}<input name="host" required [(ngModel)]="draft.host"></label>
+          <label class="field">{{ 'smtp_port' | t }}<input name="port" type="number" min="1" max="65535" required [(ngModel)]="draft.port"></label>
+          <fieldset class="iam-fieldset"><legend>{{ 'smtp_security' | t }}</legend>
+            <div class="smtp-radio">
+              @for (item of security; track item) {
+                <label><input type="radio" name="security" [value]="item" [(ngModel)]="draft.secureType">
+                  {{ 'smtp_security_' + item | t }}</label>
+              }
+            </div>
+          </fieldset>
+          <label class="field">{{ 'smtp_username' | t }}<input name="username" required [(ngModel)]="draft.username"></label>
+          <label class="field">{{ 'smtp_password' | t }}
+            <app-password-field #reveal="passwordField" label="smtp_password">
+              <input [type]="reveal.visible() ? 'text' : 'password'" name="password" autocomplete="new-password" [(ngModel)]="draft.password"
+                [placeholder]="settings()?.source === 'DATABASE' ? '••••••' : ''">
+            </app-password-field>
+          </label>
+          <label class="field">{{ 'smtp_from_email' | t }}<input name="fromEmail" type="email" email required [(ngModel)]="draft.fromEmail"></label>
+          <label class="field">{{ 'smtp_from_name' | t }}<input name="fromName" [(ngModel)]="draft.fromName"></label>
+        </div>
+      </form>
+        <ng-container [ngTemplateOutlet]="smtpTest" />
+      </div>
+      <footer class="drawer-footer">
+        <button type="button" class="secondary" [disabled]="busy()" (click)="closeEditor()">{{ 'cancel' | t }}</button>
+        <button type="submit" form="smtp-form" class="primary" [disabled]="fields.invalid || busy()">{{ 'save_changes' | t }}</button>
+      </footer>
+    </dialog>
+    @if (settings() && !editing()) {
+      <ng-container [ngTemplateOutlet]="smtpTest" />
+    }
+  }
+  <ng-template #smtpTest>
+    <section class="smtp-status">
+      <h3>{{ 'smtp_testing' | t }}</h3>
+      <form class="smtp-test-actions" (ngSubmit)="test('test')" #testForm="ngForm">
+        <button class="secondary" type="button" [disabled]="busy()" (click)="test('verify')">{{ 'smtp_verify' | t }}</button>
+        <label class="field">{{ 'smtp_recipient' | t }}<input name="recipient" type="email" email required [(ngModel)]="recipient"></label>
+        <button class="secondary" type="submit" [disabled]="busy() || testForm.invalid">{{ 'smtp_test_send' | t }}</button>
+      </form>
+    </section>
+  </ng-template>
+  @if (tab() === 'rules') {
+    <div appTableToolbar>
+      <div class="toolbar-actions">
+        <button type="button" class="icon-button refresh-icon" (click)="load()"
+          [attr.aria-label]="'refresh_data' | t" [title]="'refresh_data' | t">
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>{{ 'smtp_event' | t }}</th><th>{{ 'status' | t }}</th><th>{{ 'actions' | t }}</th></tr></thead>
+      <tbody>
+        @for (rule of rules(); track rule.event) {
+          <tr><td>{{ 'smtp_event_' + rule.event | t }}</td>
+            <td><input type="checkbox" role="switch" [checked]="rule.enabled" [disabled]="busy()"
+              [attr.aria-label]="'smtp_event_' + rule.event | t" (change)="toggle(rule, $any($event.target).checked)"></td>
+            <td><button class="text-button" type="button" (click)="preview.set(rule)">{{ 'smtp_preview' | t }}</button></td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+    @if (preview(); as rule) {
+      <section class="panel" aria-live="polite">
+        <strong>{{ rule.subject }}</strong>
+        <pre>{{ rule.body }}</pre>
+        <button type="button" class="secondary" (click)="preview.set(null)">{{ 'close' | t }}</button>
+      </section>
+    }
+  }
+  @if (tab() === 'logs') {
+    <div appTableToolbar>
+      <div class="toolbar-actions" #tableTools>
+        <button type="button" class="icon-button refresh-icon" (click)="load()"
+          [attr.aria-label]="'refresh_data' | t" [title]="'refresh_data' | t">
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="table-scroll"><table appDataTable="email-logs" [columnToolbarTarget]="tableTools">
+      <thead><tr>
+        <th>{{ 'smtp_sent_at' | t }}</th><th>{{ 'smtp_recipient' | t }}</th><th>{{ 'smtp_event' | t }}</th>
+        <th>{{ 'smtp_subject' | t }}</th><th>{{ 'status' | t }}</th><th>{{ 'smtp_reason' | t }}</th>
+      </tr></thead>
+      <tbody>
+        @for (entry of log().rows; track entry.id) {
+          <tr><td>{{ entry.sentAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ entry.recipient }}</td>
+            <td>{{ 'smtp_event_' + entry.event | t }}</td><td>{{ entry.subject }}</td>
+            <td><span class="badge" [attr.data-tone]="entry.status === 'SENT' ? 'success' : 'danger'">{{ 'smtp_log_' + entry.status | t }}</span></td>
+            <td>{{ entry.error || '—' }}</td></tr>
+        } @empty {
+          <tr><td colspan="6">{{ 'smtp_no_logs' | t }}</td></tr>
+        }
+      </tbody>
+    </table></div>
+    <div class="iam-actions">
+      <button class="secondary" type="button" [disabled]="busy() || page() === 1" (click)="turnPage(-1)">{{ 'previous' | t }}</button>
+      <span>{{ page() }} / {{ log().total }}</span>
+      <button class="secondary" type="button" [disabled]="busy() || page() * 20 >= log().total" (click)="turnPage(1)">{{ 'next' | t }}</button>
+    </div>
+  }
+</section>
+</div>

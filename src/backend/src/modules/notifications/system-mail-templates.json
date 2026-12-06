@@ -1,0 +1,54 @@
+{
+  "vi": {
+    "MEMBERSHIP_GRANTED": {
+      "subject": "Bạn đã được cấp quyền truy cập Trạm Hỗ Trợ",
+      "body": "Chào {name},\n\nBạn đã được thêm vào {organization}. Hãy đăng nhập bằng tài khoản cá nhân hiện tại để truy cập không gian làm việc."
+    },
+    "ACTIVATION": {
+      "subject": "Kích hoạt tài khoản Trạm Hỗ Trợ",
+      "body": "Chào {name},\n\nKích hoạt tài khoản tại:\n{url}\n\nMật khẩu tạm thời: {password}\nSau khi kích hoạt, đăng nhập bằng mật khẩu tạm thời và thiết lập mật khẩu mới. Liên kết dùng một lần trong 24 giờ."
+    },
+    "PASSWORD": {
+      "subject": "Thông báo mật khẩu Trạm Hỗ Trợ",
+      "body": "{message}\n{url}"
+    },
+    "TICKET_ASSIGNMENT": {
+      "subject": "Phiếu hỗ trợ được giao: {title}",
+      "body": "Bạn được giao hoặc chuyển tuyến phiếu này:\n{title}\n\n{url}"
+    },
+    "TICKET_UPDATE": {
+      "subject": "Cập nhật phiếu {code}: {title}",
+      "body": "Phiếu {code} có cập nhật hoặc cần xác nhận hoàn thành.\nTrạng thái: {status}\n{url}"
+    },
+    "TASK_SLA": {
+      "subject": "Công việc cần chú ý: {title}",
+      "body": "Bạn có nhiệm vụ mới hoặc phiếu sắp đến hạn.\n{title}\n\n{url}"
+    }
+  },
+  "en": {
+    "MEMBERSHIP_GRANTED": {
+      "subject": "Your Support Station workspace access is ready",
+      "body": "Hi {name},\n\nYou have been added to {organization}. Sign in with your existing personal account to open the workspace."
+    },
+    "ACTIVATION": {
+      "subject": "Activate your Support Station account",
+      "body": "Hi {name},\n\nActivate your account at:\n{url}\n\nTemporary password: {password}\nAfter activation, sign in with this password and choose a new one. This single-use link expires in 24 hours."
+    },
+    "PASSWORD": {
+      "subject": "Support Station password notification",
+      "body": "{message}\n{url}"
+    },
+    "TICKET_ASSIGNMENT": {
+      "subject": "Support ticket assigned: {title}",
+      "body": "A ticket was assigned or routed to you:\n{title}\n\n{url}"
+    },
+    "TICKET_UPDATE": {
+      "subject": "Ticket {code} updated: {title}",
+      "body": "Ticket {code} has an update or is waiting for your confirmation.\nStatus: {status}\n{url}"
+    },
+    "TASK_SLA": {
+      "subject": "Work requires your attention: {title}",
+      "body": "You have a new assignment or a ticket is approaching its deadline.\n{title}\n\n{url}"
+    }
+  }
+}

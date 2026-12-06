@@ -5,7 +5,8 @@ import { AppError } from '../../shared/errors.js';
 import { insertEvent, saveAttachmentRows, ticketsMysql } from './mysql.repository.js';
 import { canHandle, canMonitorTickets } from './ticket-access.js';
 import { discardNotifications, notify, publishNotifications, publishTickets } from '../notifications/inbox.js';
-import { queueStatusMail } from '../notifications/outgoing-mail.js';
+import { queueEventMail } from '../notifications/mail-rules.js';
+import { queueStatusMail, ticketMailStatus } from '../notifications/outgoing-mail.js';
 import { chatExpiresAt } from './chat-session.js';
 import { prepareAttachments } from './attachments.js';
 import { hasPermission, isAdmin, isDispatcher, isTechnician } from '../organizations/permissions.js';
@@ -40,7 +41,7 @@ async function mentionPeople(db, account, ticket, ids = []) {
     FROM organization_members m JOIN users u ON u.id=m.user_id
     LEFT JOIN access_roles r ON r.id=m.access_role_id AND r.organization_id=m.organization_id AND r.archived_at IS NULL
     LEFT JOIN default_access_roles d ON d.organization_id=m.organization_id AND d.role=CAST(m.role AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci
-    WHERE m.organization_id=? AND m.user_id<>? AND u.is_active=1 AND u.password_hash IS NOT NULL
+    WHERE m.organization_id=? AND m.user_id<>? AND m.status='ACTIVE' AND u.is_active=1 AND u.password_hash IS NOT NULL
     AND (m.role <> 'USER' OR m.access_role_id IS NOT NULL)${ids.length ? ' AND m.user_id IN (?)' : ''}
     ORDER BY u.full_name, m.user_id`,
   [account.organizationId, account.id, ...(ids.length ? [ids] : [])]);
@@ -121,6 +122,9 @@ async function save(req, res, supplement, share = false) {
     if (recipient && recipient !== account.id) {
       await notify(conn, { userId: recipient, ticketId: ticket.id, type: supplement ? 'INFO_RECEIVED' : 'COMMENT_ADDED', title: ticket.title, status });
     }
+    if (!internal && !requester && !supplement) await queueEventMail(conn,ticket.requesterId,'TICKET_UPDATE',{
+      title:ticket.title, code:ticket.code, status:ticketMailStatus(current.status), path:'/help-center/tickets/' + ticket.id + '/view',
+    });
     if (mentions.length) {
       const people = await mentionPeople(conn, account, ticket, [...new Set(mentions)]);
       for (const person of people) {

@@ -1,3 +1,4 @@
+import { queueEventMail } from '../notifications/mail-rules.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../../database/pool.js';
@@ -52,8 +53,8 @@ async function members(req) {
     `SELECT u.id, u.full_name AS fullName, m.role, EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = u.id AND p.avatar IS NOT NULL) AS hasAvatar FROM users u
       JOIN organization_members m ON m.user_id = u.id
       LEFT JOIN access_roles a ON a.id = m.access_role_id AND a.organization_id = m.organization_id AND a.archived_at IS NULL
-      WHERE m.organization_id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL
-        AND (m.role IN ('OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER') OR
+      WHERE m.organization_id = ? AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL
+        AND (m.role IN ('ADMIN', 'TECHNICIAN', 'DISPATCHER') OR
           (a.data_scope IS NOT NULL AND JSON_CONTAINS(a.permissions, JSON_QUOTE('task:edit'))))
         ${assignees} ORDER BY u.full_name`, [account.organizationId, ...args],
   );
@@ -216,6 +217,8 @@ taskRoutes.post('/', validate(task, 'body'), async (req, res) => {
         [title, description, status, dueDate, assigneeId, req.account.id, priority, JSON.stringify(checklist), personal],
       );
       await linkTickets(req, conn, result.insertId, fields.ticketIds);
+      if (!personal && assigneeId !== req.account.id)
+        await queueEventMail(conn,assigneeId,'TASK_SLA',{ title, path:'/admin-management/tasks' });
       return find(req, result.insertId, conn);
     });
   } else {
@@ -249,6 +252,8 @@ taskRoutes.patch('/:id', validate(idSchema, 'params'), validate(
       );
       if (!result.affectedRows) throw conflict();
       await linkTickets(req, conn, taskId, ticketIds);
+      if (next.assigneeId !== previous.assigneeId && next.assigneeId !== req.account.id)
+        await queueEventMail(conn,next.assigneeId,'TASK_SLA',{ title:next.title, path:'/admin-management/tasks' });
     });
   } else {
     if (previous.version !== version) throw conflict();

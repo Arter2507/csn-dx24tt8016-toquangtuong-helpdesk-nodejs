@@ -31,8 +31,8 @@ export async function warnUpcomingSla() {
         `SELECT u.id, m.role FROM organization_members m JOIN users u ON u.id = m.user_id
          LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
          WHERE m.organization_id = (SELECT organization_id FROM organization_members WHERE user_id = ?)
-           AND u.is_active = 1 AND u.password_hash IS NOT NULL
-           AND (m.role IN ('ADMIN', 'OWNER') OR (u.id = ? AND m.role = 'TECHNICIAN' AND ${unitAllows('?')}))`,
+           AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL
+           AND (m.role = 'ADMIN' OR (u.id = ? AND m.role = 'TECHNICIAN' AND ${unitAllows('?')}))`,
         [ticket.requesterId, ticket.assigneeId, ticket.categoryId],
       );
       const events = [
@@ -78,7 +78,7 @@ export async function warnUpcomingAssignment() {
     for (const row of rows) {
       const [staff] = await conn.execute(`SELECT u.id FROM organization_members m JOIN users u ON u.id = m.user_id
         JOIN organization_members sender ON sender.organization_id = m.organization_id
-        WHERE sender.user_id = ? AND m.role = 'DISPATCHER' AND u.is_active = 1 AND u.password_hash IS NOT NULL`, [row.requesterId]);
+        WHERE sender.user_id = ? AND m.role = 'DISPATCHER' AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL`, [row.requesterId]);
       for (const { id } of staff) await notify(conn, { userId: id, ticketId: row.id, title: row.title, type: 'ASSIGNMENT_DUE' });
       await conn.execute('UPDATE tickets SET assignment_warning_at = UTC_TIMESTAMP(3) WHERE id = ?', [row.id]);
     }

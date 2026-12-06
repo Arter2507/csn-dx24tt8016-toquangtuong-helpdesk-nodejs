@@ -19,6 +19,10 @@ import { Session } from '../../core/auth/session';
         <i class="bi bi-palette" aria-hidden="true"></i>{{ 'theme_settings' | t }}
       </a>
       @if (!personal && session.hasRole('ADMIN')) {
+        <a routerLink="/admin-management/settings/email"
+          [attr.aria-current]="active() === 'email' ? 'page' : null">
+          <i class="bi bi-envelope" aria-hidden="true"></i>{{ 'smtp_settings' | t }}
+        </a>
         <a
           routerLink="/admin-management/settings/organizations"
           [attr.aria-current]="active() === 'organization' ? 'page' : null"
@@ -38,7 +42,7 @@ import { Session } from '../../core/auth/session';
   `,
 })
 export class SettingsNav {
-  readonly active = input.required<'general' | 'organization' | 'sla' | 'theme'>();
+  readonly active = input.required<'general' | 'organization' | 'sla' | 'theme' | 'email'>();
   readonly session = inject(Session);
   readonly personal = inject(ActivatedRoute).snapshot.data['portal'] === 'help';
   readonly settingsPath = this.personal ? '/help-center/settings' : '/admin-management/settings';

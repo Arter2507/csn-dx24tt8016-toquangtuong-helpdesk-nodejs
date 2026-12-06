@@ -4,15 +4,6 @@
     <p>{{ 'settings_intro' | t }}</p>
   </div>
 </header>
-@if (error()) {
-  <p class="notice error" role="alert">
-    {{ error() | t }}
-    @if (!users()) {
-      <button type="button" class="text-button" (click)="load()">{{ 'try_again' | t }}</button>
-    }
-  </p>
-}
-
 <div class="settings-layout">
   <app-settings-nav [active]="settingsTab()" />
   <div class="settings-content">
@@ -93,35 +84,18 @@
             {{ 'toast_notifications_setting' | t }}
           </label>
           <p class="muted">{{ 'toast_notifications_description' | t }}</p>
-          @if (session.account()?.organizationId || session.mode() === 'demo') {
+          @if (session.account()?.organizationId) {
             <a class="text-button" [routerLink]="base + '/notifications'">{{
               'view_all_notifications' | t
             }}</a>
           }
         </section>
-        @if (session.account()?.organizationId || session.mode() === 'demo') {
+        @if (session.account()?.organizationId) {
           <section class="panel portal-card">
             <h2>
               <i class="bi bi-person" aria-hidden="true"></i
-              >{{ (session.account() ? 'account_information' : 'demo_account') | t }}
+              >{{ 'account_information' | t }}
             </h2>
-            @if (!session.account()) {
-              <p class="muted">{{ 'account_preference' | t }}</p>
-              @if (users(); as rows) {
-                <label class="field"
-                  ><span>{{ 'default_account' | t }}</span>
-                  <select
-                    appCustomSelect
-                    [ngModel]="preferences.account()"
-                    (ngModelChange)="preferences.account.set($event)"
-                  >
-                    @for (user of rows; track user.id) {
-                      <option [ngValue]="user.id">{{ i18n.personKey(user) | t }}</option>
-                    }
-                  </select>
-                </label>
-              }
-            }
             <div class="portal-choices">
               <a class="text-button" [routerLink]="base + '/profile'">{{ 'profile' | t }}</a>
               <a class="text-button" [routerLink]="base + '/notifications'">{{

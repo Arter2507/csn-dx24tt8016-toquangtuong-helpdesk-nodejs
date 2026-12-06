@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { pool } from '../../database/pool.js';
 import { validate } from '../../middlewares/validate.js';
 import { currentAccount } from '../auth/auth.routes.js';
+import { queueEventMail } from './mail-rules.js';
 import { hasPermission } from '../organizations/permissions.js';
 import { ticketParticipantScope } from '../tickets/unit-scope.js';
 
@@ -16,6 +17,8 @@ export async function notify(conn, { userId, ticketId, type, title, status = '' 
     `INSERT INTO notifications (user_id, ticket_id, type, title, body, created_at)
      VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`, [userId, ticketId, type, title, status],
   );
+  if (['SLA_RESPONSE_DUE','SLA_RESOLUTION_DUE','ASSIGNMENT_DUE'].includes(type))
+    await queueEventMail(conn,userId,'TASK_SLA',{ title, path:'/admin-management/tickets/' + ticketId + '/view' });
   if (!pending.has(conn)) pending.set(conn, new Set());
   pending.get(conn).add(Number(userId));
 }
@@ -68,7 +71,7 @@ notificationRoutes.get('/stream', (req, res) => {
     checking = true;
     try {
       const account = await currentAccount(req);
-      if (account?.status !== 'ACTIVE' || account.organizationId !== req.account.organizationId) {
+      if (account?.status !== 'ACTIVE' || account.mustChangePassword || account.organizationId !== req.account.organizationId) {
         res.end();
       } else if (!res.writableEnded && !res.write('event: inbox\ndata: refresh\n\n')) {
         res.end();

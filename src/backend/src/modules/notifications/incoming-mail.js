@@ -40,7 +40,7 @@ export const inboundTicketMail = [
     }
     const [[requester]] = await pool.execute(
       `SELECT u.id FROM users u JOIN organization_members m ON m.user_id = u.id
-       WHERE u.email = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
+       WHERE u.email = ? AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
       [verified.data],
     );
     if (!requester) throw new AppError(422, 'MAIL_SENDER_UNVERIFIED');

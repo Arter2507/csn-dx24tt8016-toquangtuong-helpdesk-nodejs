@@ -1,40 +1,34 @@
-import nodemailer from 'nodemailer';
 import { readFileSync } from 'node:fs';
 import { config } from '../../configs/env.js';
 import { pool } from '../../database/pool.js';
 
-const { smtpHost, smtpPort, smtpUser, smtpPassword, mailFrom, mailLanguage } = config.notifications;
+import { mailEnabled, sendEventMail } from './mail-rules.js';
+
+const { mailLanguage } = config.notifications;
 const templates = JSON.parse(readFileSync(new URL('./mail-templates.json', import.meta.url), 'utf8'));
-const transporter = smtpHost && mailFrom ? nodemailer.createTransport({
-  host: smtpHost,
-  port: smtpPort,
-  secure: smtpPort === 465,
-  requireTLS: config.auth.secureCookies && smtpPort !== 465,
-  auth: smtpUser ? { user: smtpUser, pass: smtpPassword } : undefined,
-  connectionTimeout: 8000,
-  greetingTimeout: 8000,
-  socketTimeout: 12000,
-  disableFileAccess: true,
-  disableUrlAccess: true,
-}) : null;
 
-export const passwordResetMailEnabled = Boolean(transporter);
+export function ticketMailStatus(status) {
+  return (templates[mailLanguage] ?? templates.vi).statuses[status] ?? status;
+}
 
-export async function sendPasswordReset(email, token) {
-  const url = new URL('/reset-password', config.auth.origin);
-  url.hash = new URLSearchParams({ token }).toString();
-  const template = (templates[mailLanguage] ?? templates.vi).passwordReset;
-  await transporter.sendMail({
-    from: mailFrom,
-    to: email,
-    subject: template.subject,
-    text: template.body.replace('{url}', url.href),
-    headers: { 'Auto-Submitted': 'auto-generated' },
-  });
+export async function sendRecoveryPassword(email, password, org) {
+  const message = mailLanguage === 'en'
+    ? 'Temporary password: ' + password + '\nValid for 30 minutes. Sign in and choose a new password.'
+    : 'Mật khẩu tạm thời: ' + password + '\nCó hiệu lực trong 30 phút. Đăng nhập và thiết lập mật khẩu mới.';
+  await sendEventMail(org, 'PASSWORD', email, { message, url: new URL('/login', config.auth.origin).href });
+}
+
+export async function sendPasswordChanged(email, org) {
+  if (!await mailEnabled(org,'PASSWORD')) return;
+  const message = mailLanguage === 'en'
+    ? 'Your password was changed. Contact your administrator if you did not make this change.'
+    : 'Mật khẩu của bạn đã thay đổi. Hãy liên hệ quản trị viên nếu bạn không thực hiện.';
+  await sendEventMail(org, 'PASSWORD', email, { message });
 }
 
 export async function queueStatusMail(conn, { id, code, requesterId }, status) {
-  if (!transporter) return;
+  const [[member]] = await conn.execute("SELECT organization_id AS org FROM organization_members WHERE user_id=? AND status='ACTIVE'",[requesterId]);
+  if (!member || !await mailEnabled(member.org,'TICKET_UPDATE',conn)) return;
   await conn.execute(
     'INSERT INTO ticket_status_mail (ticket_id, ticket_code, user_id, ticket_status, available_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3))',
     [id, code, requesterId, status],
@@ -71,34 +65,25 @@ async function claimMail() {
 }
 
 export async function deliverStatusMail() {
-  if (!transporter) return;
   for (let count = 0; count < 10; count++) {
     const job = await claimMail();
     if (!job) return;
     const [[recipient]] = await pool.execute(
-      `SELECT u.email, t.title FROM tickets t JOIN users u ON u.id = t.requester_id
+      `SELECT u.email, t.title, m.organization_id AS org FROM tickets t JOIN users u ON u.id = t.requester_id
        JOIN organization_members m ON m.user_id = u.id
        WHERE t.id = ? AND t.display_code = ? AND u.id = ? AND t.archived_at IS NULL
-         AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
+         AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
       [job.ticketId, job.code, job.userId],
     );
-    if (!recipient?.email) {
+    if (!recipient?.email || !await mailEnabled(recipient.org,'TICKET_UPDATE')) {
       await pool.execute('UPDATE ticket_status_mail SET failed_at = UTC_TIMESTAMP(3) WHERE id = ? AND attempts = ?', [job.id, job.attempts + 1]);
       continue;
     }
-    const template = templates[mailLanguage] ?? templates.vi;
     const url = new URL('/help-center/tickets/' + job.ticketId + '/view', config.auth.origin);
-    const fields = { ...job, title: recipient.title, status: template.statuses[job.status] ?? job.status, url };
-    const render = text => text.replace(/\{(\w+)\}/g, (_, key) => String(fields[key] ?? ''));
+    const fields = { ...job, title: recipient.title, status: ticketMailStatus(job.status), url };
     try {
-      await transporter.sendMail({
-        from: mailFrom,
-        to: recipient.email,
-        subject: render(template.subject),
-        text: render(template.body),
-        messageId: '<ticket-status-' + job.id + '@' + url.hostname + '>',
-        headers: { 'Auto-Submitted': 'auto-generated' },
-      });
+      await sendEventMail(recipient.org, 'TICKET_UPDATE', recipient.email, fields,
+        '<ticket-status-' + job.id + '@' + url.hostname + '>');
       await pool.execute('UPDATE ticket_status_mail SET sent_at = UTC_TIMESTAMP(3) WHERE id = ? AND attempts = ?', [job.id, job.attempts + 1]);
     } catch (error) {
       const delay = Math.min(30 * 2 ** job.attempts, 1800);

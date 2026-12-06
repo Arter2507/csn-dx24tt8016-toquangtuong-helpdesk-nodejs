@@ -4,6 +4,7 @@ import { estimatePriority } from './priority.js';
 import { prepareAttachments } from './attachments.js';
 import { authorizeUpdate, canMonitorTickets, isAdmin, isTechnician } from './ticket-access.js';
 import { discardNotifications, notify, publishNotifications, publishTickets, technicianOnline } from '../notifications/inbox.js';
+import { queueEventMail } from '../notifications/mail-rules.js';
 import { queueStatusMail } from '../notifications/outgoing-mail.js';
 import { allocateMysqlCode } from './numbering.js';
 import { canUpdateStatus } from './ticket-status.js';
@@ -202,6 +203,10 @@ function ticketListConditions(q, account) {
     }
   }
 
+  if (q.ticketCode) {
+    conditions.push('display_code = ?');
+    values.push(q.ticketCode);
+  }
   if (q.search) {
     const byCode = q.search.startsWith('#');
     const text = byCode ? q.search.slice(1) : q.search;
@@ -211,9 +216,12 @@ function ticketListConditions(q, account) {
       conditions.push(`display_code ${matches}`);
       values.push(pattern);
     } else {
-      conditions.push(`(display_code ${matches} OR title ${matches} OR description ${matches}
+      const restrictQueueDetails = isTechnician(account) && !account.dataScope;
+      const detail = restrictQueueDetails ? ticketParticipantScope(account, 'tickets', false, false) : null;
+      const description = detail ? `(${detail.sql} AND description ${matches})` : `description ${matches}`;
+      conditions.push(`(display_code ${matches} OR title ${matches} OR ${description}
         OR ${categoryBranch(`name ${matches} OR code ${matches}`)})`);
-      values.push(pattern, pattern, pattern, pattern, pattern);
+      values.push(pattern, pattern, ...(detail?.args ?? []), pattern, pattern, pattern);
     }
   }
   if (q.filter) {
@@ -299,7 +307,7 @@ async function assertActiveCategory(categoryId, db = pool) {
 
 async function assertActiveRequester(requesterId, db = pool) {
   const [rows] = await db.execute(
-    'SELECT u.id, m.customer_tier AS tier, m.organization_id AS organizationId FROM users u JOIN organization_members m ON m.user_id = u.id WHERE u.id = ? AND u.is_active = 1 AND u.password_hash IS NOT NULL',
+    "SELECT u.id, m.customer_tier AS tier, m.organization_id AS organizationId FROM users u JOIN organization_members m ON m.user_id = u.id WHERE u.id = ? AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL",
     [requesterId],
   );
   if (!rows[0]) throw new AppError(422, 'INVALID_REQUESTER', 'Người gửi không hoạt động');
@@ -316,7 +324,7 @@ SELECT u.id, u.full_name AS fullName, m.position, m.unit_id AS unitId,
      JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organization_units unit ON unit.id = m.unit_id AND unit.organization_id = m.organization_id
      LEFT JOIN access_roles ar ON ar.id = m.access_role_id AND ar.organization_id = m.organization_id AND ar.archived_at IS NULL
-     WHERE u.is_active = 1 AND u.password_hash IS NOT NULL
+     WHERE m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL
        AND (m.role = 'TECHNICIAN' OR (ar.data_scope IS NOT NULL AND
          JSON_CONTAINS(ar.permissions, JSON_ARRAY('ticket:view', 'ticket:edit'))))
        AND m.organization_id = ?
@@ -349,6 +357,9 @@ async function recordAssignment(conn, ticket, assigneeId, actorId = null, source
   for (const userId of recipients) {
     if (userId && Number(userId) !== actorId) {
       await notify(conn, { userId, ticketId: ticket.id, type: 'ASSIGNEE_CHANGED', title: ticket.title, status: ticket.status });
+      if (userId === assigneeId) await queueEventMail(conn,userId,'TICKET_ASSIGNMENT',{
+        title:ticket.title, path:'/admin-management/tickets/' + ticket.id + '/view',
+      });
     }
   }
 }
@@ -489,15 +500,22 @@ export const ticketsMysql = {
       description: 'description',
       updatedAt: 'updated_at',
     };
-    const sortCol = sortMap[q.sortBy] || 'id';
+    const restrictQueueDetails = isTechnician(account) && !account.dataScope;
+    const detailSort = restrictQueueDetails && q.sortBy === 'description'
+      ? ticketParticipantScope(account, 'tickets', false, false) : null;
+    const sortCol = detailSort ? `CASE WHEN ${detailSort.sql} THEN description END` : sortMap[q.sortBy] || 'id';
     const [rows] = await pool.execute(
       `${selectBase}${where}
        ORDER BY ${sortCol} ${q.sortOrder.toUpperCase()}, id ASC
        LIMIT ? OFFSET ?`,
-      [...values, q.pageSize, (q.page - 1) * q.pageSize],
+      [...values, ...(detailSort?.args ?? []), q.pageSize, (q.page - 1) * q.pageSize],
     );
 
-    const items = await mapTickets(rows);
+    const readable = restrictQueueDetails ? rows.filter(row =>
+      Number(row.assigneeId) === account.id || Number(row.requesterId) === account.id) : rows;
+    const details = await mapTickets(readable);
+    const byTicket = new Map(details.map(ticket => [ticket.id, ticket]));
+    const items = rows.map(row => byTicket.get(Number(row.id)) ?? mapTicket({ ...row, description: '' }, [], [], []));
     if (items.length && isTechnician(account)) {
       const queue = technicianQueueScope(account);
       const process = technicianWorkScope(account);
@@ -516,8 +534,9 @@ export const ticketsMysql = {
     return { items, total: Number(countRows[0].total) };
   },
 
-  async find(id, account) {
-    const scope = !account ? { sql: 'TRUE', args: [] } : ticketParticipantScope(account);
+  async find(id, account, { allowClaim = false } = {}) {
+    const scope = !account ? { sql: 'TRUE', args: [] } :
+      ticketParticipantScope(account, 'tickets', false, allowClaim);
     const [rows] = await pool.execute(`${selectBase} WHERE id = ? AND (archived_at IS NULL OR EXISTS (
       SELECT 1 FROM ticket_events e WHERE e.ticket_id = tickets.id AND e.event_type = 'MERGED_INTO'))
       ${account ? 'AND requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)' : ''}
@@ -595,7 +614,7 @@ export const ticketsMysql = {
     if (current.assigneeId !== assigneeId)
       await recordAssignment(conn, current, assigneeId, account.id, action.toUpperCase());
     if (action === 'transfer') {
-      const [dispatchers] = await conn.execute("SELECT user_id AS id FROM organization_members WHERE organization_id=? AND role='DISPATCHER'", [account.organizationId]);
+      const [dispatchers] = await conn.execute("SELECT user_id AS id FROM organization_members WHERE organization_id=? AND role='DISPATCHER' AND status='ACTIVE'", [account.organizationId]);
       for (const member of dispatchers) await notify(conn, {
         userId: member.id, ticketId: id, type: 'ASSIGNMENT_DUE', title: current.title, status,
       });
@@ -660,8 +679,8 @@ export const ticketsMysql = {
       `SELECT u.id FROM users u JOIN organization_members m ON m.user_id = u.id
        JOIN organization_members sender ON sender.organization_id = m.organization_id
        WHERE sender.user_id = ? AND u.id <> sender.user_id
-         AND (m.role = 'DISPATCHER' OR (? = 'URGENT' AND m.role IN ('OWNER', 'ADMIN')))
-         AND u.is_active = 1 AND u.password_hash IS NOT NULL`, [input.requesterId, priority],
+         AND (m.role = 'DISPATCHER' OR (? = 'URGENT' AND m.role = 'ADMIN'))
+         AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL`, [input.requesterId, priority],
     );
     for (const { id: userId } of recipients) {
       await notify(conn, { userId, ticketId, type: 'TICKET_CREATED', title: input.title, status: 'NEW' });
@@ -840,7 +859,7 @@ export const ticketsMysql = {
         }
         if (current.status === 'RESOLVED' && input.status === 'IN_PROGRESS') {
           const [managers] = await conn.execute(`SELECT m.user_id AS id FROM organization_members m JOIN users u ON u.id=m.user_id
-            WHERE m.organization_id=? AND m.role IN ('OWNER','ADMIN') AND u.is_active=1`, [account.organizationId]);
+            WHERE m.organization_id=? AND m.role = 'ADMIN' AND m.status = 'ACTIVE' AND u.is_active=1`, [account.organizationId]);
           for (const recipient of new Set([...managers.map(row => Number(row.id)), assigneeId])) {
             if (recipient && recipient !== actorId) await notify(conn, {
               userId: recipient, ticketId: id, type: 'TICKET_REOPENED', title: current.title,
