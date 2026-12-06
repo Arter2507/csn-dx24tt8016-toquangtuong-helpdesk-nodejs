@@ -1,4 +1,4 @@
-import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { FilterToolbar, TableToolbar } from '../../shared/ui/work-surfaces';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import { EntityMark } from '../../shared/ui/entity-mark';
 import { DataTable } from '../../shared/ui/data-table';
@@ -46,10 +46,24 @@ import {
 import { errorKey, I18n, Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 import { DropdownMenu } from '../../shared/ui/dropdown-menu';
-import { BatchStateActions, RowSelection } from '../../shared/ui/batch-state-actions';
+import { RowSelection } from '../../shared/ui/batch-state-actions';
 
+import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
 import { AvatarUploader } from '../../shared/ui/avatar-uploader';
 import { BaseDrawer } from '../../shared/ui/base-drawer';
+import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
+
+type AccountMatch = { kind: 'NEW' | 'CONFLICT' } | {
+  kind: 'LINK' | 'RETURNING' | 'LOCKED';
+  userId: number;
+  fullName: string;
+  phone: string;
+  birthDate: string | null;
+  hasPassword: boolean;
+  position: string;
+  endReason: string | null;
+};
+type LinkedAccount = Extract<AccountMatch, { userId: number }>;
 
 const membersUrl = '/api/v1/users';
 const emptyForm = {
@@ -61,30 +75,40 @@ const emptyForm = {
   position: '',
   customerTier: 'STANDARD' as Member['customerTier'],
   role: 'USER' as Member['role'],
-  isActive: true,
+  birthDate: null as string | null,
+  gender: null as Member['gender'],
+  personalEmail: '',
+  address: '',
+  managerId: null as number | null,
+  employmentStarted: null as string | null,
+  employmentStatus: 'EMPLOYED' as NonNullable<Member['employmentStatus']>,
+  sendActivation: true,
+  sendAccessNotice: false,
 };
 
 @Component({
   imports: [
+    TableToolbar,
     FilterToolbar,
     CustomSelect,
     DataTable,
     DatePipe,
     NgTemplateOutlet,
     AvatarUploader,
+    UnifiedDatePicker,
     EntityMark,
     BaseDrawer,
     FormsModule,
     RouterLink,
     Translate,
     DropdownMenu,
-    BatchStateActions,
   ],
   templateUrl: './members.html',
 })
 export class MembersPage implements OnInit {
   readonly mode = input.required<'list' | 'create' | 'edit'>();
   private readonly http = inject(HttpClient);
+  private readonly dialogs = inject(ConfirmDialogs);
   private readonly route = inject(ActivatedRoute);
   readonly session = inject(Session);
   private readonly workspace = inject(WorkspaceService);
@@ -97,7 +121,7 @@ export class MembersPage implements OnInit {
   readonly roleLabel = memberRoleLabel;
   readonly statusLabel = memberStatusLabel;
   readonly assignable = memberRoles.filter(
-    (role) => role !== 'OWNER' && (role !== 'ADMIN' || this.session.hasRole('OWNER')),
+    (role) => role !== 'ADMIN' || (this.session.hasRole('ADMIN') && this.session.can('roles:manage')),
   );
   readonly accessRoles = signal<AccessRoleChoices['roles']>([]);
   readonly activeDefaults = signal<Member['role'][] | null>(null);
@@ -111,10 +135,13 @@ export class MembersPage implements OnInit {
   readonly selection = new RowSelection();
   readonly rowIds = computed(() => this.rows().map((row) => row.id));
   readonly blockedSelection = computed(() =>
-    this.rows().some((row) => this.selection.ids().has(row.id) && !this.canEdit(row)),
+    this.rows().some((row) => this.selection.ids().has(row.id) && (!this.canEdit(row) || this.ended(row))),
   );
   readonly units = signal<OrganizationUnit[]>([]);
+  readonly managers = signal<Pick<Member,'id' | 'fullName' | 'employeeCode'>[]>([]);
   readonly member = signal<Member | null>(null);
+  readonly linkedAccount = signal<LinkedAccount | null>(null);
+  readonly identityLocked = computed(() => Boolean(this.member()?.hasPassword || this.linkedAccount()?.hasPassword));
   readonly page = signal<PageMeta | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -179,6 +206,11 @@ export class MembersPage implements OnInit {
         next: ({ data }) => this.units.set(data),
         error: (error) => this.error.set(errorKey(error)),
       });
+    if (this.session.can('member:list') && this.session.can('member:edit', 'member:create')) {
+      this.http.get<ApiResponse<Pick<Member,'id' | 'fullName' | 'employeeCode'>[]>>(membersUrl + '/manager-choices')
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe({ next: ({ data }) => this.managers.set(data), error: (error) => this.error.set(errorKey(error)) });
+    }
     if (this.session.can('roles:manage')) {
       this.http
         .get<ApiResponse<AccessRoleChoices>>('/api/v1/organizations/roles/choices')
@@ -199,7 +231,12 @@ export class MembersPage implements OnInit {
     if (this.mode() === 'edit') this.loadMember();
     if (this.mode() === 'create') {
       const role = this.route.snapshot.queryParamMap.get('role') as Member['role'];
+      const email = this.route.snapshot.queryParamMap.get('email');
       if (this.session.can('roles:manage') && this.assignable.includes(role)) this.form.role = role;
+      if (email) {
+        this.form.email = email;
+        this.onEmailBlur();
+      }
       this.codeQueries
         .pipe(
           switchMap(({ name, unitId }) =>
@@ -237,9 +274,15 @@ export class MembersPage implements OnInit {
   }
 
   canEdit(member: Member) {
-    if (!this.session.can('member:edit') || this.session.account()?.id === member.id) return false;
-    if (this.session.hasRole('ADMIN')) return this.assignable.some((role) => role === member.role);
-    return member.role !== 'OWNER' && member.role !== 'ADMIN' && member.accessRoleId == null;
+    if (!this.session.can('member:edit') || this.session.account()?.id === member.id ||
+        member.role === 'ADMIN') return false;
+    return this.session.hasRole('ADMIN') || member.accessRoleId == null;
+  }
+
+  canRenewInvitation(member: Member) {
+    return member.status === 'PENDING_ACTIVATION' && (this.canEdit(member) ||
+      (member.role === 'ADMIN' && this.session.hasRole('ADMIN') &&
+        this.session.can('member:edit') && this.session.can('roles:manage')));
   }
 
   load(page = 1, delay = 0) {
@@ -304,7 +347,8 @@ export class MembersPage implements OnInit {
 
   private populate(member: Member) {
     this.member.set(member);
-    const { fullName, email, phone, unitId, position, customerTier, role, accessRoleId, status } =
+    this.linkedAccount.set(null);
+    const { fullName, email, phone, unitId, position, customerTier, role, accessRoleId } =
       member;
     this.form = {
       fullName,
@@ -315,7 +359,15 @@ export class MembersPage implements OnInit {
       customerTier,
       role,
       accessRoleId,
-      isActive: status !== 'DISABLED',
+      birthDate: member.birthDate ?? null,
+      gender: member.gender ?? null,
+      personalEmail: member.personalEmail ?? '',
+      address: member.address ?? '',
+      managerId: member.managerId ?? null,
+      employmentStarted: member.employmentStarted ?? null,
+      employmentStatus: member.employmentStatus ?? 'EMPLOYED',
+      sendActivation: false,
+      sendAccessNotice: false,
     };
     this.advancedAccess.set(accessRoleId !== null);
     this.baseline = JSON.stringify(this.form);
@@ -323,42 +375,94 @@ export class MembersPage implements OnInit {
     this.removingAvatar = false;
   }
 
+  async checkAccount() {
+    const email = this.form.email.trim().toLowerCase();
+    if (this.member() || !this.session.hasRole('ADMIN') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const { data } = await firstValueFrom(this.http.post<ApiResponse<AccountMatch>>(membersUrl + '/account-lookup', { email }));
+    if (this.form.email.trim().toLowerCase() !== email) return;
+    if (data.kind === 'CONFLICT') {
+      this.linkedAccount.set(null);
+      this.error.set('api_MEMBER_DUPLICATE');
+      return data;
+    }
+    if ('userId' in data) {
+      this.linkedAccount.set(data);
+      this.form.fullName = data.fullName;
+      this.form.phone = data.phone;
+      this.form.birthDate = data.birthDate;
+      this.refreshCode();
+    } else this.linkedAccount.set(null);
+    return data;
+  }
+
+  onEmailEdited(email: string) {
+    this.form.email = email;
+    if (this.linkedAccount()) {
+      this.form.fullName = this.form.phone = '';
+      this.form.birthDate = null;
+      this.form.sendAccessNotice = false;
+    }
+    this.linkedAccount.set(null);
+    this.error.set('');
+  }
+
+  onEmailBlur() {
+    void this.checkAccount().catch(error => this.error.set(errorKey(error)));
+  }
+
+  ended(member: Member) {
+    return member.status === 'LOCKED' || member.status === 'INACTIVE';
+  }
+
   async save() {
     if (this.busy()) return;
     const member = this.member();
-    const { isActive, unitId, role, accessRoleId, ...fields } = this.form;
-    const profile = this.session.can('roles:manage')
-      ? { ...fields, role, accessRoleId }
-      : member
-        ? fields
-        : { ...fields, role: 'USER' };
-    const unitChange = unitId !== member?.unitId ? { unitId } : {};
     this.busy.set(true);
     this.error.set('');
     this.feedback.set('');
     try {
+      const match = member ? undefined : await this.checkAccount();
+      if (match?.kind === 'CONFLICT') return;
+      const linked = match && 'userId' in match ? match : null;
+      if (linked && !await this.dialogs.ask({
+        title: 'membership_confirm_title', message: 'membership_confirm_' + linked.kind.toLowerCase(),
+        params: { name: linked.fullName, position: linked.position || this.i18n.text('not_recorded'),
+          reason: linked.endReason || this.i18n.text('not_recorded') },
+        accept: 'membership_confirm_add', danger: linked.kind === 'LOCKED',
+      })) return;
+      const { unitId, role, accessRoleId, sendActivation, sendAccessNotice, personalEmail, ...details } = this.form;
+      const fields = { ...details, personalEmail: personalEmail.trim() || null };
+      const profile = this.session.can('roles:manage') ? { ...fields, role, accessRoleId } : member ? fields : { ...fields, role: 'USER' };
+      const unitChange = unitId !== member?.unitId ? { unitId } : {};
       const request = member
         ? this.http.patch<ApiResponse<Member>>(membersUrl + '/' + member.id, {
             ...profile,
             ...unitChange,
-            isActive,
           })
-        : this.http.post<ApiResponse<Member>>(membersUrl, { ...profile, unitId });
+        : this.http.post<ApiResponse<Member>>(membersUrl, {
+          ...profile, unitId, sendActivation: linked?.hasPassword ? false : sendActivation,
+          ...(linked ? { confirmAccount: { userId: linked.userId, kind: linked.kind }, sendAccessNotice } : {}),
+        });
       const { data } = await firstValueFrom(request);
       this.member.set(data);
-      this.feedback.set('member_saved');
+      if (data.activationDelivery && data.activationDelivery !== 'SENT') {
+        this.error.set('activation_delivery_' + data.activationDelivery);
+      } else {
+        this.feedback.set(data.activationDelivery === 'SENT' ? 'activation_delivery_SENT' :
+          data.accessDelivery ? 'membership_notice_' + data.accessDelivery : 'member_saved');
+      }
       if (data.invitation) this.showInvitation(data.invitation);
       if (data.status !== 'PENDING_ACTIVATION' || (member && data.email !== member.email))
         this.invitation.set(null);
       this.rows.update((rows) => rows.map((row) => (row.id === data.id ? data : row)));
       if (data.role !== member?.role) this.loadSpecialties(data);
-      if (this.file) {
+      if (!data.hasPassword && this.file) {
         const form = new FormData();
         form.append('avatar', this.file);
         await firstValueFrom(this.http.post<void>(membersUrl + '/' + data.id + '/avatar', form));
         this.member.set({ ...data, hasAvatar: true });
         this.avatarRevision.update((value) => value + 1);
-      } else if (this.removingAvatar && data.hasAvatar) {
+      } else if (!data.hasPassword && this.removingAvatar && data.hasAvatar) {
         await firstValueFrom(this.http.delete<void>(membersUrl + '/' + data.id + '/avatar'));
         this.member.set({ ...data, hasAvatar: false });
       }
@@ -374,14 +478,19 @@ export class MembersPage implements OnInit {
     }
   }
 
-  changeStatus(member: Member) {
+  async changeStatus(member: Member, status: 'INACTIVE' | 'LOCKED') {
+    if (this.busy() || this.ended(member)) return;
+    const reason = await this.dialogs.choose({
+      title: status === 'LOCKED' ? 'membership_lock' : 'membership_leave',
+      message: 'membership_end_help', params: { name: member.fullName },
+      reasonLabel: 'membership_reason', accept: 'membership_confirm_action', danger: true,
+    });
+    if (!reason) return;
     this.busy.set(true);
     this.error.set('');
     this.feedback.set('');
     this.http
-      .patch<ApiResponse<Member>>(membersUrl + '/' + member.id, {
-        isActive: member.status === 'DISABLED',
-      })
+      .patch<ApiResponse<Member>>(membersUrl + '/' + member.id + '/membership', { status, reason })
       .subscribe({
         next: ({ data }) => {
           this.rows.update((rows) => rows.map((row) => (row.id === member.id ? data : row)));
@@ -398,18 +507,21 @@ export class MembersPage implements OnInit {
       });
   }
 
-  batchState(isActive: boolean) {
+  async batchLock() {
     const ids = [...this.selection.ids()];
     if (this.busy() || !ids.length || this.blockedSelection()) return;
+    const reason = await this.dialogs.choose({ title: 'membership_lock', message: 'membership_batch_help',
+      reasonLabel: 'membership_reason', accept: 'membership_confirm_action', danger: true });
+    if (!reason) return;
     this.busy.set(true);
     this.error.set('');
     this.feedback.set('');
     this.http
-      .patch<ApiResponse<{ count: number }>>(membersUrl + '/batch-state', { ids, isActive })
+      .patch<ApiResponse<{ count: number }>>(membersUrl + '/batch-state', { ids, isActive: false, reason })
       .subscribe({
         next: () => {
           this.invitation.set(null);
-          this.feedback.set(isActive ? 'batch_members_enabled' : 'batch_members_disabled');
+          this.feedback.set('batch_members_disabled');
           this.load();
         },
         error: (error) => {
@@ -429,13 +541,27 @@ export class MembersPage implements OnInit {
   }
 
   invite(member: Member) {
+    if (!this.canRenewInvitation(member) || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
+    this.feedback.set('');
     this.http
-      .post<ApiResponse<Invitation>>(membersUrl + '/' + member.id + '/invitation', {})
+      .post<ApiResponse<{ delivery: NonNullable<Member['activationDelivery']>; sentAt?: string }>>(
+        membersUrl + '/' + member.id + '/invitation', { sendEmail: true },
+      )
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
-        next: ({ data }) => this.showInvitation(data),
+        next: ({ data }) => {
+          if (data.delivery !== 'SENT') {
+            this.error.set('activation_delivery_' + data.delivery);
+            return;
+          }
+          this.feedback.set('activation_delivery_SENT');
+          if (!data.sentAt) return;
+          const updated = { ...member, invitationSentAt: data.sentAt };
+          this.rows.update(rows => rows.map(row => row.id === updated.id ? updated : row));
+          if (this.member()?.id === updated.id) this.member.set(updated);
+        },
         error: (error) => this.error.set(errorKey(error)),
       });
   }

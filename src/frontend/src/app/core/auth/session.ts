@@ -27,12 +27,15 @@ export interface Account {
   dataScope?: 'PERSONAL' | 'DEPARTMENT' | 'ORGANIZATION' | null;
   taskScope?: Account['dataScope'];
   isActive: boolean;
-  role: 'OWNER' | 'ADMIN' | 'DISPATCHER' | 'TECHNICIAN' | 'USER' | null;
+  role: 'ADMIN' | 'DISPATCHER' | 'TECHNICIAN' | 'USER' | null;
   organizationId: number | null;
   organizationName: string | null;
   position: string | null;
   hasAvatar: boolean;
   status: 'ACTIVE' | 'UNASSIGNED';
+  membershipStatus?: 'ACTIVE' | 'PENDING_ACTIVATION' | 'LOCKED' | 'INACTIVE' | null;
+  mustChangePassword?: boolean;
+  tempPasswordReason?: 'ACTIVATION' | 'RECOVERY' | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -46,20 +49,21 @@ export class Session {
   private refreshing?: Observable<Account>;
 
   hasRole(role: string) {
-    if (role === 'ADMIN' && this.account()?.role === 'OWNER') return true;
     if (role === 'USER') return this.account()?.role === 'USER';
     return this.account()?.roleCodes.includes(role) ?? false;
   }
 
   allows(role: string) {
-    return this.mode() === 'demo' || this.hasRole(role);
+    return this.hasRole(role);
   }
 
   can(...keys: string[]) {
-    return this.mode() === 'demo' || keys.some((key) => this.account()?.permissions?.includes(key));
+    if (this.account()?.mustChangePassword) return false;
+    return keys.some((key) => this.account()?.permissions?.includes(key));
   }
 
   get home() {
+    if (this.account()?.mustChangePassword) return '/complete-password-change';
     if (this.account()?.status === 'UNASSIGNED') return '/pending-assignment';
     if (this.account()?.accessRoleId) {
       if (this.can('member:list', 'department:list', 'category:manage', 'settings:numbering'))
@@ -86,7 +90,7 @@ export class Session {
       this.http.get<ApiResponse<'demo' | 'mysql'>>('/api/v1/auth/mode').pipe(
         switchMap(({ data }) => {
           this.mode.set(data);
-          if (data === 'demo') return of(null);
+          if (data !== 'mysql') return throwError(() => new Error('MySQL API required'));
           return this.http.get<ApiResponse<Account>>('/api/v1/auth/me').pipe(
             map((response) => response.data),
             catchError((error) =>
@@ -142,10 +146,24 @@ export class Session {
       .pipe(tap(({ data }) => this.account.set(data)));
   }
 
+  assignmentRequired() {
+    const current = this.account();
+    if (current?.organizationId) {
+      this.account.set({ ...current, status: 'UNASSIGNED', organizationId: null, organizationName: null,
+        role: null, roleCodes: [], permissions: [], accessRoleId: null, accessRoleName: null, position: null });
+      void this.router.navigateByUrl('/pending-assignment', { replaceUrl: true });
+    }
+  }
+
   changePassword(currentPassword: string, newPassword: string) {
     return this.http
       .patch<void>('/api/v1/auth/me/password', { currentPassword, newPassword })
       .pipe(tap(() => this.expired()));
+  }
+
+  completePasswordChange(password: string) {
+    return this.http.post<ApiResponse<Account>>('/api/v1/auth/complete-password-change', { password })
+      .pipe(tap(({ data }) => this.account.set(data)));
   }
 }
 
@@ -157,11 +175,15 @@ export const requireSession: CanActivateFn = async (route, state) => {
   } catch {
     return router.parseUrl('/login');
   }
-  if (session.mode() === 'demo' && route.data['portal'] !== 'help') return true;
   const account = session.account();
   if (!account) {
     return router.createUrlTree(['/login'], { queryParams: { next: state.url } });
   }
+  if (account.mustChangePassword) {
+    return route.data['forced'] ? true : router.parseUrl('/complete-password-change');
+  }
+  if (route.data['forced']) return router.parseUrl(session.home);
+  if (route.data['personalAccount']) return true;
   if (account.status !== 'ACTIVE' || !account.organizationId) {
     return route.data['pending'] ? true : router.parseUrl('/pending-assignment');
   }
@@ -187,6 +209,9 @@ export const renewSession: HttpInterceptorFn = (request, next) => {
   const session = inject(Session);
   return next(request).pipe(
     catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 403 && error.error?.error?.code === 'ACCESS_PENDING_ASSIGNMENT') {
+        session.assignmentRequired();
+      }
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !session.account()) {
         return throwError(() => error);
       }

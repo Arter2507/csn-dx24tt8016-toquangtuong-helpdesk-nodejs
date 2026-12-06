@@ -7,7 +7,7 @@ import { asyncResourceRoutes } from '../../shared/async-resource.routes.js';
 import { idSchema } from '../categories/category.validator.js';
 import { avatarImage, receiveAvatar, saveAvatar } from '../accounts/profile.routes.js';
 import { manageableMember, manageOrganization, members } from './members.repository.js';
-import { forbidden, isOwner, memberRoles, requirePermission, requireOwner } from './permissions.js';
+import { memberRoles, requireAdmin, requirePermission } from './permissions.js';
 import { batchStateSchema } from '../../shared/batch-state.js';
 import { readEmployeeRule, employeeNumberRule, storeEmployeeRule, previewEmployeeCode } from './employee-numbering.js';
 import { accessRoleRoutes } from './access-roles.routes.js';
@@ -25,9 +25,17 @@ const employee = z.object({
   unitId: z.number().int().positive().safe().nullable().optional(),
   position: text(100),
   customerTier: z.enum(['STANDARD', 'PRIORITY', 'VIP']).transform(value => value === 'VIP' ? 'PRIORITY' : value).optional(),
-  role: z.enum(['ADMIN', 'DISPATCHER', 'TECHNICIAN', 'USER']),
+  role: z.enum(memberRoles),
+  birthDate: z.iso.date().nullable().optional(),
+  gender: z.enum(['MALE','FEMALE']).nullable().optional(),
+  personalEmail: email.nullable().optional(),
+  address: text(255).optional(),
+  managerId: z.number().int().positive().safe().nullable().optional(),
+  employmentStarted: z.iso.date().nullable().optional(),
+  employmentStatus: z.enum(['EMPLOYED','PROBATION','LEFT']).optional(),
 }).strict();
-const memberStatus = z.enum(['ACTIVE', 'PENDING_ACTIVATION', 'DISABLED']);
+const memberStatus = z.enum(['ACTIVE', 'PENDING_ACTIVATION', 'INACTIVE', 'LOCKED']);
+const reason = text(500).min(1);
 const organizationInput = z.object({
   name: text(150).min(1),
   code: text(30).toUpperCase().regex(/^[A-Z0-9_-]+$/),
@@ -36,11 +44,14 @@ const organizationInput = z.object({
 
 async function organizationInfo(id, connection = pool) {
   const [[row]] = await connection.execute(
-    `SELECT o.id, o.name, o.code, o.description, u.full_name AS ownerName, o.created_at AS createdAt
-     FROM organizations o LEFT JOIN users u ON u.id = o.owner_id WHERE o.id = ?`,
+    `SELECT o.id, o.name, o.code, o.description, o.created_at AS createdAt,
+       (SELECT COUNT(*) FROM organization_members m JOIN users u ON u.id=m.user_id
+        WHERE m.organization_id=o.id AND m.role='ADMIN' AND m.access_role_id IS NULL
+          AND m.status='ACTIVE' AND u.is_active=1 AND u.password_hash IS NOT NULL) AS adminCount
+     FROM organizations o WHERE o.id = ?`,
     [id],
   );
-  return row;
+  return row ? { ...row, adminCount: Number(row.adminCount) } : null;
 }
 
 export const organizationRoutes = Router();
@@ -66,25 +77,41 @@ organizationRoutes.put('/employee-numbering', requirePermission('settings:number
 organizationRoutes.get('/', requirePermission('department:list', 'member:list'), async (req, res) => {
   res.json({ success: true, data: await organizationInfo(req.account.organizationId), meta: null });
 });
-organizationRoutes.put('/', requireOwner, validate(organizationInput, 'body'), async (req, res) => {
+organizationRoutes.put('/', requireAdmin, requirePermission('organization:edit'), validate(organizationInput, 'body'), async (req, res) => {
   const { name, code, description } = req.validated.body;
-  const data = await manageOrganization(req.account, async (connection, actor, organization) => {
-    if (!isOwner(actor)) throw forbidden();
+  const data = await manageOrganization(req.account, async (connection, _actor, organization) => {
     await connection.execute('UPDATE organizations SET name = ?, code = ?, description = ? WHERE id = ?', [name, code, description, organization.id]);
     return organizationInfo(organization.id, connection);
-  });
+  }, 'organization:edit');
   res.json({ success: true, data, meta: null });
 });
 
 export const memberRoutes = Router();
 
-memberRoutes.patch('/batch-state', requirePermission('member:edit'), validate(batchStateSchema, 'body'), async (req, res) => {
-  const { ids, isActive } = req.validated.body;
-  const count = await members.batchState(ids, isActive, req.account);
+memberRoutes.patch('/batch-state', requirePermission('member:edit'), validate(batchStateSchema.extend({ reason: reason.optional() }), 'body'), async (req, res) => {
+  const { ids, isActive, reason } = req.validated.body;
+  const count = await members.batchState(ids, isActive, reason, req.account);
   res.json({ success: true, data: { count }, meta: null });
 });
-memberRoutes.post('/:id/invitation', requirePermission('member:edit'), validate(idSchema, 'params'), async (req, res) => {
-  const data = await members.invite(req.validated.params.id, req.account);
+memberRoutes.post('/account-lookup', requireAdmin, requirePermission('member:create'),
+  validate(z.object({ email }).strict(), 'body'), async (req, res) => {
+    res.json({ success: true, data: await members.lookup(req.validated.body.email, req.account), meta: null });
+  });
+memberRoutes.patch('/:id/membership', requireAdmin, requirePermission('member:edit'), validate(idSchema, 'params'),
+  validate(z.object({ status: z.enum(['INACTIVE', 'LOCKED']), reason }).strict(), 'body'), async (req, res) => {
+    const { status, reason } = req.validated.body;
+    const data = await members.end(req.validated.params.id, status, reason, req.account);
+    res.json({ success: true, data, meta: null });
+  });
+memberRoutes.get('/manager-choices', requirePermission('member:list'), async (req,res) => {
+  const [rows] = await pool.execute(`SELECT m.user_id AS id,u.full_name AS fullName,m.employee_code AS employeeCode
+    FROM organization_members m JOIN users u ON u.id=m.user_id
+    WHERE m.organization_id=? AND m.status='ACTIVE' AND u.is_active=1 ORDER BY u.full_name,u.id`, [req.account.organizationId]);
+  res.json({success:true,data:rows.map(row=>({...row,id:Number(row.id)})),meta:null});
+});
+memberRoutes.post('/:id/invitation', requirePermission('member:edit'), validate(idSchema, 'params'),
+  validate(z.object({ sendEmail:z.boolean().default(false) }).strict(),'body'), async (req, res) => {
+  const data = await members.invite(req.validated.params.id, req.account,req.validated.body.sendEmail);
   res.json({ success: true, data, meta: null });
 });
 memberRoutes.get('/:id/avatar', requirePermission('member:view'), validate(idSchema, 'params'), async (req, res) => {
@@ -100,7 +127,7 @@ memberRoutes.post('/:id/avatar', requirePermission('member:edit'), validate(idSc
   const { id } = req.validated.params;
   const { image, mime } = avatarImage(req.file);
   await manageOrganization(req.account, async (connection, actor, organization) => {
-    await manageableMember(connection, actor, id, organization.id);
+    if ((await manageableMember(connection, actor, id, organization.id)).hasPassword) throw new AppError(403, 'PERSONAL_IDENTITY_READ_ONLY');
     await saveAvatar(connection, id, image, mime);
   }, 'member:edit');
   res.status(204).end();
@@ -109,7 +136,7 @@ memberRoutes.post('/:id/avatar', requirePermission('member:edit'), validate(idSc
 memberRoutes.delete('/:id/avatar', requirePermission('member:edit'), validate(idSchema, 'params'), async (req, res) => {
   const { id } = req.validated.params;
   await manageOrganization(req.account, async (connection, actor, organization) => {
-    await manageableMember(connection, actor, id, organization.id);
+    if ((await manageableMember(connection, actor, id, organization.id)).hasPassword) throw new AppError(403, 'PERSONAL_IDENTITY_READ_ONLY');
     await connection.execute('UPDATE user_profiles SET avatar = NULL, avatar_mime = NULL WHERE user_id = ?', [id]);
   }, 'member:edit');
   res.status(204).end();
@@ -123,8 +150,13 @@ memberRoutes.use(asyncResourceRoutes({
     employeeCode: employee.shape.employeeCode.default(''),
     department: employee.shape.department.default(''),
     position: employee.shape.position.default(''),
+    sendActivation: z.boolean().optional(),
+    sendAccessNotice: z.boolean().optional(),
+    confirmAccount: z.object({ userId: z.number().int().positive().safe(), kind: z.enum(['LINK', 'RETURNING', 'LOCKED']) }).strict().optional(),
+  }).refine(input => input.employmentStatus !== 'LEFT' && (input.sendActivation === undefined || input.unitId != null), {
+    path:['unitId'], message:'Chọn phòng ban cho nhân sự',
   }),
-  updateInput: employee.partial().extend({ isActive: z.boolean().optional() }),
+  updateInput: employee.partial().extend({ isActive: z.boolean().optional(), endReason: reason.optional() }),
   searchable: ['fullName', 'email'],
   filters: { values: memberRoles },
   queryFields: { status: memberStatus.optional() },

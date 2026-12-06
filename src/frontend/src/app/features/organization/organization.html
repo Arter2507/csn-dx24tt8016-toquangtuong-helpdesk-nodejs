@@ -38,7 +38,7 @@
                 <i class="bi bi-building" aria-hidden="true"></i>{{ 'org_information' | t }}
               </button>
             }
-            @if (session.hasRole('OWNER') ? organization() : null; as org) {
+            @if (canEditOrganization() ? organization() : null; as org) {
               <button
                 class="secondary"
                 type="button"
@@ -147,8 +147,8 @@
                       </dd>
                     </div>
                     <div>
-                      <dt>{{ 'member_role_owner' | t }}</dt>
-                      <dd>{{ org.ownerName || '—' }}</dd>
+                      <dt>{{ 'organization_admin_count' | t }}</dt>
+                      <dd>{{ org.adminCount }}</dd>
                     </div>
                     <div>
                       <dt>{{ 'description' | t }}</dt>
@@ -207,7 +207,7 @@
                 </section>
               }
             </div>
-            @if (session.hasRole('OWNER')) {
+            @if (canEditOrganization()) {
               <footer class="drawer-footer">
                 @if (editing()) {
                   <button
@@ -339,15 +339,11 @@
                   class="row-menu-item"
                   type="button"
                   [disabled]="busy()"
-                  (click)="changeMemberStatus(member)"
+                  (click)="changeMemberStatus(member, 'LOCKED')"
                 >
-                  <i
-                    class="bi"
-                    [class]="member.status === 'DISABLED' ? 'bi-unlock' : 'bi-lock'"
-                    aria-hidden="true"
-                  ></i>
-                  {{ (member.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
+                  <i class="bi bi-lock" aria-hidden="true"></i>{{ 'membership_lock' | t }}
                 </button>
+                <button class="row-menu-item" type="button" [disabled]="busy()" (click)="changeMemberStatus(member, 'INACTIVE')">{{ 'membership_leave' | t }}</button>
               }
             </app-dropdown-menu>
           }

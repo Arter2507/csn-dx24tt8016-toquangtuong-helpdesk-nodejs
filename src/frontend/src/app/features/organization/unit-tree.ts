@@ -1,3 +1,4 @@
+import { TableToolbar } from '../../shared/ui/work-surfaces';
 import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import { EntityMark } from '../../shared/ui/entity-mark';
@@ -50,7 +51,7 @@ interface TreeNode {
   name: string;
   code?: string;
   type: string;
-  status?: MemberStatus;
+  status?: MemberStatus | 'DISABLED';
   unit?: OrganizationUnit;
   member?: TreeMember;
   children: TreeNode[];
@@ -83,6 +84,7 @@ function byParent<T>(rows: T[], parent: (row: T) => number | null) {
 @Component({
   selector: 'app-unit-tree',
   imports: [
+    TableToolbar,
     CustomSelect,
     DatePipe,
     DataTable,
@@ -101,7 +103,7 @@ export class UnitTree {
   readonly organization = input.required<{
     name: string;
     code: string;
-    ownerName: string | null;
+    adminCount: number;
   }>();
   readonly chart = input(false);
   readonly flat = input(false);

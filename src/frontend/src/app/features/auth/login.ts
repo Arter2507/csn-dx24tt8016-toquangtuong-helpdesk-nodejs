@@ -1,3 +1,4 @@
+import { PasswordField } from '../../shared/ui/password-field';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { Translate } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 
 @Component({
-  imports: [FormsModule, Translate, RouterLink],
+  imports: [PasswordField, FormsModule, Translate, RouterLink],
   template: `
     <div class="login-scene">
       <div class="login-composition page-content-enter">
@@ -45,14 +46,16 @@ import { Session } from '../../core/auth/session';
           </div>
           <div class="field">
             <label for="login-password">{{ 'password' | t }}</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="password"
-            />
+            <app-password-field #reveal="passwordField" label="password">
+              <input
+                id="login-password"
+                name="password"
+                [type]="reveal.visible() ? 'text' : 'password'"
+                autocomplete="current-password"
+                required
+                [(ngModel)]="password"
+              />
+            </app-password-field>
           </div>
           <button
             class="primary"
@@ -90,7 +93,7 @@ export class Login {
 
   private destination() {
     const home = this.session.home;
-    if (home === '/pending-assignment') return home;
+    if (home === '/pending-assignment' || home === '/complete-password-change') return home;
     const next = this.route.snapshot.queryParamMap.get('next');
     const allowed = home.startsWith('/admin-management')
       ? /^\/admin-management(?:[/?#]|$)/
@@ -105,8 +108,7 @@ export class Login {
     void this.session
       .initialize()
       .then(() => {
-        if (this.session.mode() === 'demo') this.sessionFailed.set(true);
-        else if (this.session.account()) void this.router.navigateByUrl(this.destination());
+        if (this.session.account()) void this.router.navigateByUrl(this.destination());
       })
       .catch(() => this.sessionFailed.set(true))
       .finally(() => this.checkingSession.set(false));

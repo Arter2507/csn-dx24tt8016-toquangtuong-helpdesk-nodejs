@@ -9,8 +9,13 @@ import { AppError } from '../../shared/errors.js';
 import { config } from '../../configs/env.js';
 import { authRepository } from './auth.repository.js';
 import { activationHash, invalidActivation } from '../organizations/activation.js';
+import { requirePersonalAccount } from '../organizations/permissions.js';
+import { membershipHistory } from '../organizations/membership-history.js';
 import { forbidden } from '../organizations/permissions.js';
-import { passwordResetMailEnabled, sendPasswordReset } from '../notifications/outgoing-mail.js';
+import { sendPasswordChanged, sendRecoveryPassword } from '../notifications/outgoing-mail.js';
+import { temporaryPassword } from './temporary-password.js';
+import { mailEnabled } from '../notifications/mail-rules.js';
+import { pool } from '../../database/pool.js';
 export { requireAdmin } from '../organizations/permissions.js';
 
 const accessCookie = 'tram_meo_access';
@@ -31,6 +36,11 @@ if (config.dataSource === 'mysql' && (secret.length < 32 || !Number.isSafeIntege
 }
 const password = z.string().min(1).refine(value => Buffer.byteLength(value) <= 72);
 export const newPassword = password.refine(value => value.length >= 8);
+function checkPasswordComplexity(value) {
+  if (!/\p{Lu}/u.test(value) || !/\p{Ll}/u.test(value) || !/[0-9]/.test(value)) {
+    throw new AppError(422, 'PASSWORD_COMPLEXITY');
+  }
+}
 const digest = value => createHash('sha256').update(value).digest('hex');
 const refreshToken = () => randomBytes(32).toString('hex');
 const unauthorized = () => new AppError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập');
@@ -120,14 +130,18 @@ const emailInput = z.email().max(254).transform(value => value.toLowerCase());
 
 authRoutes.post('/forgot-password', validate(z.object({ email: emailInput }).strict(), 'body'), async (req, res) => {
   checkRate(req, res, 'forgot-password', 5);
-  if (!passwordResetMailEnabled) throw new AppError(503, 'PASSWORD_RECOVERY_UNAVAILABLE');
+  const [[{ id: org } = {}]] = await pool.query('SELECT id FROM organizations ORDER BY id LIMIT 1');
+  if (!org || !await mailEnabled(org,'PASSWORD')) throw new AppError(503, 'PASSWORD_RECOVERY_UNAVAILABLE');
   const { email } = req.validated.body;
-  const token = refreshToken();
-  if (await authRepository.requestPasswordReset(email, digest(token))) {
-    void sendPasswordReset(email, token).catch(error => {
-      console.warn('Không gửi được email khôi phục mật khẩu', error.code ?? 'MAIL_ERROR');
-    });
-  }
+  const temporary = temporaryPassword();
+  void hash(temporary, 12).then(passwordHash =>
+    authRepository.issueRecovery(email, passwordHash, async organization => {
+      const target = organization ?? org;
+      if (!await mailEnabled(target, 'PASSWORD')) return false;
+      await sendRecoveryPassword(email, temporary, target);
+      return true;
+    }),
+  ).catch(error => console.warn('Không gửi được email khôi phục mật khẩu', error.code ?? 'MAIL_ERROR'));
   res.status(202).json({ success: true, data: null, meta: null });
 });
 
@@ -137,9 +151,10 @@ authRoutes.post('/reset-password', validate(z.object({
 }).strict(), 'body'), async (req, res) => {
   checkRate(req, res, 'reset-password', 10);
   const { token, password } = req.validated.body;
-  if (!await authRepository.resetPassword(digest(token), await hash(password, 12))) {
-    throw new AppError(422, 'PASSWORD_RESET_INVALID');
-  }
+  const account = await authRepository.resetPassword(digest(token), await hash(password, 12));
+  if (!account) throw new AppError(422, 'PASSWORD_RESET_INVALID');
+  if (account.organizationId) void sendPasswordChanged(account.email, account.organizationId)
+    .catch(error => console.warn('Không gửi được thông báo mật khẩu', error.code ?? 'MAIL_ERROR'));
   clearCookies(res);
   res.status(204).end();
 });
@@ -155,13 +170,14 @@ authRoutes.post('/register', validate(z.object({
 
 authRoutes.post('/activate', validate(z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
-  password: newPassword,
+  password: newPassword.optional(),
 }).strict(), 'body'), async (req, res) => {
   checkRate(req, res, 'activate', 15);
   const input = req.validated.body;
-  if (!await authRepository.activate(activationHash(input.token), await hash(input.password, 12))) {
+  if (!await authRepository.activate(activationHash(input.token), input.password ? await hash(input.password, 12) : null)) {
     throw invalidActivation();
   }
+  if (!input.password) clearCookies(res);
   res.status(204).end();
 });
 
@@ -204,10 +220,19 @@ authRoutes.get('/me', requireAccount, (req, res) => {
   res.json({ success: true, data: req.account, meta: null });
 });
 
+authRoutes.get('/my-organizations', requireAccount, requirePersonalAccount, validate(z.object({
+  page: z.coerce.number().int().positive().max(100000).default(1),
+  pageSize: z.coerce.number().int().positive().max(100).default(10),
+}).strict(), 'query'), async (req, res) => {
+  const { page, pageSize } = req.validated.query;
+  res.json(await membershipHistory(req.account.id, page, pageSize));
+});
+
 authRoutes.patch('/me', requireAccount, validate(z.object({
   fullName: z.string().trim().min(1).max(150),
   email: z.email().max(254).transform(value => value.toLowerCase()),
 }).strict(), 'body'), async (req, res) => {
+  if (req.account.mustChangePassword) throw new AppError(403, 'PASSWORD_CHANGE_REQUIRED');
   if (req.validated.body.email !== req.account.email) throw forbidden();
   const account = await authRepository.updateProfile(req.account.id, req.validated.body);
   if (!account) throw unauthorized();
@@ -218,18 +243,43 @@ authRoutes.patch('/me/password', requireAccount, validate(z.object({
   currentPassword: password,
   newPassword,
 }).strict(), 'body'), async (req, res) => {
+  if (req.account.mustChangePassword) throw new AppError(403, 'PASSWORD_CHANGE_REQUIRED');
   const { currentPassword, newPassword: nextPassword } = req.validated.body;
   const credentials = await authRepository.credentials(req.account.email);
   if (!credentials || !await compare(currentPassword, credentials.passwordHash)) {
     throw new AppError(422, 'INVALID_CREDENTIALS', 'Mật khẩu hiện tại chưa đúng');
   }
   if (nextPassword === currentPassword) throw new AppError(422, 'PASSWORD_REUSED');
-  if (!/\p{Lu}/u.test(nextPassword) || !/\p{Ll}/u.test(nextPassword) || !/[0-9]/.test(nextPassword)) {
-    throw new AppError(422, 'PASSWORD_COMPLEXITY');
-  }
+  checkPasswordComplexity(nextPassword);
   if (!await authRepository.changePassword(req.account.id, credentials.passwordHash, await hash(nextPassword, 12))) {
     throw new AppError(409, 'CONFLICT', 'Thông tin tài khoản đã thay đổi');
   }
+  if (req.account.organizationId) {
+    void sendPasswordChanged(req.account.email, req.account.organizationId).catch(error => {
+      console.warn('Không gửi được thông báo mật khẩu', error.code ?? 'MAIL_ERROR');
+    });
+  }
   clearCookies(res);
   res.status(204).end();
+});
+
+authRoutes.post('/complete-password-change', requireAccount, validate(z.object({
+  password: newPassword,
+}).strict(), 'body'), async (req, res) => {
+  if (!req.account.mustChangePassword) throw new AppError(409, 'CONFLICT');
+  const value = req.validated.body.password;
+  checkPasswordComplexity(value);
+  const credentials = await authRepository.temporaryCredentials(await readAccess(req));
+  if (!credentials) throw unauthorized();
+  if (await compare(value, credentials.passwordHash)) throw new AppError(422, 'PASSWORD_REUSED');
+  const nextHash = await hash(value, 12);
+  if (!await authRepository.changePassword(req.account.id, credentials.passwordHash, nextHash, true)) {
+    throw new AppError(409, 'CONFLICT');
+  }
+  clearCookies(res);
+  const refresh = refreshToken();
+  const account = await authRepository.account(req.account.id);
+  const session = account && await authRepository.create(account.id, nextHash, digest(refresh), config.auth.refreshDays);
+  if (!session) throw unauthorized();
+  await issue(res, session, account, refresh);
 });

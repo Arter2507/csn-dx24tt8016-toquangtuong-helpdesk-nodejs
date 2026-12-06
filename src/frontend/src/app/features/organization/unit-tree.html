@@ -1,4 +1,4 @@
-<div class="unit-tree-tools">
+<div class="unit-tree-tools" appTableToolbar>
   <ng-container *ngTemplateOutlet="toolbarStart() ?? null" />
   <label class="field unit-tree-search">
     <span class="visually-hidden">{{ 'search' | t }}</span>
@@ -13,6 +13,7 @@
     <span class="visually-hidden">{{ 'status' | t }}</span>
     <select
       appCustomSelect
+      [menuMinWidth]="210"
       [ngModel]="appliedStatus()"
       [attr.aria-label]="appliedStatus() ? ('status' | t) : ''"
       (ngModelChange)="setFilter('status', $event)"
@@ -29,22 +30,23 @@
       </option>
     </select>
   </label>
-  <button
-    type="button"
-    [attr.aria-label]="'refresh_data' | t"
-    [attr.title]="'refresh_data' | t"
-    class="icon-button refresh-icon"
-    [disabled]="busy()"
-    (click)="changed.emit()"
-  >
-    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-  </button>
-  <div #columnTools class="unit-column-tools"></div>
-  @if (editUnits() && session.can('department:create')) {
-    <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
-      <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'unit_add' | t }}
+  <div #columnTools class="toolbar-actions unit-column-tools">
+    <button
+      type="button"
+      [attr.aria-label]="'refresh_data' | t"
+      [attr.title]="'refresh_data' | t"
+      class="icon-button refresh-icon"
+      [disabled]="busy()"
+      (click)="changed.emit()"
+    >
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
     </button>
-  }
+    @if (editUnits() && session.can('department:create')) {
+      <button class="primary" data-table-primary type="button" [disabled]="busy()" (click)="edit()">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'unit_add' | t }}
+      </button>
+    }
+  </div>
 </div>
 
 @if (!units().length) {
@@ -444,12 +446,18 @@
                   <span class="unit-tree-spacer" aria-hidden="true"></span>
                 }
                 <div>
-                  {{ row.node.name
-                  }}<small class="unit-tree-mobile-code muted">{{ row.node.code }}</small>
+                  @if (row.node.unit; as unit) {
+                    <button class="text-button record-detail-link" type="button" (click)="openUnit(unit.id)">{{ row.node.name }}</button>
+                  } @else { {{ row.node.name }} }
+                  <small class="unit-tree-mobile-code muted">{{ row.node.code }}</small>
                 </div>
               </div>
             </th>
-            <td>{{ row.node.code || '—' }}</td>
+            <td>
+              @if (row.node.unit; as unit) {
+                <button class="text-button record-detail-link" type="button" (click)="openUnit(unit.id)">{{ row.node.code }}</button>
+              } @else { {{ row.node.code || '—' }} }
+            </td>
             <td>{{ row.parent || '—' }}</td>
             <td>
               {{ row.node.unit ? ('unit_depth' | t: { depth: row.depth }) : (row.node.type | t) }}
@@ -533,7 +541,7 @@
       }
     </app-dropdown-menu>
   } @else if (node.key === 'organization') {
-    @let canEdit = editUnits() && session.hasRole('OWNER');
+    @let canEdit = editUnits();
     <app-dropdown-menu
       menuId="organization-actions"
       [rowName]="node.name"

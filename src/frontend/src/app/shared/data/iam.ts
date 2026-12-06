@@ -1,9 +1,9 @@
-export const memberRoles = ['OWNER', 'ADMIN', 'DISPATCHER', 'TECHNICIAN', 'USER'] as const;
+export const memberRoles = ['ADMIN', 'DISPATCHER', 'TECHNICIAN', 'USER'] as const;
 export type MemberRole = (typeof memberRoles)[number];
-export const memberStatuses = ['ACTIVE', 'PENDING_ACTIVATION', 'DISABLED'] as const;
+export const memberStatuses = ['ACTIVE', 'PENDING_ACTIVATION', 'INACTIVE', 'LOCKED'] as const;
 export type MemberStatus = (typeof memberStatuses)[number];
 export const memberRoleLabel = (role: MemberRole) => 'member_role_' + role.toLowerCase();
-export const memberStatusLabel = (status: MemberStatus) => 'member_status_' + status.toLowerCase();
+export const memberStatusLabel = (status: MemberStatus | 'DISABLED') => 'member_status_' + status.toLowerCase();
 
 export interface Invitation {
   path: string;
@@ -29,7 +29,20 @@ export interface Member {
   updatedAt?: string;
   status: MemberStatus;
   hasAvatar: boolean;
+  hasPassword?: boolean;
+  endReason?: string | null;
+  accessDelivery?: 'SENT' | 'FAILED' | 'UNAVAILABLE';
   invitation?: Invitation | null;
+  invitationSentAt?: string | null;
+  activationDelivery?: 'SENT' | 'FAILED' | 'UNAVAILABLE';
+  birthDate?: string | null;
+  gender?: 'MALE' | 'FEMALE' | null;
+  personalEmail?: string | null;
+  address?: string;
+  managerId?: number | null;
+  managerName?: string | null;
+  employmentStarted?: string | null;
+  employmentStatus?: 'EMPLOYED' | 'PROBATION' | 'LEFT';
 }
 
 export interface OrganizationUnit {

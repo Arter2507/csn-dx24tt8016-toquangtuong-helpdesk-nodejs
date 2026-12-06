@@ -28,7 +28,7 @@ interface Organization {
   name: string;
   code: string;
   description: string;
-  ownerName: string | null;
+  adminCount: number;
 }
 
 const views = [
@@ -196,7 +196,7 @@ export class OrganizationPage {
             this.roles.map((role) => ({
               role,
               members: rows
-                .filter((row) => row['role'] === role)
+                .filter((row) => row['role'] === role && (row['status'] === 'ACTIVE' || row['status'] === 'PENDING_ACTIVATION'))
                 .map((row) => ({
                   id: Number(row['id']),
                   name: String(row['fullName']),
@@ -216,8 +216,12 @@ export class OrganizationPage {
       });
   }
 
+  canEditOrganization() {
+    return this.session.hasRole('ADMIN') && this.session.can('organization:edit');
+  }
+
   edit(organization: Organization) {
-    if (!this.session.hasRole('OWNER')) return;
+    if (!this.canEditOrganization()) return;
     const dialog = this.details()?.nativeElement;
     if (dialog && !dialog.open) this.showOrganization();
     this.form = {
@@ -235,29 +239,24 @@ export class OrganizationPage {
   canManageMember(member: TreeMember) {
     return (
       this.session.can('member:edit') &&
-      member.role !== 'OWNER' &&
-      (this.session.hasRole('OWNER') || (this.session.hasRole('ADMIN') && member.role !== 'ADMIN'))
+      member.role !== 'ADMIN' &&
+      member.id !== this.session.account()?.id &&
+      this.session.hasRole('ADMIN')
     );
   }
 
-  async changeMemberStatus(member: TreeMember) {
+  async changeMemberStatus(member: TreeMember, status: 'INACTIVE' | 'LOCKED') {
     if (this.busy() || !this.canManageMember(member)) return;
-    const enable = member.status === 'DISABLED';
-    const action = enable ? 'enable_member' : 'disable_member';
-    if (
-      !(await this.confirms.ask({
-        title: action,
-        message: enable ? 'confirm_enable_member' : 'confirm_disable_member',
-        params: { name: member.name },
-        accept: action,
-        danger: !enable,
-      }))
-    )
-      return;
+    const reason = await this.confirms.choose({
+      title: status === 'LOCKED' ? 'membership_lock' : 'membership_leave',
+      message: 'membership_end_help', params: { name: member.name },
+      reasonLabel: 'membership_reason', accept: 'membership_confirm_action', danger: true,
+    });
+    if (!reason) return;
     this.busy.set(true);
     this.error.set('');
     this.http
-      .patch('/api/v1/users/' + member.id, { isActive: member.status === 'DISABLED' })
+      .patch('/api/v1/users/' + member.id + '/membership', { status, reason })
       .subscribe({
         next: () => this.load(),
         error: (error) => {

@@ -1,4 +1,537 @@
 {
+"my_organizations": { "vi": "Tổ chức của tôi", "en": "My organizations" },
+"my_organizations_description": { "vi": "Xem tổ chức đang tham gia và lịch sử công tác của bạn.", "en": "View your current workspace and employment history." },
+"membership_organization": { "vi": "Tổ chức", "en": "Organization" },
+"membership_position_department": { "vi": "Chức vụ và phòng ban", "en": "Position and department" },
+"membership_period": { "vi": "Thời gian tham gia", "en": "Membership period" },
+"membership_action": { "vi": "Thao tác", "en": "Action" },
+"membership_date_from": { "vi": "Từ", "en": "From" },
+"membership_date_to": { "vi": "Đến", "en": "To" },
+"membership_present": { "vi": "Hiện tại", "en": "Present" },
+"membership_open_workspace": { "vi": "Truy cập không gian làm việc", "en": "Open workspace" },
+"membership_joined": { "vi": "Đang tham gia", "en": "Current membership" },
+"membership_ended": { "vi": "Đã kết thúc", "en": "Ended" },
+"membership_empty": { "vi": "Bạn chưa tham gia tổ chức nào.", "en": "You have not joined an organization yet." },
+"member_status_locked": { "vi": "Bị khóa tại tổ chức", "en": "Locked in organization" },
+"member_status_inactive": { "vi": "Đã rời tổ chức", "en": "Left organization" },
+"membership_confirm_title": { "vi": "Xác nhận thêm nhân sự", "en": "Confirm membership" },
+"membership_confirm_add": { "vi": "Xác nhận thêm vào đơn vị", "en": "Confirm and add to department" },
+"membership_confirm_link": { "vi": "Email này đã đăng ký tài khoản với tên ({name}). Bạn có muốn liên kết và thêm nhân sự này vào cơ cấu tổ chức không?", "en": "This email is registered to {name}. Link the account and add this person to the organization?" },
+"membership_confirm_returning": { "vi": "Nhân sự này tồn tại tài khoản tên ({name}) từng làm ({position}). Xác nhận thêm vào đơn vị và đồng bộ hồ sơ?", "en": "The account for {name} previously held the position {position}. Add this person and use their personal profile?" },
+"membership_confirm_locked": { "vi": "Tài khoản này đang ở trạng thái BỊ KHÓA với lý do: {reason}. Bạn có muốn mở khóa, khôi phục tài khoản và gán vào đơn vị không?", "en": "This membership is LOCKED for this reason: {reason}. Restore workspace access and assign a department?" },
+"membership_existing_profile": { "vi": "Thông tin định danh lấy từ hồ sơ cá nhân của {name}.", "en": "Identity details come from the personal profile of {name}." },
+"membership_lock": { "vi": "Khóa quyền truy cập tại tổ chức", "en": "Lock access to the organization" },
+"membership_leave": { "vi": "Ngưng kích hoạt & gỡ khỏi đơn vị", "en": "End membership and remove from department" },
+"membership_restore": { "vi": "Khôi phục vào đơn vị", "en": "Restore membership" },
+"membership_end_help": { "vi": "Thao tác sẽ thu hồi quyền truy cập nội bộ của {name}. Người này vẫn dùng được tài khoản cá nhân.", "en": "This will remove internal access for {name}. Their personal account remains available." },
+"membership_batch_help": { "vi": "Các nhân sự đã chọn sẽ mất quyền truy cập nội bộ của tổ chức.", "en": "The selected people will lose access to this workspace." },
+"membership_reason": { "vi": "Lý do khóa hoặc ngưng kích hoạt", "en": "Reason for ending or locking access" },
+"membership_confirm_action": { "vi": "Xác nhận thu hồi quyền", "en": "Confirm access removal" },
+"membership_send_access_notice": { "vi": "Gửi email thông báo cấp quyền truy cập nội bộ", "en": "Email a workspace access notification" },
+"membership_notice_SENT": { "vi": "Đã lưu hồ sơ và gửi email cấp quyền.", "en": "Membership saved and access email sent." },
+"membership_notice_FAILED": { "vi": "Đã lưu hồ sơ. Gửi email cấp quyền thất bại.", "en": "Membership saved. The access email could not be sent." },
+"membership_notice_UNAVAILABLE": { "vi": "Đã lưu hồ sơ. Chưa bật gửi email cấp quyền.", "en": "Membership saved. Access email is unavailable." },
+"api_MEMBERSHIP_REASON_REQUIRED": { "vi": "Vui lòng nhập lý do khóa hoặc ngưng kích hoạt.", "en": "Enter a reason for ending or locking access." },
+"api_MEMBERSHIP_CONFIRMATION_REQUIRED": { "vi": "Trạng thái nhân sự đã thay đổi. Hãy kiểm tra email và xác nhận lại khi thêm vào đơn vị.", "en": "Membership state has changed. Check the email and confirm again before adding this person." },
+"api_PERSONAL_IDENTITY_READ_ONLY": { "vi": "Chủ tài khoản tự quản lý thông tin định danh cá nhân.", "en": "The account holder manages their own identity details." },
+"api_ACCESS_PENDING_ASSIGNMENT": { "vi": "Tài khoản chưa được cấp quyền truy cập tổ chức.", "en": "This account has not been granted workspace access." },
+"smtp_event_MEMBERSHIP_GRANTED": { "vi": "Cấp quyền truy cập tổ chức", "en": "Organization access granted" },
+  "system_monitor": {
+    "vi": "Giám sát hệ thống",
+    "en": "System monitor"
+  },
+  "monitor_uptime": {
+    "vi": "Thời gian chạy",
+    "en": "Server uptime"
+  },
+  "monitor_resources": {
+    "vi": "RAM và CPU tiến trình",
+    "en": "Process RAM and CPU"
+  },
+  "monitor_requests": {
+    "vi": "Yêu cầu trong 5 phút",
+    "en": "Requests in 5 minutes"
+  },
+  "monitor_errors": {
+    "vi": "Tỷ lệ lỗi API",
+    "en": "API error rate"
+  },
+  "monitor_traffic": {
+    "vi": "Lưu lượng API mỗi 10 giây",
+    "en": "API traffic per 10 seconds"
+  },
+  "monitor_distribution": {
+    "vi": "Phân bổ mã HTTP",
+    "en": "HTTP status distribution"
+  },
+  "monitor_api": {
+    "vi": "Theo dõi API trực tiếp",
+    "en": "Live API inspector"
+  },
+  "monitor_method": {
+    "vi": "Phương thức",
+    "en": "Method"
+  },
+  "monitor_endpoint": {
+    "vi": "Đường dẫn API",
+    "en": "API route"
+  },
+  "monitor_latency": {
+    "vi": "Phản hồi (ms)",
+    "en": "Response (ms)"
+  },
+  "monitor_time": {
+    "vi": "Thời điểm",
+    "en": "Time"
+  },
+  "monitor_no_requests": {
+    "vi": "Chưa ghi nhận yêu cầu API.",
+    "en": "No API requests recorded."
+  },
+  "monitor_live": {
+    "vi": "Đang kết nối",
+    "en": "Live connected"
+  },
+  "monitor_disconnected": {
+    "vi": "Đang chờ kết nối",
+    "en": "Waiting for connection"
+  },
+  "monitor_filter": {
+    "vi": "Lọc mức độ log",
+    "en": "Filter log level"
+  },
+  "monitor_resume": {
+    "vi": "Tiếp tục cuộn",
+    "en": "Resume scrolling"
+  },
+  "monitor_pause": {
+    "vi": "Tạm dừng cuộn",
+    "en": "Pause scrolling"
+  },
+  "monitor_clear": {
+    "vi": "Xóa màn hình",
+    "en": "Clear screen session"
+  },
+  "monitor_log": {
+    "vi": "Nhật ký máy chủ",
+    "en": "Server runtime logs"
+  },
+  "monitor_no_logs": {
+    "vi": "Chưa có dòng log cho bộ lọc này.",
+    "en": "No log lines for this filter."
+  },
+  "required_password_reset": {
+    "vi": "Đặt lại mật khẩu mới",
+    "en": "Choose a new password"
+  },
+  "set_required_password": {
+    "vi": "Thiết lập mật khẩu mới lần đầu",
+    "en": "Choose your first password"
+  },
+  "required_password_help": {
+    "vi": "Hãy đặt mật khẩu mới có ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số trước khi tiếp tục.",
+    "en": "Choose a password with at least 8 characters, including uppercase, lowercase and a digit, to continue."
+  },
+  "activation_temporary_help": {
+    "vi": "Xác nhận kích hoạt, sau đó đăng nhập bằng mật khẩu tạm thời trong email.",
+    "en": "Confirm activation, then sign in using the temporary password in your email."
+  },
+  "api_PASSWORD_CHANGE_REQUIRED": {
+    "vi": "Hãy thiết lập mật khẩu mới trước khi tiếp tục.",
+    "en": "Choose a new password before continuing."
+  },
+  "knowledge_load_batch_failed": {
+    "vi": "Chưa tải được mục tiếp theo.",
+    "en": "Could not load the next items."
+  },
+  "knowledge_load_next_batch": {
+    "vi": "Tải thêm",
+    "en": "Load more"
+  },
+  "knowledge_show_count": {
+    "vi": "Hiển thị:",
+    "en": "Show:"
+  },
+  "knowledge_article_total": {
+    "vi": "Tổng số: {count} bài viết",
+    "en": "Total: {count} articles"
+  },
+  "knowledge_back_to_top": {
+    "vi": "Về đầu trang",
+    "en": "Back to top"
+  },
+  "faq_linked_guide_filter": {
+    "vi": "Loại hướng dẫn",
+    "en": "Guide type"
+  },
+  "faq_without_guide": {
+    "vi": "Chưa có bài hướng dẫn",
+    "en": "No linked guide"
+  },
+  "faq_all_topics": {
+    "vi": "Tất cả chủ đề",
+    "en": "All topics"
+  },
+  "knowledge_urgent_badge": {
+    "vi": "Khẩn cấp",
+    "en": "Urgent"
+  },
+  "knowledge_published_on": {
+    "vi": "Ngày xuất bản",
+    "en": "Published"
+  },
+  "dashboard_category_breakdown": {
+    "vi": "Phân bổ theo danh mục",
+    "en": "Breakdown by category"
+  },
+  "smtp_testing": {
+    "vi": "Kiểm thử kết nối và gửi email thử",
+    "en": "Verify connection and send a test email"
+  },
+  "smtp_setup": {
+    "vi": "Thiết lập máy chủ mail",
+    "en": "Set up mail server"
+  },
+  "report_download": {
+    "vi": "Tải xuống báo cáo",
+    "en": "Download report"
+  },
+  "report_format": {
+    "vi": "Định dạng tệp",
+    "en": "File format"
+  },
+  "permission_group_bot_scenarios": {
+    "vi": "Kịch bản trả lời tự động",
+    "en": "Automated reply scenarios"
+  },
+  "scenario_english": {
+    "vi": "Thêm bản tiếng Anh",
+    "en": "Add English translation"
+  },
+  "faq_first_page": {
+    "vi": "Trang đầu",
+    "en": "First page"
+  },
+  "faq_total": {
+    "vi": "Tổng số: {count} câu hỏi",
+    "en": "Total: {count} questions"
+  },
+  "faq_page_size": {
+    "vi": "Mục mỗi trang",
+    "en": "Items per page"
+  },
+  "knowledge_featured_badge": {
+    "vi": "Nổi bật",
+    "en": "Featured"
+  },
+  "knowledge_related_guide_optional": {
+    "vi": "Bài viết hướng dẫn liên quan (tùy chọn)",
+    "en": "Related guide (optional)"
+  },
+  "faq_question_example": {
+    "vi": "Ví dụ: Làm thế nào khi không đăng nhập được email công ty?",
+    "en": "Example: What can I do if I cannot sign in to my work email?"
+  },
+  "drawer_restore": {
+    "vi": "Thu gọn ngăn",
+    "en": "Restore drawer width"
+  },
+  "drawer_fullscreen": {
+    "vi": "Toàn màn hình",
+    "en": "Full screen"
+  },
+  "theme_charcoal": {
+    "vi": "Đen xám",
+    "en": "Charcoal"
+  },
+  "theme_ivory": {
+    "vi": "Trắng ngà",
+    "en": "Ivory"
+  },
+  "theme_ash": {
+    "vi": "Xám tro",
+    "en": "Ash gray"
+  },
+  "theme_save_failed": {
+    "vi": "Chưa đồng bộ giao diện với tài khoản. Hãy thử lại khi có kết nối.",
+    "en": "Theme preferences could not sync. Try again when connected."
+  },
+  "smtp_settings": {
+    "vi": "Cấu hình Email (SMTP)",
+    "en": "Email settings (SMTP)"
+  },
+  "smtp_server": {
+    "vi": "Máy chủ Mail (SMTP)",
+    "en": "Mail server (SMTP)"
+  },
+  "smtp_rules": {
+    "vi": "Thông báo Email tự động",
+    "en": "Automatic emails"
+  },
+  "smtp_logs": {
+    "vi": "Nhật ký gửi mail",
+    "en": "Email logs"
+  },
+  "smtp_verified": {
+    "vi": "Đã kết nối",
+    "en": "Connection verified"
+  },
+  "smtp_configured": {
+    "vi": "Đã cấu hình, chưa kiểm tra",
+    "en": "Configured, verification pending"
+  },
+  "smtp_not_configured": {
+    "vi": "Chưa cấu hình máy chủ gửi email.",
+    "en": "Mail server is not configured."
+  },
+  "smtp_remove": {
+    "vi": "Xóa cấu hình",
+    "en": "Remove settings"
+  },
+  "smtp_remove_confirm": {
+    "vi": "Xóa cấu hình SMTP đã lưu? Hệ thống sẽ dùng cấu hình môi trường nếu có.",
+    "en": "Remove the saved SMTP settings? The application will use environment settings if available."
+  },
+  "smtp_provider": {
+    "vi": "Nhà cung cấp dịch vụ",
+    "en": "Email provider"
+  },
+  "smtp_provider_GMAIL": {
+    "vi": "Gmail — App Password",
+    "en": "Gmail — App Password"
+  },
+  "smtp_provider_MICROSOFT": {
+    "vi": "Microsoft 365 / Outlook",
+    "en": "Microsoft 365 / Outlook"
+  },
+  "smtp_provider_SES": {
+    "vi": "Amazon SES",
+    "en": "Amazon SES"
+  },
+  "smtp_provider_CUSTOM": {
+    "vi": "SMTP tùy chỉnh",
+    "en": "Custom SMTP"
+  },
+  "smtp_host": {
+    "vi": "Máy chủ mail",
+    "en": "Mail host"
+  },
+  "smtp_port": {
+    "vi": "Cổng",
+    "en": "Port"
+  },
+  "smtp_security": {
+    "vi": "Phương thức bảo mật",
+    "en": "Connection security"
+  },
+  "smtp_security_NONE": {
+    "vi": "Không mã hóa",
+    "en": "No encryption"
+  },
+  "smtp_security_TLS": {
+    "vi": "SSL/TLS",
+    "en": "SSL/TLS"
+  },
+  "smtp_security_STARTTLS": {
+    "vi": "STARTTLS",
+    "en": "STARTTLS"
+  },
+  "smtp_username": {
+    "vi": "Tên đăng nhập SMTP",
+    "en": "SMTP username"
+  },
+  "smtp_password": {
+    "vi": "Mật khẩu / App Password",
+    "en": "Password / App Password"
+  },
+  "smtp_from_email": {
+    "vi": "Email gửi",
+    "en": "From email"
+  },
+  "smtp_from_name": {
+    "vi": "Tên hiển thị người gửi",
+    "en": "Sender display name"
+  },
+  "smtp_verify": {
+    "vi": "Kiểm tra kết nối",
+    "en": "Verify connection"
+  },
+  "smtp_recipient": {
+    "vi": "Email người nhận",
+    "en": "Recipient email"
+  },
+  "smtp_test_send": {
+    "vi": "Gửi email kiểm thử",
+    "en": "Send test email"
+  },
+  "smtp_test_sent": {
+    "vi": "Máy chủ mail đã chấp nhận email thử.",
+    "en": "Mail server accepted the test email."
+  },
+  "smtp_saved": {
+    "vi": "Đã lưu cấu hình SMTP.",
+    "en": "SMTP settings saved."
+  },
+  "smtp_removed": {
+    "vi": "Đã xóa cấu hình SMTP.",
+    "en": "SMTP settings removed."
+  },
+  "smtp_event": {
+    "vi": "Loại thông báo",
+    "en": "Notification type"
+  },
+  "smtp_event_TEST": {
+    "vi": "Email kiểm thử",
+    "en": "Test email"
+  },
+  "smtp_event_ACTIVATION": {
+    "vi": "Kích hoạt tài khoản nhân sự",
+    "en": "Employee activation"
+  },
+  "smtp_event_PASSWORD": {
+    "vi": "Đặt lại và đổi mật khẩu",
+    "en": "Password reset and change"
+  },
+  "smtp_event_TICKET_ASSIGNMENT": {
+    "vi": "Phân công và chuyển tuyến phiếu",
+    "en": "Ticket assignment and rerouting"
+  },
+  "smtp_event_TICKET_UPDATE": {
+    "vi": "Cập nhật và nghiệm thu phiếu",
+    "en": "Ticket updates and acceptance"
+  },
+  "smtp_event_TASK_SLA": {
+    "vi": "Giao nhiệm vụ và nhắc hạn SLA",
+    "en": "Task assignment and SLA reminders"
+  },
+  "smtp_preview": {
+    "vi": "Xem mẫu",
+    "en": "Preview template"
+  },
+  "smtp_sent_at": {
+    "vi": "Thời gian gửi",
+    "en": "Sent at"
+  },
+  "smtp_subject": {
+    "vi": "Tiêu đề email",
+    "en": "Email subject"
+  },
+  "smtp_reason": {
+    "vi": "Lý do lỗi",
+    "en": "Failure reason"
+  },
+  "smtp_log_SENT": {
+    "vi": "Đã gửi",
+    "en": "Sent"
+  },
+  "smtp_log_FAILED": {
+    "vi": "Gửi thất bại",
+    "en": "Failed"
+  },
+  "smtp_no_logs": {
+    "vi": "Chưa có email nào trong nhật ký.",
+    "en": "No emails in the log."
+  },
+  "api_SMTP_CONNECTION_FAILED": {
+    "vi": "Không kết nối được máy chủ mail. Mã lỗi",
+    "en": "Could not connect to the mail server. Error"
+  },
+  "api_SMTP_PASSWORD_REQUIRED": {
+    "vi": "Nhập mật khẩu SMTP trước khi lưu hoặc kiểm thử.",
+    "en": "Enter the SMTP password before saving or testing."
+  },
+  "api_SMTP_UNAVAILABLE": {
+    "vi": "Chưa có máy chủ gửi email.",
+    "en": "No mail server is configured."
+  },
+  "api_MEMBER_INVALID_MANAGER": {
+    "vi": "Quản lý trực tiếp không hợp lệ hoặc sẽ tạo vòng lặp.",
+    "en": "The direct manager is invalid or would create a reporting loop."
+  },
+  "member_personal_email": {
+    "vi": "Email cá nhân",
+    "en": "Personal email"
+  },
+  "member_birth_date": {
+    "vi": "Ngày sinh",
+    "en": "Date of birth"
+  },
+  "member_gender": {
+    "vi": "Giới tính",
+    "en": "Gender"
+  },
+  "member_gender_male": {
+    "vi": "Nam",
+    "en": "Male"
+  },
+  "member_gender_female": {
+    "vi": "Nữ",
+    "en": "Female"
+  },
+  "member_address": {
+    "vi": "Địa chỉ",
+    "en": "Address"
+  },
+  "member_manager": {
+    "vi": "Quản lý trực tiếp",
+    "en": "Direct manager"
+  },
+  "member_employment_started": {
+    "vi": "Ngày vào làm",
+    "en": "Start date"
+  },
+  "member_employment_status": {
+    "vi": "Trạng thái làm việc",
+    "en": "Employment status"
+  },
+  "member_employment_EMPLOYED": {
+    "vi": "Đang làm việc",
+    "en": "Employed"
+  },
+  "member_employment_PROBATION": {
+    "vi": "Thử việc",
+    "en": "On probation"
+  },
+  "member_employment_LEFT": {
+    "vi": "Nghỉ việc",
+    "en": "Left"
+  },
+  "member_login_email": {
+    "vi": "Email đăng nhập hệ thống",
+    "en": "Sign-in email"
+  },
+  "send_activation_on_create": {
+    "vi": "Gửi email kích hoạt tài khoản ngay sau khi tạo",
+    "en": "Send the activation email after creating the account"
+  },
+  "send_activation_hint": {
+    "vi": "Nhân sự sẽ nhận liên kết thiết lập mật khẩu qua email trước khi đăng nhập.",
+    "en": "The employee will get a link to set their password before signing in."
+  },
+  "send_activation_email": {
+    "vi": "Gửi email kích hoạt",
+    "en": "Send activation email"
+  },
+  "renew_invitation": {
+    "vi": "Gửi lại email kích hoạt",
+    "en": "Resend activation email"
+  },
+  "activation_delivery_SENT": {
+    "vi": "Đã gửi email kích hoạt.",
+    "en": "Activation email sent."
+  },
+  "activation_delivery_FAILED": {
+    "vi": "Tài khoản vẫn chờ kích hoạt vì gửi email thất bại. Xem Nhật ký gửi mail để biết lý do.",
+    "en": "The account is pending because the email failed. See the email log for details."
+  },
+  "activation_delivery_UNAVAILABLE": {
+    "vi": "Tài khoản vẫn chờ kích hoạt. Hãy kiểm tra cấu hình SMTP và bật thông báo kích hoạt.",
+    "en": "The account is pending. Check SMTP settings and enable activation emails."
+  },
+  "faq_source": {
+    "vi": "Nguồn tham khảo",
+    "en": "Source"
+  },
   "backup_detail_title": {
     "vi": "Chi tiết bản sao lưu",
     "en": "Backup details"
@@ -264,8 +797,8 @@
     "en": "I have a software issue"
   },
   "live_support_topic_hardware": {
-    "vi": "Tôi gặp lỗi thiết bị hoặc máy in",
-    "en": "I have a device or printer issue"
+    "vi": "Laptop và phần cứng",
+    "en": "Laptop and hardware"
   },
   "faq_self_service_title": {
     "vi": "Câu hỏi thường gặp & hướng dẫn tự xử lý",
@@ -308,8 +841,8 @@
     "en": "Installation, updates and app errors."
   },
   "faq_topic_ACCOUNT": {
-    "vi": "Tài khoản & Email",
-    "en": "Accounts & email"
+    "vi": "Tài khoản",
+    "en": "Accounts"
   },
   "faq_topic_ACCOUNT_help": {
     "vi": "Đăng nhập, mật khẩu và hộp thư.",
@@ -500,8 +1033,8 @@
     "en": "Support queue"
   },
   "live_support_state_BOT": {
-    "vi": "Đang được hướng dẫn",
-    "en": "Getting automated help"
+    "vi": "Đang hướng dẫn",
+    "en": "Providing guidance"
   },
   "live_support_state_WAITING_AGENT": {
     "vi": "Chờ tổng đài viên",
@@ -1283,10 +1816,6 @@
     "vi": "Quyền và phạm vi",
     "en": "Permissions and scope"
   },
-  "member_role_owner": {
-    "vi": "Chủ sở hữu",
-    "en": "Owner"
-  },
   "member_role_admin": {
     "vi": "Quản trị viên",
     "en": "Administrator"
@@ -1302,10 +1831,6 @@
   "member_role_user": {
     "vi": "Người dùng nội bộ",
     "en": "Staff member"
-  },
-  "member_role_owner_scope": {
-    "vi": "Quản lý tổ chức, cấu hình, sao lưu và tất cả vai trò cấp dưới.",
-    "en": "Manage the organization, settings, backups and all lower roles."
   },
   "member_role_admin_scope": {
     "vi": "Quản lý nhân sự cấp dưới, phòng ban và cấu hình. Theo dõi phiếu, phân công hoặc đổi người phụ trách.",
@@ -1415,10 +1940,6 @@
     "vi": "Sao chép liên kết",
     "en": "Copy link"
   },
-  "renew_invitation": {
-    "vi": "Tạo lại liên kết kích hoạt",
-    "en": "Generate a new activation link"
-  },
   "invitation_copied": {
     "vi": "Đã sao chép liên kết kích hoạt.",
     "en": "Activation link copied."
@@ -1428,8 +1949,8 @@
     "en": "Select and copy the link in the field above."
   },
   "verify_employee_identity": {
-    "vi": "Hệ thống tự liên kết hồ sơ và cấp quyền truy cập nếu email đã đăng ký và tài khoản đủ điều kiện.",
-    "en": "An existing eligible account is linked and granted access automatically."
+    "vi": "Nhập email để kiểm tra tài khoản hiện có trước khi thêm vào đơn vị.",
+    "en": "Enter an email to check for an existing account before adding the person."
   },
   "register": {
     "vi": "Đăng ký tài khoản",
@@ -1464,8 +1985,8 @@
     "en": "Waiting for access"
   },
   "pending_assignment_help": {
-    "vi": "Tài khoản của bạn hiện không nằm trong bất kỳ tổ chức nào hoặc chưa được cấp quyền truy cập. Vui lòng liên hệ Chủ sở hữu hoặc Quản trị viên của tổ chức để được thêm vào hệ thống.",
-    "en": "Your account does not belong to an organization or has not been granted access. Contact the organization owner or an administrator to be added."
+    "vi": "Tài khoản của bạn hiện chưa thuộc đơn vị công tác hoặc đang chờ Quản trị viên cấp quyền truy cập. Vui lòng liên hệ Quản trị viên của tổ chức.",
+    "en": "Your account has no active workspace access. Contact the organization administrator to request access."
   },
   "api_MEMBER_DUPLICATE": {
     "vi": "Email hoặc mã nhân viên đã được sử dụng.",
@@ -1490,10 +2011,6 @@
   "requester_details": {
     "vi": "Thông tin người gửi",
     "en": "Requester details"
-  },
-  "profile_role_OWNER": {
-    "vi": "Quản lý tổ chức và phân quyền truy cập.",
-    "en": "Manage the organization and access."
   },
   "avatar": {
     "vi": "Ảnh đại diện",
@@ -3648,8 +4165,8 @@
     "en": "Your password has been reset. You can now sign in with your new password."
   },
   "recovery_email_sent": {
-    "vi": "Nếu email thuộc tài khoản đang hoạt động, bạn sẽ nhận được liên kết đặt lại mật khẩu.",
-    "en": "If that email belongs to an active account, you will receive a reset link."
+    "vi": "Nếu email thuộc tài khoản đang hoạt động, bạn sẽ nhận mật khẩu tạm thời có hiệu lực 30 phút.",
+    "en": "If that email belongs to an active account, you will receive a temporary password valid for 30 minutes."
   },
   "send_recovery_email": {
     "vi": "Gửi liên kết đặt lại",
@@ -3859,9 +4376,9 @@
     "vi": "Xem và dùng bài hướng dẫn",
     "en": "Read and use guides"
   },
-  "permission_owner_note": {
-    "vi": "Chủ sở hữu có quyền riêng với thiết lập tổ chức và quy tắc đánh số phiếu. Người gửi xác nhận đóng hoặc mở lại phiếu của mình.",
-    "en": "The owner controls organization settings and ticket numbering. Requesters confirm closure or reopen their own requests."
+  "permission_admin_note": {
+    "vi": "Quản trị viên quản lý thiết lập tổ chức và quy tắc đánh số phiếu. Người gửi xác nhận đóng hoặc mở lại phiếu của mình.",
+    "en": "Administrators manage organization settings and ticket numbering. Requesters confirm closure or reopen their own requests."
   },
   "allowed": {
     "vi": "Có quyền",
@@ -5727,6 +6244,10 @@
     "vi": "Người gửi yêu cầu xử lý lại phiếu",
     "en": "The requester reopened the ticket"
   },
+  "help_search_no_match": {
+    "vi": "Không tìm thấy hướng dẫn phù hợp.",
+    "en": "No relevant articles found."
+  },
   "help_search_matches": {
     "vi": "Hướng dẫn có thể giúp bạn",
     "en": "Guides that may help"
@@ -5834,5 +6355,429 @@
   "ticket_satisfaction_rating": {
     "vi": "Bạn hài lòng ở mức nào?",
     "en": "How satisfied were you?"
+  },
+  "date_picker_done": {
+    "vi": "Xong",
+    "en": "Done"
+  },
+  "knowledge_tags": {
+    "vi": "Từ khóa (phân cách bằng dấu phẩy, tối đa 12 từ khóa)",
+    "en": "Keywords (comma-separated, up to 12)"
+  },
+  "team_chat_directory": {
+    "vi": "Danh sách hội thoại",
+    "en": "Conversation list"
+  },
+  "team_chat_directory_search": {
+    "vi": "Tìm đồng nghiệp hoặc kênh",
+    "en": "Find a teammate or channel"
+  },
+  "team_chat_online": {
+    "vi": "Đang trực tuyến",
+    "en": "Online"
+  },
+  "team_chat_offline": {
+    "vi": "Ngoại tuyến",
+    "en": "Offline"
+  },
+  "team_chat_unread": {
+    "vi": "Có tin chưa đọc",
+    "en": "Unread messages"
+  },
+  "team_chat_history": {
+    "vi": "Lịch sử tin nhắn",
+    "en": "Message history"
+  },
+  "team_chat_empty": {
+    "vi": "Chưa có tin nhắn.",
+    "en": "No messages yet."
+  },
+  "team_chat_select": {
+    "vi": "Chọn một hội thoại để bắt đầu.",
+    "en": "Select a conversation to begin."
+  },
+  "team_chat_prompt": {
+    "vi": "Nhập tin nhắn… Enter để gửi",
+    "en": "Write a message… Enter to send"
+  },
+  "team_chat_tags": {
+    "vi": "Phiếu gợi ý",
+    "en": "Suggested tickets"
+  },
+  "team_ticket_unavailable": {
+    "vi": "Không tìm thấy phiếu trong phạm vi bạn được xem.",
+    "en": "This ticket was not found in your access scope."
+  },
+  "team_chat_members_online": {
+    "vi": "{count} thành viên trực tuyến",
+    "en": "{count} members online"
+  },
+  "bot_scenarios": {
+    "vi": "Kịch bản trả lời tự động",
+    "en": "Bot scenarios"
+  },
+  "permission_scenario_list": {
+    "vi": "Xem danh sách kịch bản",
+    "en": "View bot scenarios"
+  },
+  "permission_scenario_write": {
+    "vi": "Tạo và chỉnh sửa kịch bản",
+    "en": "Create and edit bot scenarios"
+  },
+  "permission_scenario_manage": {
+    "vi": "Bật, tắt và xóa kịch bản",
+    "en": "Enable, disable and delete bot scenarios"
+  },
+  "scenario_intro": {
+    "vi": "Soạn phản hồi cho từng sự cố và chọn bài viết bot gửi kèm.",
+    "en": "Write responses for common issues and choose the guides the bot shares."
+  },
+  "scenario_create": {
+    "vi": "Tạo kịch bản",
+    "en": "Create scenario"
+  },
+  "scenario_propose": {
+    "vi": "Gửi đề xuất",
+    "en": "Submit proposal"
+  },
+  "scenario_propose_edit": {
+    "vi": "Đề xuất chỉnh sửa",
+    "en": "Propose an edit"
+  },
+  "scenario_proposal_saved": {
+    "vi": "Đã gửi đề xuất cho quản trị viên duyệt.",
+    "en": "The proposal was submitted for review."
+  },
+  "scenario_saved": {
+    "vi": "Đã lưu kịch bản.",
+    "en": "Scenario saved."
+  },
+  "scenario_name": {
+    "vi": "Tên kịch bản",
+    "en": "Scenario name"
+  },
+  "scenario_keywords": {
+    "vi": "Từ khóa kích hoạt",
+    "en": "Trigger keywords"
+  },
+  "scenario_article": {
+    "vi": "Bài viết liên kết",
+    "en": "Linked article"
+  },
+  "scenario_article_find": {
+    "vi": "Tìm bài viết để liên kết",
+    "en": "Find an article to link"
+  },
+  "scenario_article_linked": {
+    "vi": "Có đính kèm bài đã chọn",
+    "en": "Includes the selected article"
+  },
+  "scenario_hits": {
+    "vi": "Lượt kích hoạt",
+    "en": "Times matched"
+  },
+  "scenario_state_ACTIVE": {
+    "vi": "Đang bật",
+    "en": "Enabled"
+  },
+  "scenario_state_DISABLED": {
+    "vi": "Tạm tắt",
+    "en": "Disabled"
+  },
+  "scenario_state_PROPOSED": {
+    "vi": "Chờ duyệt",
+    "en": "Pending approval"
+  },
+  "scenario_disable": {
+    "vi": "Tạm tắt",
+    "en": "Disable"
+  },
+  "scenario_enable": {
+    "vi": "Bật kịch bản",
+    "en": "Enable scenario"
+  },
+  "scenario_approve": {
+    "vi": "Duyệt đề xuất",
+    "en": "Approve proposal"
+  },
+  "scenario_confirm_archive": {
+    "vi": "Bạn muốn xóa kịch bản này khỏi danh sách?",
+    "en": "Remove this scenario from the list?"
+  },
+  "scenario_response": {
+    "vi": "Nội dung phản hồi từng bước",
+    "en": "Step-by-step response"
+  },
+  "scenario_response_en": {
+    "vi": "Phản hồi tiếng Anh (tùy chọn)",
+    "en": "English response (optional)"
+  },
+  "scenario_reply_label": {
+    "vi": "Nhãn nút",
+    "en": "Button label"
+  },
+  "scenario_reply_action": {
+    "vi": "Hành động tiếp theo",
+    "en": "Next action"
+  },
+  "scenario_action_REPLY": {
+    "vi": "Hiện bước tiếp theo",
+    "en": "Show the next step"
+  },
+  "scenario_action_HANDOFF": {
+    "vi": "Gặp tổng đài viên",
+    "en": "Talk to an agent"
+  },
+  "scenario_action_RESOLVE": {
+    "vi": "Đánh dấu đã giải quyết",
+    "en": "Mark as solved"
+  },
+  "scenario_add_reply": {
+    "vi": "Thêm nút gợi ý",
+    "en": "Add quick reply"
+  },
+  "scenario_simulator": {
+    "vi": "Kiểm thử kịch bản",
+    "en": "Test scenario"
+  },
+  "scenario_sample": {
+    "vi": "Tin nhắn thử",
+    "en": "Sample message"
+  },
+  "scenario_test": {
+    "vi": "Chạy thử",
+    "en": "Test"
+  },
+  "scenario_no_match": {
+    "vi": "Tin nhắn chưa khớp từ khóa của kịch bản này.",
+    "en": "The message did not match this scenario."
+  },
+  "scenario_live_match": {
+    "vi": "Kịch bản đang khớp trong hệ thống",
+    "en": "Matching live scenario"
+  },
+  "api_SCENARIO_INVALID_ARTICLE": {
+    "vi": "Hãy chọn bài đang xuất bản cho mọi thành viên.",
+    "en": "Select a published article available to all members."
+  },
+  "live_support_bot_name": {
+    "vi": "Trợ lý hỗ trợ tự động",
+    "en": "Automated support assistant"
+  },
+  "live_support_quick": {
+    "vi": "Gợi ý nhanh",
+    "en": "Quick replies"
+  },
+  "live_support_composer_hint": {
+    "vi": "Nhập tin nhắn… Enter để gửi, Shift + Enter để xuống dòng",
+    "en": "Type a message… Enter to send, Shift + Enter for a new line"
+  },
+  "live_support_end_question": {
+    "vi": "Bạn muốn kết thúc cuộc trò chuyện này?",
+    "en": "End this conversation?"
+  },
+  "live_support_closed_REQUESTER": {
+    "vi": "Bạn đã kết thúc cuộc trò chuyện.",
+    "en": "You ended this conversation."
+  },
+  "knowledge_new_faq": {
+    "vi": "Thêm câu hỏi thường gặp",
+    "en": "New frequently asked question"
+  },
+  "knowledge_cover": {
+    "vi": "Ảnh bìa",
+    "en": "Cover image"
+  },
+  "knowledge_cover_hint": {
+    "vi": "Kéo thả hoặc chọn ảnh PNG, JPEG, GIF hoặc WebP tối đa 2 MB.",
+    "en": "Drop or choose a PNG, JPEG, GIF or WebP image up to 2 MB."
+  },
+  "knowledge_cover_invalid": {
+    "vi": "Chọn ảnh PNG, JPEG, GIF hoặc WebP tối đa 2 MB.",
+    "en": "Choose a PNG, JPEG, GIF or WebP image up to 2 MB."
+  },
+  "api_KNOWLEDGE_COVER_REQUIRED": {
+    "vi": "Thêm ảnh bìa trước khi xuất bản hoặc gửi duyệt.",
+    "en": "Add a cover image before publishing or submitting for review."
+  },
+  "knowledge_short_summary": {
+    "vi": "Tóm tắt ngắn",
+    "en": "Short summary"
+  },
+  "knowledge_featured": {
+    "vi": "Ghim nổi bật",
+    "en": "Feature this article"
+  },
+  "knowledge_related_guide": {
+    "vi": "Bài hướng dẫn chi tiết",
+    "en": "Detailed guide"
+  },
+  "knowledge_staff_faq_description": {
+    "vi": "Soạn câu trả lời ngắn cho các sự cố thường gặp và sắp xếp thứ tự hiển thị.",
+    "en": "Write quick answers to common issues and set their display order."
+  },
+  "knowledge_staff_blog_description": {
+    "vi": "Quản lý bài hướng dẫn, quy trình nội bộ và thông báo hệ thống.",
+    "en": "Manage guides, internal procedures, and system announcements."
+  },
+  "faq_question": {
+    "vi": "Câu hỏi thường gặp",
+    "en": "Frequently asked question"
+  },
+  "faq_category": {
+    "vi": "Nhóm danh mục FAQ",
+    "en": "FAQ category"
+  },
+  "faq_answer": {
+    "vi": "Nội dung trả lời *",
+    "en": "Answer *"
+  },
+  "faq_order": {
+    "vi": "Thứ tự hiển thị (số nhỏ đứng trước)",
+    "en": "Display order (lower comes first)"
+  },
+  "api_FAQ_ANSWER_LENGTH": {
+    "vi": "Câu trả lời FAQ dài tối đa 1.200 ký tự.",
+    "en": "FAQ answers can contain up to 1,200 characters."
+  },
+  "live_support_topic_printer": {
+    "vi": "Máy in",
+    "en": "Printer"
+  },
+  "faq_unpublish": {
+    "vi": "Ẩn câu hỏi khỏi Cổng hỗ trợ",
+    "en": "Unpublish this FAQ"
+  },
+  "knowledge_link_search_failed": {
+    "vi": "Không tải được bài viết. Hãy mở lại danh sách để thử lại.",
+    "en": "Could not load articles. Reopen the list to try again."
+  },
+  "faq_view_all": {
+    "vi": "Xem tất cả ({count} bài)",
+    "en": "View all ({count})"
+  },
+  "faq_incident": {
+    "vi": "Thông báo sự cố",
+    "en": "Service incident"
+  },
+  "faq_incident_until": {
+    "vi": "Dự kiến đến",
+    "en": "Expected until"
+  },
+  "faq_related": {
+    "vi": "Câu hỏi liên quan",
+    "en": "Related questions"
+  },
+  "faq_support": {
+    "vi": "Cần hỗ trợ trực tiếp?",
+    "en": "Need a hand?"
+  },
+  "faq_support_hint": {
+    "vi": "Đội ngũ kỹ thuật sẵn sàng hỗ trợ bạn.",
+    "en": "Our support team is ready to help."
+  },
+  "organization_admin_count": {
+    "vi": "Quản trị viên đang hoạt động",
+    "en": "Active administrators"
+  },
+  "permission_organization_edit": {
+    "vi": "Cập nhật thông tin tổ chức",
+    "en": "Edit organization details"
+  },
+  "quick_search": {
+    "vi": "Tìm kiếm nhanh",
+    "en": "Quick search"
+  },
+  "faq_pin": {
+    "vi": "Ghim câu hỏi lên đầu",
+    "en": "Pin question to the top"
+  },
+  "faq_unpin": {
+    "vi": "Bỏ ghim câu hỏi",
+    "en": "Unpin question"
+  },
+  "content_types_manage": {
+    "vi": "Quản lý loại",
+    "en": "Manage types"
+  },
+  "content_type_hidden": {
+    "vi": "Đã ẩn",
+    "en": "Hidden"
+  },
+  "content_type_base": {
+    "vi": "Nhóm nội dung",
+    "en": "Content group"
+  },
+  "content_type_active": {
+    "vi": "Cho phép chọn khi soạn bài",
+    "en": "Available in the editor"
+  },
+  "content_type_add": {
+    "vi": "Thêm loại nội dung",
+    "en": "Add content type"
+  },
+  "knowledge_cover_replace": {
+    "vi": "Thay ảnh",
+    "en": "Replace image"
+  },
+  "knowledge_display_options": {
+    "vi": "Tùy chọn hiển thị và tóm tắt",
+    "en": "Display options and summary"
+  },
+  "knowledge_incident_until": {
+    "vi": "Hiện thông báo sự cố đến (không bắt buộc)",
+    "en": "Show incident banner until (optional)"
+  },
+  "knowledge_keyword_hint": {
+    "vi": "Nhập từ khóa rồi nhấn Enter hoặc dấu phẩy",
+    "en": "Type a keyword and press Enter or comma"
+  },
+  "knowledge_keyword_extract": {
+    "vi": "Dùng từ khóa gợi ý",
+    "en": "Use suggested keywords"
+  },
+  "preview_desktop": {
+    "vi": "Xem trên máy tính",
+    "en": "Desktop preview"
+  },
+  "preview_mobile": {
+    "vi": "Xem trên điện thoại",
+    "en": "Mobile preview"
+  },
+  "article_emoji": {
+    "vi": "Chèn biểu tượng",
+    "en": "Insert emoji"
+  },
+  "scenario_reply_up": {
+    "vi": "Chuyển lựa chọn lên",
+    "en": "Move reply up"
+  },
+  "scenario_reply_down": {
+    "vi": "Chuyển lựa chọn xuống",
+    "en": "Move reply down"
+  },
+  "scenario_simulator_hint": {
+    "vi": "Nhập câu hỏi để xem phản hồi của trợ lý.",
+    "en": "Type a question to preview the assistant reply."
+  },
+  "scenario_preview_HANDOFF": {
+    "vi": "Cuộc trò chuyện sẽ được chuyển đến tổng đài viên.",
+    "en": "The conversation would be handed off to an agent."
+  },
+  "scenario_preview_RESOLVE": {
+    "vi": "Cuộc trò chuyện sẽ được đánh dấu đã giải quyết.",
+    "en": "The conversation would be marked as resolved."
+  },
+  "api_KNOWLEDGE_INVALID_INCIDENT": {
+    "vi": "Chỉ thông báo hiển thị với mọi thành viên mới có thể xuất hiện trong dải sự cố.",
+    "en": "Only announcements visible to all members can appear in the incident banner."
+  },
+  "api_KNOWLEDGE_TYPE_EXISTS": {
+    "vi": "Tên loại nội dung này đã được sử dụng.",
+    "en": "This content type name is already in use."
+  },
+  "api_KNOWLEDGE_INVALID_TYPE": {
+    "vi": "Loại nội dung này không còn khả dụng.",
+    "en": "This content type is unavailable."
   }
 }

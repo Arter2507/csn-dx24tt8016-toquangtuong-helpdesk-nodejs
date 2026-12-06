@@ -18,10 +18,7 @@ export class I18n {
   }
 
   personKey(row: Record<string, unknown>) {
-    const name = String(row['fullName'] ?? '');
-    const key = 'demo_person_' + row['id'];
-    const label = (messages as Record<string, Record<Language, string>>)[key];
-    return label?.vi === name ? key : name;
+    return String(row['fullName'] ?? '');
   }
 
   category(row: { code: string; name: string }): string {

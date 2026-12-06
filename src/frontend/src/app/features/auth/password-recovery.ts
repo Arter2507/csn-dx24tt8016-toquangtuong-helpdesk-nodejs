@@ -1,24 +1,28 @@
+import { PasswordField } from '../../shared/ui/password-field';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Session } from '../../core/auth/session';
 import { Translate, errorKey } from '../../core/i18n/i18n';
 
 @Component({
-  imports: [FormsModule, RouterLink, Translate],
+  imports: [PasswordField, FormsModule, RouterLink, Translate],
   template: `
     <div class="login-scene">
       <div class="login-composition">
         <div class="login-art" aria-hidden="true"></div>
         <section class="login-panel">
-          <h1>{{ (resetting() ? 'reset_password' : 'forgot_password') | t }}</h1>
+          <h1>{{ title | t }}</h1>
+          @if (forced()) {
+            <p class="muted">{{ 'required_password_help' | t }}</p>
+          }
           @if (complete()) {
             <p class="notice success" role="status">
               {{ (resetting() ? 'recovery_complete' : 'recovery_email_sent') | t }}
             </p>
-          } @else if (resetting() && !validToken) {
+          } @else if (resetting() && !forced() && !validToken) {
             <p class="notice error" role="alert">{{ 'api_PASSWORD_RESET_INVALID' | t }}</p>
             <a class="secondary" routerLink="/forgot-password">{{ 'forgot_password' | t }}</a>
           } @else {
@@ -26,27 +30,31 @@ import { Translate, errorKey } from '../../core/i18n/i18n';
               @if (resetting()) {
                 <label class="field"
                   >{{ 'new_password' | t }}
-                  <input
-                    type="password"
-                    name="password"
-                    [(ngModel)]="password"
-                    autocomplete="new-password"
-                    minlength="8"
-                    maxlength="72"
-                    required
-                  />
+                  <app-password-field #reveal="passwordField" label="new_password">
+                    <input
+                      [type]="reveal.visible() ? 'text' : 'password'"
+                      name="password"
+                      [(ngModel)]="password"
+                      autocomplete="new-password"
+                      minlength="8"
+                      maxlength="72"
+                      required
+                    />
+                  </app-password-field>
                 </label>
                 <label class="field"
                   >{{ 'confirm_password' | t }}
-                  <input
-                    type="password"
-                    name="confirmed"
-                    [(ngModel)]="confirmed"
-                    autocomplete="new-password"
-                    minlength="8"
-                    maxlength="72"
-                    required
-                  />
+                  <app-password-field #confirmation="passwordField" label="confirm_password">
+                    <input
+                      [type]="confirmation.visible() ? 'text' : 'password'"
+                      name="confirmed"
+                      [(ngModel)]="confirmed"
+                      autocomplete="new-password"
+                      minlength="8"
+                      maxlength="72"
+                      required
+                    />
+                  </app-password-field>
                 </label>
               } @else {
                 <label class="field"
@@ -63,14 +71,18 @@ import { Translate, errorKey } from '../../core/i18n/i18n';
                 </label>
               }
               <button class="primary" type="submit" [disabled]="busy() || recoveryForm.invalid">
-                {{ (resetting() ? 'reset_password' : 'send_recovery_email') | t }}
+                {{ (forced() ? 'save_changes' : resetting() ? 'reset_password' : 'send_recovery_email') | t }}
               </button>
               @if (error()) {
                 <p class="notice error" role="alert">{{ error() | t }}</p>
               }
             </form>
           }
-          <a class="text-button" routerLink="/login">{{ 'back_to_login' | t }}</a>
+          @if (forced()) {
+            <button type="button" class="text-button" [disabled]="busy()" (click)="logout()">{{ 'sign_out' | t }}</button>
+          } @else {
+            <a class="text-button" routerLink="/login">{{ 'back_to_login' | t }}</a>
+          }
         </section>
       </div>
     </div>
@@ -78,8 +90,10 @@ import { Translate, errorKey } from '../../core/i18n/i18n';
 })
 export class PasswordRecovery {
   readonly resetting = input(false);
+  readonly forced = input(false);
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
+  private readonly router = inject(Router);
   private readonly token =
     new URLSearchParams(inject(ActivatedRoute).snapshot.fragment ?? '').get('token') ?? '';
   readonly validToken = /^[a-f0-9]{64}$/.test(this.token);
@@ -90,6 +104,16 @@ export class PasswordRecovery {
   password = '';
   confirmed = '';
 
+  get title() {
+    if (this.forced()) return this.session.account()?.tempPasswordReason === 'ACTIVATION'
+      ? 'set_required_password' : 'required_password_reset';
+    return this.resetting() ? 'reset_password' : 'forgot_password';
+  }
+
+  logout() {
+    this.session.logout().subscribe({ error: error => this.error.set(errorKey(error)) });
+  }
+
   submit() {
     const reset = this.resetting();
     if (this.busy()) return;
@@ -99,15 +123,19 @@ export class PasswordRecovery {
     }
     this.error.set('');
     this.busy.set(true);
-    this.http
-      .post(
+    const request = this.forced() ? this.session.completePasswordChange(this.password) :
+      this.http.post(
         '/api/v1/auth/' + (reset ? 'reset-password' : 'forgot-password'),
         reset ? { token: this.token, password: this.password } : { email: this.email.trim() },
-      )
-      .pipe(finalize(() => this.busy.set(false)))
+      );
+    request.pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: () => {
           this.password = this.confirmed = '';
+          if (this.forced()) {
+            void this.router.navigateByUrl(this.session.home, { replaceUrl: true });
+            return;
+          }
           if (reset) this.session.expired(false);
           this.complete.set(true);
         },

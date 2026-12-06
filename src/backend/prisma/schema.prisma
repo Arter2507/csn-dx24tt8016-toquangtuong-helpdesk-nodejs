@@ -10,12 +10,23 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum TempPasswordReason {
+  ACTIVATION
+  RECOVERY
+}
+
 model User {
   id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
   email        String    @unique @db.VarChar(254)
   username     String?   @unique(map: "uq_users_username") @db.VarChar(32)
   passwordHash String?   @map("password_hash") @db.VarChar(255)
+  mustChangePassword Boolean @default(false) @map("must_change_password")
+  tempPasswordExpiresAt DateTime? @map("temp_password_expires_at") @db.DateTime(3)
+  tempPasswordReason TempPasswordReason? @map("temp_password_reason")
+  activationPasswordHash String? @map("activation_password_hash") @db.VarChar(255)
   activationTokenHash String? @unique(map: "uq_users_activation_token_hash") @map("activation_token_hash") @db.Char(64)
+  activationSentAt DateTime? @map("activation_sent_at") @db.DateTime(3)
+  themeSettings Json? @map("theme_settings")
   activationExpiresAt DateTime? @map("activation_expires_at") @db.DateTime(3)
   passwordResetTokenHash String? @unique(map: "uq_users_password_reset_token_hash") @map("password_reset_token_hash") @db.Char(64)
   passwordResetExpiresAt DateTime? @map("password_reset_expires_at") @db.DateTime(3)
@@ -39,7 +50,9 @@ model User {
 
   profile UserProfile?
   organizationMembership OrganizationMember?
-  ownedOrganization Organization? @relation("OrganizationOwner")
+  membershipPeriods OrganizationMembershipPeriod[]
+  directReports OrganizationMember[] @relation("PersonnelManager")
+  emailOutbox EmailOutbox[]
   tasksAssigned TaskItem[] @relation("TaskAssignee")
   tasksCreated TaskItem[] @relation("TaskCreator")
   chatsRequested LiveSupportSession[] @relation("LiveSupportRequester")
@@ -49,7 +62,6 @@ model User {
 }
 
 enum MemberRole {
-  OWNER
   ADMIN
   TECHNICIAN
   USER
@@ -61,17 +73,21 @@ model Organization {
   name        String   @db.VarChar(150)
   code        String   @unique @db.VarChar(30)
   description String   @default("") @db.VarChar(1000)
-  ownerId     BigInt?  @unique @map("owner_id") @db.UnsignedBigInt
   createdAt   DateTime @map("created_at") @db.DateTime(3)
 
-  owner       User?    @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   members     OrganizationMember[]
+  membershipPeriods OrganizationMembershipPeriod[]
   units       OrganizationUnit[]
   accessRoles AccessRole[]
   defaultAccessRoles DefaultAccessRole[]
+  smtpSettings SmtpSetting?
+  emailRules EmailNotificationRule[]
+  emailLogs EmailLog[]
+  emailOutbox EmailOutbox[]
   slaSettings SlaSettings?
   liveSupport LiveSupportSession[]
   knowledgeArticles KnowledgeArticle[]
+  contentTypes ContentType[]
 
   @@map("organizations")
   employeeNumberRule Json? @map("employee_number_rule")
@@ -149,7 +165,14 @@ model OrganizationMember {
   customerTier   CustomerTier @default(STANDARD) @map("customer_tier")
   role           MemberRole
   accessRoleId   BigInt? @map("access_role_id") @db.UnsignedBigInt
+  reportsTo BigInt? @map("reports_to") @db.UnsignedBigInt
+  manager User? @relation("PersonnelManager", fields:[reportsTo], references:[id], onDelete:SetNull, onUpdate:Restrict, map:"fk_member_reports_to")
+  employmentStarted DateTime? @map("employment_started") @db.Date
+  employmentStatus EmploymentStatus @default(EMPLOYED) @map("employment_status")
   joinedAt       DateTime   @map("joined_at") @db.DateTime(3)
+  status MembershipStatus @default(ACTIVE)
+  endReason String? @map("end_reason") @db.VarChar(500)
+  joinedBy BigInt? @map("joined_by") @db.UnsignedBigInt
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -161,7 +184,46 @@ model OrganizationMember {
   @@unique([organizationId, employeeCode], map: "uq_members_employee_code")
   @@index([organizationId, role], map: "idx_members_org_role")
   @@index([organizationId, unitId], map: "idx_members_unit")
+  @@index([organizationId, status], map: "idx_members_org_status")
   @@map("organization_members")
+}
+
+enum MembershipStatus {
+  ACTIVE
+  PENDING_ACTIVATION
+  INACTIVE
+  LOCKED
+}
+
+enum MembershipEndStatus {
+  INACTIVE
+  LOCKED
+}
+
+model OrganizationMembershipPeriod {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  department String @db.VarChar(100)
+  position String @db.VarChar(100)
+  role MemberRole
+  status MembershipEndStatus
+  endReason String? @map("end_reason") @db.VarChar(500)
+  joinedBy BigInt? @map("joined_by") @db.UnsignedBigInt
+  endedBy BigInt? @map("ended_by") @db.UnsignedBigInt
+  joinedAt DateTime @map("joined_at") @db.DateTime(3)
+  leftAt DateTime @map("left_at") @db.DateTime(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_membership_periods_user")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_membership_periods_org")
+
+  @@index([userId, leftAt, id], map: "idx_membership_periods_user")
+  @@map("organization_membership_periods")
+}
+
+enum EmploymentStatus {
+  EMPLOYED
+  PROBATION
+  LEFT
 }
 
 enum CustomerTier {
@@ -235,7 +297,48 @@ model Category {
   @@map("categories")
 }
 
+enum ContentBaseType {
+  GUIDE
+  PROCEDURE
+  ANNOUNCEMENT
+}
+
+model ContentType {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  organization Organization @relation(fields: [organizationId], references: [id], onUpdate: Restrict, map: "fk_content_type_org")
+  name String @db.VarChar(80)
+  baseType ContentBaseType @map("base_type")
+  seedKey String? @map("seed_key") @db.VarChar(20)
+  isActive Boolean @default(true) @map("is_active")
+  articles KnowledgeArticle[]
+
+  @@unique([organizationId, name], map: "uq_content_type_name")
+  @@unique([organizationId, seedKey], map: "uq_content_type_seed")
+  @@map("content_types")
+}
+
+enum FaqPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 model KnowledgeArticle {
+  publishedAt DateTime? @map("published_at") @db.DateTime(3)
+  externalId String? @map("external_id") @db.VarChar(100)
+  slug String? @db.VarChar(160)
+  errorCode String? @map("error_code") @db.VarChar(50)
+  priority FaqPriority @default(MEDIUM)
+  imageRef String? @map("image_ref") @db.VarChar(500)
+  authorName String? @map("author_name") @db.VarChar(255)
+  source String? @db.VarChar(255)
+  @@unique([organizationId, externalId], map: "uq_kb_external")
+  @@index([organizationId, errorCode], map: "idx_kb_error")
+  contentTypeId BigInt? @map("content_type_id") @db.UnsignedBigInt
+  dynamicType ContentType? @relation(fields: [contentTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_kb_dynamic_type")
+  incidentUntil DateTime? @map("incident_until") @db.DateTime(3)
   contentType KnowledgeContentType @default(GUIDE) @map("content_type")
   organizationId Int @map("organization_id") @db.UnsignedTinyInt
   authorId BigInt? @map("author_id") @db.UnsignedBigInt
@@ -247,9 +350,16 @@ model KnowledgeArticle {
   activity KnowledgeArticleActivity[]
   id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   categoryId BigInt? @map("category_id") @db.UnsignedBigInt
-  title String @db.VarChar(200)
-  body String @db.Text
+  title String @db.VarChar(255)
+  body String @db.LongText
   images Json?
+  tags Json?
+  coverImage String? @map("cover_image") @db.MediumText
+  shortSummary String @default("") @map("short_summary") @db.VarChar(500)
+  featured Boolean @default(false)
+  relatedGuideId BigInt? @map("related_guide_id") @db.UnsignedBigInt
+  faqOrder Int @default(0) @map("faq_order") @db.UnsignedInt
+  faqPinnedAt DateTime? @map("faq_pinned_at") @db.DateTime(3)
   visibility KnowledgeVisibility @default(INTERNAL)
   updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)
   archivedAt DateTime? @map("archived_at") @db.DateTime(3)
@@ -431,6 +541,7 @@ enum LiveSupportState {
 }
 
 enum LiveSupportCloseReason {
+  REQUESTER
   IDLE
   DISPATCHER
   CONVERTED
@@ -475,6 +586,9 @@ model LiveSupportMessage {
   id         BigInt @id @default(autoincrement()) @db.UnsignedBigInt
   sessionId  BigInt @map("session_id") @db.UnsignedBigInt
   sender     LiveSupportSender
+  attachments Json?
+  quickReplies Json? @map("quick_replies")
+  quickReplyUsed Boolean @default(false) @map("quick_reply_used")
   articleId  BigInt? @map("article_id") @db.UnsignedBigInt
   body       String @db.VarChar(2000)
   createdAt  DateTime @map("created_at") @db.DateTime(3)
@@ -604,9 +718,126 @@ model TeamMessage {
   recipientId BigInt? @map("recipient_id") @db.UnsignedBigInt
   unitId BigInt? @map("unit_id") @db.UnsignedBigInt
   body String @db.VarChar(2000)
+  attachments Json?
   createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
   @@index([organizationId, unitId, id], map: "idx_team_unit")
   @@index([organizationId, senderId, recipientId, id], map: "idx_team_dm")
   @@map("team_messages")
+}
+
+enum TeamChatKind {
+  direct
+  unit
+}
+
+model TeamChatRead {
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  kind TeamChatKind
+  targetId BigInt @map("target_id") @db.UnsignedBigInt
+  messageId BigInt @map("message_id") @db.UnsignedBigInt
+
+  @@id([organizationId, userId, kind, targetId])
+  @@map("team_chat_reads")
+}
+
+enum BotScenarioState {
+  ACTIVE
+  DISABLED
+  PROPOSED
+  ARCHIVED
+}
+
+model BotScenario {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  seedKey String? @map("seed_key") @db.VarChar(30)
+  categoryId BigInt? @map("category_id") @db.UnsignedBigInt
+  authorId BigInt? @map("author_id") @db.UnsignedBigInt
+  sourceId BigInt? @map("source_id") @db.UnsignedBigInt
+  sourceVersion Int? @map("source_version") @db.UnsignedInt
+  version Int @default(1) @db.UnsignedInt
+  name String @db.VarChar(120)
+  keywords Json
+  response String @db.Text
+  responseEn String? @map("response_en") @db.Text
+  articleId BigInt? @map("article_id") @db.UnsignedBigInt
+  quickReplies Json @map("quick_replies")
+  hits Int @default(0) @db.UnsignedInt
+  state BotScenarioState
+
+  @@unique([organizationId, seedKey], map: "uq_bot_seed")
+  @@index([organizationId, state], map: "idx_bot_org_state")
+  @@map("bot_scenarios")
+}
+
+enum SmtpSecurity {
+  NONE
+  TLS
+  STARTTLS
+}
+
+enum EmailDelivery {
+  SENT
+  FAILED
+}
+
+model SmtpSetting {
+  organizationId Int @id @map("organization_id") @db.UnsignedTinyInt
+  organization Organization @relation(fields:[organizationId], references:[id], onDelete:Restrict, onUpdate:Restrict, map:"smtp_settings_ibfk_1")
+  provider String @db.VarChar(20)
+  host String @db.VarChar(253)
+  port Int @db.UnsignedSmallInt
+  secureType SmtpSecurity @map("secure_type")
+  username String @db.VarChar(254)
+  encryptedPassword String @map("encrypted_password") @db.VarChar(2048)
+  fromEmail String @map("from_email") @db.VarChar(254)
+  fromName String @map("from_name") @db.VarChar(150)
+  isActive Boolean @default(true) @map("is_active")
+  verifiedAt DateTime? @map("verified_at") @db.DateTime(3)
+
+  @@map("smtp_settings")
+}
+
+model EmailNotificationRule {
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  organization Organization @relation(fields:[organizationId], references:[id], onDelete:Restrict, onUpdate:Restrict, map:"email_notification_rules_ibfk_1")
+  eventType String @map("event_type") @db.VarChar(30)
+  isEnabled Boolean @default(true) @map("is_enabled")
+  subjectTemplate Json? @map("subject_template")
+  bodyTemplate Json? @map("body_template")
+
+  @@id([organizationId, eventType])
+  @@map("email_notification_rules")
+}
+
+model EmailLog {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  organization Organization @relation(fields:[organizationId], references:[id], onDelete:Restrict, onUpdate:Restrict, map:"email_logs_ibfk_1")
+  recipient String @db.VarChar(254)
+  eventType String @map("event_type") @db.VarChar(30)
+  subject String @db.VarChar(255)
+  status EmailDelivery
+  errorMessage String? @map("error_message") @db.VarChar(500)
+  sentAt DateTime @default(now()) @map("sent_at") @db.DateTime(3)
+
+  @@index([organizationId,id], map:"ix_email_logs_org")
+  @@map("email_logs")
+}
+
+model EmailOutbox {
+  id BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  organizationId Int @map("organization_id") @db.UnsignedTinyInt
+  organization Organization @relation(fields:[organizationId], references:[id], onDelete:Restrict, onUpdate:Restrict, map:"email_outbox_ibfk_1")
+  userId BigInt @map("user_id") @db.UnsignedBigInt
+  user User @relation(fields:[userId], references:[id], onDelete:Restrict, onUpdate:Restrict, map:"email_outbox_ibfk_2")
+  eventType String @map("event_type") @db.VarChar(30)
+  fields Json
+  attempts Int @default(0) @db.UnsignedTinyInt
+  availableAt DateTime @default(now()) @map("available_at") @db.DateTime(3)
+
+  @@index([availableAt,id], map:"ix_email_outbox_ready")
+  @@map("email_outbox")
 }

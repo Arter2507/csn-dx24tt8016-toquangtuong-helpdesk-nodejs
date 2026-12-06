@@ -28,6 +28,7 @@
         <p class="notice error" role="alert">{{ error() | t }}</p>
       }
       @if (pending) {
+        <a class="secondary" routerLink="/my-organizations">{{ 'my_organizations' | t }}</a>
         <button class="primary" type="button" [disabled]="busy()" (click)="signOut()">
           {{ 'sign_out' | t }}
         </button>
@@ -38,6 +39,9 @@
           </p>
         } @else if (!registering && !validToken) {
           <p class="notice error" role="alert">{{ 'api_INVITATION_INVALID' | t }}</p>
+        } @else if (!registering && temporary) {
+          <p>{{ 'activation_temporary_help' | t }}</p>
+          <button class="primary" type="button" [disabled]="busy()" (click)="submit()">{{ 'activate' | t }}</button>
         } @else {
           <form class="iam-form" (ngSubmit)="submit()" #form="ngForm">
             @if (registering) {
@@ -63,22 +67,32 @@
                   email
                   maxlength="254"
                   [(ngModel)]="email"
+                  #address="ngModel"
+                  [attr.aria-invalid]="address.touched && address.invalid ? 'true' : null"
+                  [attr.aria-describedby]="address.touched && address.invalid ? 'register-email-error' : null"
                 />
+                @if (address.touched && address.invalid) {
+                  <small id="register-email-error" class="field-error" role="status">{{
+                    'enter_a_valid_email_address' | t
+                  }}</small>
+                }
               </div>
             }
             <div class="field">
               <label for="initial-password">{{ 'password' | t }}</label>
-              <input
-                id="initial-password"
-                name="password"
-                type="password"
-                autocomplete="new-password"
-                required
-                minlength="8"
-                maxlength="72"
-                [(ngModel)]="password"
-                aria-describedby="initial-password-help"
-              />
+              <app-password-field #reveal="passwordField" label="password">
+                <input
+                  id="initial-password"
+                  name="password"
+                  [type]="reveal.visible() ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  required
+                  minlength="8"
+                  maxlength="72"
+                  [(ngModel)]="password"
+                  aria-describedby="initial-password-help"
+                />
+              </app-password-field>
               <small id="initial-password-help" class="muted">{{
                 'initial_password_help' | t
               }}</small>
@@ -86,14 +100,16 @@
             @if (registering) {
               <label class="field">
                 {{ 'repeat_password' | t }}
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  autocomplete="new-password"
-                  required
-                  maxlength="72"
-                  [(ngModel)]="confirmPassword"
-                />
+                <app-password-field #reveal="passwordField" label="repeat_password">
+                  <input
+                    [type]="reveal.visible() ? 'text' : 'password'"
+                    name="confirmPassword"
+                    autocomplete="new-password"
+                    required
+                    maxlength="72"
+                    [(ngModel)]="confirmPassword"
+                  />
+                </app-password-field>
               </label>
               @if (confirmPassword && password !== confirmPassword) {
                 <small class="field-error" role="status">{{ 'password_mismatch' | t }}</small>

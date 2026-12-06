@@ -147,7 +147,7 @@ const managementPages: Routes = [
     loadComponent: () =>
       import('./features/notifications/inbox-page').then((module) => module.InboxPage),
     data: {
-      access: ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'],
+      access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'],
       crumb: 'notifications',
     },
   },
@@ -171,9 +171,19 @@ const managementPages: Routes = [
     data: { access: 'ADMIN', crumb: 'backups' },
   },
   {
+    path: 'system-monitor',
+    loadComponent: () => import('./features/system-monitor/system-monitor').then(module => module.SystemMonitor),
+    data: { access: 'ADMIN', crumb: 'system_monitor' },
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./features/profile/profile').then((module) => module.ProfilePage),
-    data: { access: ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'], crumb: 'profile' },
+    data: { access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'], crumb: 'profile' },
+  },
+  {
+    path: 'settings/email',
+    loadComponent: () => import('./features/settings/email-settings').then(module => module.EmailSettings),
+    data: { access: 'ADMIN', crumb: 'smtp_settings' },
   },
   {
     path: 'settings/sla',
@@ -221,21 +231,26 @@ const managementPages: Routes = [
     path: 'settings',
     loadComponent: () =>
       import('./features/settings/settings-page').then((module) => module.SettingsPage),
-    data: { access: ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'], crumb: 'settings' },
+    data: { access: ['ADMIN', 'TECHNICIAN', 'DISPATCHER', 'USER'], crumb: 'settings' },
+  },
+  {
+    path: 'bot-scenarios',
+    loadComponent: () => import('./features/live-support/bot-scenarios').then(module => module.BotScenarios),
+    data: { permission: ['scenario:list'], crumb: 'bot_scenarios' },
   },
   ...knowledgePages(false),
 ];
 
 function knowledgePages(helpCenter: boolean): Routes {
-  return ['knowledge', 'knowledge/:id', ...(helpCenter ? ['faq'] : [])].map((path) => ({
+  return (helpCenter ? ['guides', 'guides/:id', 'faq', 'faq/:id', 'knowledge', 'knowledge/:id'] : ['knowledge', 'knowledge/faq', 'knowledge/faq/:id', 'knowledge/:id']).map((path) => ({
     path,
     loadComponent: () =>
       import('./features/knowledge/knowledge-page').then((module) => module.KnowledgePage),
-    data: { crumb: path === 'faq' ? 'frequently_asked' : helpCenter ? 'knowledge_blog' : 'knowledge', publicOnly: helpCenter },
+    data: { crumb: path.startsWith('faq') ? 'frequently_asked' : helpCenter ? 'knowledge_blog' : 'knowledge', publicOnly: helpCenter, adminFaq: !helpCenter && path.startsWith('knowledge/faq') },
   }));
 }
 
-const staff = ['OWNER', 'ADMIN', 'TECHNICIAN', 'DISPATCHER'];
+const staff = ['ADMIN', 'TECHNICIAN', 'DISPATCHER'];
 
 const helpPages: Routes = [
   {
@@ -311,6 +326,24 @@ const helpRoutes: Routes = [...helpPages, ...helpAccountPages, ...personalSuppor
 }));
 
 export const routes: Routes = [
+  {
+    path: 'my-organizations',
+    loadComponent: () => import('./features/auth/my-organizations').then(module => module.MyOrganizations),
+    canActivate: [requireSession],
+    data: { personalAccount: true, crumb: 'my_organizations' },
+  },
+  {
+    path: 'personal-profile',
+    loadComponent: () => import('./features/profile/profile').then(module => module.ProfilePage),
+    canActivate: [requireSession],
+    data: { personalAccount: true, crumb: 'profile' },
+  },
+  {
+    path: 'complete-password-change',
+    loadComponent: () => import('./features/auth/password-recovery').then(module => module.PasswordRecovery),
+    canActivate: [requireSession],
+    data: { forced: true, resetting: true, crumb: 'set_required_password' },
+  },
   ...['forgot-password', 'reset-password'].map((path) => ({
     path,
     loadComponent: () =>

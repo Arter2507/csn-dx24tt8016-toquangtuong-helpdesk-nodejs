@@ -54,7 +54,7 @@
     </section>
   }
   @if (mode() === 'list') {
-    <div class="table-command-strip">
+    <div class="table-command-strip" appTableToolbar>
       <form class="iam-filters" appFilterToolbar (ngSubmit)="load()">
         <div class="field">
           <label for="member-search">{{ 'search' | t }}</label>
@@ -103,7 +103,7 @@
             }
           </select>
         </div>
-        <div class="toolbar-actions">
+        <div class="toolbar-actions" #tableTools>
           <button class="secondary" type="submit" [disabled]="busy()">{{ 'search' | t }}</button
           ><button
             type="button"
@@ -115,27 +115,25 @@
           >
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
           </button>
+        @if (!selection.ids().size && session.can('member:create')) {
+          <a class="primary" data-table-primary routerLink="/admin-management/users/new"
+            ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'add_member' | t }}</a
+          >
+        }
         </div>
       </form>
-      @if (!selection.ids().size && session.can('member:create')) {
-        <a class="primary" routerLink="/admin-management/users/new"
-          ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'add_member' | t }}</a
-        >
-      }
     </div>
     @if (selection.ids().size) {
-      <app-batch-state
-        [count]="selection.ids().size"
-        enableLabel="enable_member"
-        disableLabel="disable_member"
-        [blocked]="blockedSelection()"
-        [busy]="busy()"
-        (clear)="selection.clear()"
-        (apply)="batchState($event)"
-      />
+      <div class="iam-actions">
+        <button class="text-button" type="button" (click)="selection.clear()">{{ 'clear_selection' | t }}</button>
+        @if (session.hasRole('ADMIN')) {
+          <button class="secondary" type="button" [disabled]="busy() || blockedSelection()" (click)="batchLock()">{{ 'membership_lock' | t }} ({{ selection.ids().size }})</button>
+        }
+      </div>
     }
     <div class="table-scroll" [attr.aria-busy]="busy()">
       <table
+        [columnToolbarTarget]="tableTools"
         appDataTable="personnel"
         [customPreview]="!session.can('member:view', 'member:edit')"
         (rowPreview)="openMember($event)"
@@ -194,7 +192,7 @@
               <td>{{ row.position || '—' }}</td>
               <td>{{ row.accessRoleName || (roleLabel(row.role) | t) }}</td>
               <td>
-                <span class="iam-status" [attr.data-status]="row.status">{{
+                <span class="entity-status" [attr.data-state]="row.status">{{
                   statusLabel(row.status) | t
                 }}</span>
               </td>
@@ -204,13 +202,15 @@
                     [menuId]="'member-actions-' + row.id"
                     [rowName]="row.fullName"
                     [split]="true"
-                    [hasMenu]="canEdit(row)"
+                    [hasMenu]="canEdit(row) || canRenewInvitation(row)"
                     (preview)="openMember(row.id)"
                   >
+                    @if (canEdit(row) && !ended(row)) {
                     <button class="row-menu-item" type="button" (click)="openMember(row.id, true)">
                       <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit_member' | t }}
                     </button>
-                    @if (row.status === 'PENDING_ACTIVATION') {
+                    }
+                    @if (canRenewInvitation(row)) {
                       <button
                         class="row-menu-item"
                         type="button"
@@ -218,22 +218,17 @@
                         (click)="invite(row)"
                       >
                         <i class="bi bi-link-45deg" aria-hidden="true"></i
-                        >{{ 'renew_invitation' | t }}
+                        >{{ (row.invitationSentAt ? 'renew_invitation' : 'send_activation_email') | t }}
                       </button>
                     }
-                    <button
-                      class="row-menu-item"
-                      type="button"
-                      [disabled]="busy()"
-                      (click)="changeStatus(row)"
-                    >
-                      <i
-                        class="bi"
-                        [class]="row.status === 'DISABLED' ? 'bi-unlock' : 'bi-lock'"
-                        aria-hidden="true"
-                      ></i>
-                      {{ (row.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
-                    </button>
+                    @if (canEdit(row) && session.hasRole('ADMIN')) {
+                      @if (ended(row)) {
+                        <a class="row-menu-item" routerLink="/admin-management/users/new" [queryParams]="{ email: row.email }">{{ 'membership_restore' | t }}</a>
+                      } @else {
+                        <button class="row-menu-item" type="button" [disabled]="busy()" (click)="changeStatus(row, 'INACTIVE')">{{ 'membership_leave' | t }}</button>
+                        <button class="row-menu-item" type="button" [disabled]="busy()" (click)="changeStatus(row, 'LOCKED')">{{ 'membership_lock' | t }}</button>
+                      }
+                    }
                   </app-dropdown-menu>
                 } @else {
                   —
@@ -272,7 +267,7 @@
       }
     }
   } @else if (mode() === 'create' || member()) {
-    @if (member() && !canEdit(member()!)) {
+    @if (member() && (!canEdit(member()!) || ended(member()!))) {
       <p class="notice error" role="alert">{{ 'api_FORBIDDEN' | t }}</p>
     } @else {
       @if (!member()) {
@@ -325,6 +320,7 @@
               name="fullName"
               required
               maxlength="150"
+              [readonly]="identityLocked()"
               [ngModel]="form.fullName"
               (ngModelChange)="form.fullName = $event; refreshCode()"
             />
@@ -338,9 +334,14 @@
               required
               email
               maxlength="254"
-              [readonly]="!!member() && !session.hasRole('ADMIN')"
-              [(ngModel)]="form.email"
+              [readonly]="!!member() && (identityLocked() || !session.hasRole('ADMIN'))"
+              [ngModel]="form.email"
+              (ngModelChange)="onEmailEdited($event)"
+              (blur)="onEmailBlur()"
             />
+            @if (linkedAccount(); as account) {
+              <small>{{ 'membership_existing_profile' | t: { name: account.fullName } }}</small>
+            }
           </div>
           <div class="field">
             <label for="member-phone">{{ 'member_phone' | t }}</label>
@@ -349,13 +350,37 @@
               type="tel"
               name="phone"
               maxlength="30"
+              [readonly]="identityLocked()"
               [(ngModel)]="form.phone"
             />
           </div>
+          @if (identityLocked()) {
+            <label class="field">{{ 'member_birth_date' | t }}
+              <input [value]="form.birthDate ? (form.birthDate | date:'dd/MM/yyyy') : '—'" readonly />
+            </label>
+          } @else {
+          <label class="field">{{ 'member_personal_email' | t }}
+            <input name="personalEmail" type="email" email maxlength="254" [(ngModel)]="form.personalEmail" />
+          </label>
+          <label class="field">{{ 'member_birth_date' | t }}
+            <app-unified-date-picker [label]="'member_birth_date' | t" [includeModes]="false"
+              [days]="form.birthDate ? [form.birthDate] : []" (daysChange)="form.birthDate = $event[0] ?? null" />
+          </label>
+          <label class="field">{{ 'member_gender' | t }}
+            <select appCustomSelect name="gender" [(ngModel)]="form.gender">
+              <option [ngValue]="null">{{ 'not_recorded' | t }}</option>
+              <option value="MALE">{{ 'member_gender_male' | t }}</option>
+              <option value="FEMALE">{{ 'member_gender_female' | t }}</option>
+            </select>
+          </label>
+          <label class="field">{{ 'member_address' | t }}
+            <input name="address" maxlength="255" [(ngModel)]="form.address" />
+          </label>
+          }
         </div>
         <app-avatar-uploader
           [source]="member()?.hasAvatar ? avatarUrl(member()!) : ''"
-          [disabled]="busy() || !session.can('member:edit')"
+          [disabled]="busy() || identityLocked() || !session.can('member:edit')"
           (changed)="chooseAvatar($event)"
         />
       </div>
@@ -383,6 +408,7 @@
             appCustomSelect
             id="member-department"
             name="unitId"
+            [required]="!member()"
             [ngModel]="form.unitId"
             (ngModelChange)="form.unitId = $event; refreshCode()"
           >
@@ -398,11 +424,35 @@
           <label for="member-position">{{ 'member_position' | t }}</label>
           <input id="member-position" name="position" maxlength="100" [(ngModel)]="form.position" />
         </div>
+        <label class="field">{{ 'member_manager' | t }}
+          <select appCustomSelect name="managerId" [(ngModel)]="form.managerId">
+            <option [ngValue]="null">{{ 'not_recorded' | t }}</option>
+            @for (manager of managers(); track manager.id) {
+              @if (manager.id !== member()?.id) {
+                <option [ngValue]="manager.id">{{ manager.fullName }}{{ manager.employeeCode ? ' · ' + manager.employeeCode : '' }}</option>
+              }
+            }
+          </select>
+        </label>
+        <label class="field">{{ 'member_employment_started' | t }}
+          <app-unified-date-picker [label]="'member_employment_started' | t"
+            [days]="form.employmentStarted ? [form.employmentStarted] : []"
+            (daysChange)="form.employmentStarted = $event[0] ?? null" />
+        </label>
+        <label class="field">{{ 'member_employment_status' | t }}
+          <select appCustomSelect name="employmentStatus" [(ngModel)]="form.employmentStatus">
+            <option value="EMPLOYED">{{ 'member_employment_EMPLOYED' | t }}</option>
+            <option value="PROBATION">{{ 'member_employment_PROBATION' | t }}</option>
+          </select>
+        </label>
       </div>
     </fieldset>
     <fieldset class="iam-fieldset">
       <legend>{{ 'member_account_details' | t }}</legend>
       <div class="iam-fields">
+        <label class="field">{{ 'member_login_email' | t }}
+          <input type="email" [value]="form.email" readonly />
+        </label>
         <label class="field">
           {{ 'member_sla_policy' | t }}
           <select appCustomSelect name="customerTier" [(ngModel)]="form.customerTier">
@@ -453,14 +503,17 @@
         @if (member(); as profile) {
           <div class="field">
             <span>{{ statusLabel(profile.status) | t }}</span>
-            <label class="iam-check"
-              ><input type="checkbox" name="active" [(ngModel)]="form.isActive" />{{
-                'enable_member' | t
-              }}</label
-            >
           </div>
         }
       </div>
+      @if (!member()) {
+        @if (linkedAccount()?.hasPassword) {
+          <label class="iam-check"><input type="checkbox" name="sendAccessNotice" [(ngModel)]="form.sendAccessNotice" />{{ 'membership_send_access_notice' | t }}</label>
+        } @else {
+          <label class="iam-check"><input type="checkbox" name="sendActivation" [(ngModel)]="form.sendActivation" />{{ 'send_activation_on_create' | t }}</label>
+          <p class="notice" data-tone="warning">{{ 'send_activation_hint' | t }}</p>
+        }
+      }
     </fieldset>
     <div class="iam-actions member-form-actions" [class.drawer-footer]="drawerEditing()">
       @if (mode() === 'list') {
@@ -473,9 +526,9 @@
       <button class="primary" type="submit" [disabled]="fields.invalid || busy()">
         {{ (member() ? 'save_changes' : 'member_create_action') | t }}
       </button>
-      @if (member()?.status === 'PENDING_ACTIVATION') {
+      @if (member() && canRenewInvitation(member()!)) {
         <button class="secondary" type="button" [disabled]="busy()" (click)="invite(member()!)">
-          {{ 'renew_invitation' | t }}
+          {{ (member()?.invitationSentAt ? 'renew_invitation' : 'send_activation_email') | t }}
         </button>
       }
     </div>
@@ -574,6 +627,10 @@
                   }
                 </dd>
               </div>
+              <div><dt>{{ 'member_personal_email' | t }}</dt><dd>{{ row.personalEmail || ('not_recorded' | t) }}</dd></div>
+              <div><dt>{{ 'member_birth_date' | t }}</dt><dd>{{ (row.birthDate | date:'dd/MM/yyyy') || ('not_recorded' | t) }}</dd></div>
+              <div><dt>{{ 'member_gender' | t }}</dt><dd>{{ (row.gender === 'MALE' ? 'member_gender_male' : row.gender === 'FEMALE' ? 'member_gender_female' : 'not_recorded') | t }}</dd></div>
+              <div><dt>{{ 'member_address' | t }}</dt><dd>{{ row.address || ('not_recorded' | t) }}</dd></div>
             </dl>
             @if (copiedContact()) {
               <span class="visually-hidden" role="status">{{ 'contact_copied' | t }}</span>
@@ -618,6 +675,9 @@
                   {{ (row.customerTier === 'PRIORITY' ? 'member_sla_high' : 'sla_standard') | t }}
                 </dd>
               </div>
+              <div><dt>{{ 'member_manager' | t }}</dt><dd>{{ row.managerName || ('not_recorded' | t) }}</dd></div>
+              <div><dt>{{ 'member_employment_started' | t }}</dt><dd>{{ (row.employmentStarted | date:'dd/MM/yyyy') || ('not_recorded' | t) }}</dd></div>
+              <div><dt>{{ 'member_employment_status' | t }}</dt><dd>{{ (row.employmentStatus ? 'member_employment_' + row.employmentStatus : 'not_recorded') | t }}</dd></div>
             </dl>
           </section>
           @if (row.joinedAt || row.updatedAt) {
@@ -667,14 +727,21 @@
       </div>
       @if (!drawerEditing() && canEdit(row)) {
         <footer class="drawer-footer">
-          <button class="secondary" type="button" [disabled]="busy()" (click)="changeStatus(row)">
-            <i
-              class="bi"
-              [class]="row.status === 'DISABLED' ? 'bi-unlock' : 'bi-lock'"
-              aria-hidden="true"
-            ></i>
-            {{ (row.status === 'DISABLED' ? 'enable_member' : 'disable_member') | t }}
-          </button>
+          @if (canRenewInvitation(row)) {
+            <button class="secondary" type="button" [disabled]="busy()" (click)="invite(row)">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              {{ (row.invitationSentAt ? 'renew_invitation' : 'send_activation_email') | t }}
+            </button>
+          }
+          @if (session.hasRole('ADMIN')) {
+            @if (ended(row)) {
+              <a class="secondary" routerLink="/admin-management/users/new" [queryParams]="{ email: row.email }" (click)="controls.close()">{{ 'membership_restore' | t }}</a>
+            } @else {
+              <button class="secondary" type="button" [disabled]="busy()" (click)="changeStatus(row, 'INACTIVE')">{{ 'membership_leave' | t }}</button>
+              <button class="secondary" type="button" [disabled]="busy()" (click)="changeStatus(row, 'LOCKED')">{{ 'membership_lock' | t }}</button>
+            }
+          }
+          @if (!ended(row)) {
           <button
             class="primary"
             type="button"
@@ -683,6 +750,7 @@
           >
             <i class="bi bi-pencil" aria-hidden="true"></i>{{ 'edit' | t }}
           </button>
+          }
         </footer>
       }
     }
