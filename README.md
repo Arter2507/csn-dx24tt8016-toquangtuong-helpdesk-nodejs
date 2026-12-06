@@ -33,7 +33,7 @@ Website hỗ trợ phân loại yêu cầu hỗ trợ, quản lý mức độ ư
 - Nhận thông báo và cập nhật danh sách phiếu theo thời gian thực. Theo dõi thời hạn hỗ trợ trên bảng điều phối.
 - Tra cứu Kho hướng dẫn, quản lý cơ cấu tổ chức, danh mục, nhiệm vụ nhóm, báo cáo và sao lưu.
 
-Help Center mở tại `/` với kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1.3.0.md) · [Báo cáo ngày 01/12/2026](progress-report/bao-cao-tien-do-2026-12-01.md)
+Help Center mở tại `/` với kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1.3.0.md) · [Báo cáo tiến độ ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
 
 Ứng dụng hỗ trợ đăng nhập bằng email hoặc tên đăng nhập và phân quyền theo vai trò. Phạm vi mở rộng theo phòng ban được lưu tại [Kế hoạch IAM/RBAC](thesis/refs/markdown/ke-hoach-iam-rbac.md).
 
@@ -66,15 +66,9 @@ Các thư mục con trong `thesis/` sẽ được tổ chức theo quy định: 
 
 Chạy `pnpm dev` từ thư mục gốc khi đã cài Docker Compose, Node và pnpm. [Mở ứng dụng local](http://127.0.0.1:4200/) · [Hướng dẫn cài đặt](src/README.md) · [Cấu hình máy chủ](docker/production.md)
 
-### Tài khoản mẫu
+### Khởi tạo dữ liệu và tài khoản
 
-| Tên đăng nhập | Email | Vai trò |
-| --- | --- | --- |
-| `admin` | `admin@example.test` | Chủ sở hữu |
-| `technical` | `tech@example.test` | Chuyên viên kỹ thuật |
-| `user` | `user@example.test` | Người gửi |
-
-Mật khẩu mẫu là `password` khi chạy local với dữ liệu mẫu.
+Docker áp dụng Prisma migration và nhập FAQ/Tin tức & Hướng dẫn theo cấu hình. Ở môi trường mới, tạo tài khoản quản trị viên theo [hướng dẫn Docker](docker/production.md); hệ thống không dùng mật khẩu mẫu cố định.
 
 ## 7. Tiến độ và kết quả
 ### Tuần 1: 04/11/2026 – 10/11/2026
@@ -87,7 +81,7 @@ Mật khẩu mẫu là `password` khi chạy local với dữ liệu mẫu.
 **Theo dõi tiến độ**
 
 - Báo cáo tiến độ hằng tuần được lưu tại thư mục `progress-report/`.
-- [Báo cáo ngày 01/12/2026](progress-report/bao-cao-tien-do-2026-12-01.md)
+- [Báo cáo tiến độ ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
 - [Báo cáo ngày 30/11/2026](progress-report/bao-cao-tien-do-2026-11-30.md)
 - [Báo cáo ngày 29/11/2026](progress-report/bao-cao-tien-do-2026-11-29.md)
 - [Báo cáo ngày 28/11/2026](progress-report/bao-cao-tien-do-2026-11-28.md)
