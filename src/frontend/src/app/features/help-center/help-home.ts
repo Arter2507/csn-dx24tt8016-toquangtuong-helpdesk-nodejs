@@ -8,7 +8,6 @@ import { Article, KnowledgeService } from '../knowledge/knowledge.service';
 import { ticketReference, ticketStatuses } from '../../shared/data/workspace-labels';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { Row } from '../../shared/data/workspace.types';
-import { Preferences } from '../../core/preferences/preferences';
 import { Loading } from '../../shared/ui/loading';
 import { HelpArticles } from './help-articles';
 import { HelpSearchSuggestions } from '../knowledge/help-search-suggestions';
@@ -21,7 +20,6 @@ export class HelpHome implements OnInit {
   private readonly router = inject(Router);
   private readonly knowledge = inject(KnowledgeService);
   private readonly workspace = inject(WorkspaceService);
-  private readonly preferences = inject(Preferences);
   private readonly destroy = inject(DestroyRef);
   readonly session = inject(Session);
   readonly i18n = inject(I18n);
@@ -46,7 +44,7 @@ export class HelpHome implements OnInit {
   }
 
   search(value: string) {
-    void this.router.navigate(['/help-center/knowledge'], {
+    void this.router.navigate(['/help-center/guides'], {
       queryParams: { q: value.trim() || null },
     });
   }
@@ -54,7 +52,7 @@ export class HelpHome implements OnInit {
   loadArticles() {
     this.knowledgeFailed.set(false);
     this.knowledge
-      .list('', { publicOnly: true, type: 'FAQ', sort: 'most_helpful', limit: 4 })
+      .list('', { publicOnly: true, sort: 'most_helpful', limit: 4 })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: ({ data }) => this.articles.set(data),
@@ -63,13 +61,15 @@ export class HelpHome implements OnInit {
   }
 
   loadTickets() {
+    const requesterId = this.session.account()?.id;
+    if (!requesterId) return;
     this.ticketsFailed.set(false);
     this.workspace
       .list('tickets', {
-        requesterId: this.session.account()?.id ?? this.preferences.account(),
+        requesterId,
         page: 1,
         pageSize: 3,
-        sortBy: this.session.mode() === 'mysql' ? 'updatedAt' : 'id',
+        sortBy: 'updatedAt',
         sortOrder: 'desc',
       })
       .pipe(takeUntilDestroyed(this.destroy))

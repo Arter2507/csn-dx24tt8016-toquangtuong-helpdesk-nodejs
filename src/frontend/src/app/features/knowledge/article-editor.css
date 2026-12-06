@@ -78,6 +78,19 @@
   max-inline-size: 100%;
 }
 
-.article-preview .article-doc {
-  margin-block-start: 0.65rem;
+.article-editor.compact .article-editable {
+  min-block-size: 6rem;
+}
+.article-editor .article-tools .custom-select-trigger {
+  min-width: 0;
+  width: auto;
+  min-height: 2.25rem;
+  font-size: 0.84rem;
+}
+
+:host ::ng-deep .tiptap img {
+  max-width:100%;
+  max-height:280px;
+  object-fit:contain;
+  border-radius:8px;
 }

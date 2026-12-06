@@ -7,26 +7,35 @@ import { requireAccount, sameOrigin } from '../auth/auth.routes.js';
 import { hasPermission, isAdmin, isTechnician, requireAdmin, requireMember, requirePermission } from '../organizations/permissions.js';
 import { idSchema } from '../categories/category.validator.js';
 import { fileType } from '../tickets/attachments.js';
+import { registerContentTypes, resolveContentType } from './content-types.js';
+import { articleSearch, searchTerms } from './search.js';
 import { articleExcerpt } from './article-excerpt.js';
 import { ticketsMysql } from '../tickets/mysql.repository.js';
 import { unitCanProcess } from '../tickets/unit-scope.js';
 import { ticketComments } from '../tickets/comments.js';
 
 const imageLimit = 350 * 1024;
-const image = z.object({
-  id: z.uuid(),
-  src: z.string().max(Math.ceil(imageLimit / 3) * 4 + 32).refine(src => {
+const imageSource = limit => z.string().max(Math.ceil(limit / 3) * 4 + 32).refine(src => {
     const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(src);
     if (!match) return false;
     const bytes = Buffer.from(match[2], 'base64');
-    return bytes.length <= imageLimit && bytes.toString('base64') === match[2] && fileType(bytes) === match[1];
-  }),
-}).strict();
+    return bytes.length <= limit && bytes.toString('base64') === match[2] && fileType(bytes) === match[1];
+});
+const image = z.object({ id: z.uuid(), src: imageSource(imageLimit) }).strict();
 
 const articleTypes = ['FAQ', 'GUIDE', 'PROCEDURE', 'ANNOUNCEMENT'];
 const articleStatuses = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED'];
 const input = z.object({
-  title: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(255),
+  coverImage: imageSource(2 * 1024 * 1024).nullable().optional(),
+  contentTypeId: z.number().int().positive().safe().nullable().optional(),
+  incidentUntil: z.iso.datetime().nullable().optional(),
+  shortSummary: z.string().trim().max(500).optional(),
+  featured: z.boolean().optional(),
+  source: z.string().trim().max(255).nullable().optional(),
+  relatedGuideId: z.number().int().positive().safe().nullable().optional(),
+  faqOrder: z.number().int().min(0).max(9999).optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
   body: z.string().trim().min(1).max(12000),
   categoryId: z.number().int().positive().safe(),
   visibility: z.enum(['PUBLIC', 'INTERNAL']),
@@ -40,14 +49,26 @@ const activityFields = `COUNT(CASE WHEN viewed=1 THEN 1 END) AS views,
   COUNT(CASE WHEN helpful=1 THEN 1 END) AS helpfulCount,
   COUNT(CASE WHEN helpful=0 THEN 1 END) AS unhelpfulCount`;
 const select = `SELECT a.id, a.title, a.category_id AS categoryId, c.name AS category,
-  a.visibility, a.content_type AS contentType, a.updated_at AS updatedAt, a.status, a.author_id AS authorId, author.full_name AS authorName,
-  a.source_article_id AS sourceArticleId,
+  a.visibility, a.content_type AS contentType, COALESCE(a.content_type_id, legacy.id) AS contentTypeId,
+  COALESCE(ct.name, legacy.name) AS contentTypeName, a.incident_until AS incidentUntil, (a.faq_pinned_at IS NOT NULL) AS faqPinned, a.updated_at AS updatedAt, a.published_at AS publishedAt, a.status, a.author_id AS authorId, COALESCE(a.author_name, author.full_name) AS authorName,
+  a.slug, a.error_code AS errorCode, a.priority, a.image_ref AS imageRef, a.external_id AS externalId, a.source,
+  a.source_article_id AS sourceArticleId, a.tags,
+  (a.cover_image IS NOT NULL OR COALESCE(JSON_LENGTH(a.images), 0) > 0) AS hasCover,
+  a.short_summary AS shortSummary, a.featured, a.related_guide_id AS relatedGuideId, a.faq_order AS faqOrder,
+  guide.title AS relatedGuideTitle, guide.content_type AS relatedGuideType,
   EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id = a.author_id AND p.avatar_mime IS NOT NULL) AS authorHasAvatar,
   (SELECT COUNT(*) FROM knowledge_article_activity k WHERE k.article_id = a.id AND k.viewed = 1) AS views,
   (SELECT ROUND(AVG(k.helpful) * 100) FROM knowledge_article_activity k WHERE k.article_id = a.id) AS helpfulPercent,
   (SELECT COUNT(*) FROM knowledge_article_activity k WHERE k.article_id = a.id AND k.helpful=1) AS helpfulCount,
   (SELECT COUNT(*) FROM knowledge_article_activity k WHERE k.article_id = a.id AND k.helpful=0) AS unhelpfulCount`;
-const source = ' FROM knowledge_articles a LEFT JOIN categories c ON c.id = a.category_id LEFT JOIN users author ON author.id = a.author_id';
+const source = ` FROM knowledge_articles a LEFT JOIN categories c ON c.id = a.category_id
+  LEFT JOIN users author ON author.id = a.author_id
+  LEFT JOIN content_types ct ON ct.id=a.content_type_id AND ct.organization_id=a.organization_id
+  LEFT JOIN content_types legacy ON a.content_type_id IS NULL AND legacy.organization_id=a.organization_id AND BINARY legacy.seed_key=BINARY a.content_type
+  LEFT JOIN knowledge_articles guide
+    ON guide.id=a.related_guide_id AND guide.organization_id=a.organization_id
+    AND guide.content_type<>'FAQ' AND guide.status='PUBLISHED' AND guide.archived_at IS NULL
+    AND guide.visibility='PUBLIC'`;
 const activity = row => ({
   views: Number(row.views),
   helpfulPercent: row.helpfulPercent == null ? null : Number(row.helpfulPercent),
@@ -76,6 +97,11 @@ async function adapt(rows, account) {
     ...row, id: Number(row.id), categoryId: row.categoryId == null ? null : Number(row.categoryId),
     authorId: row.authorId == null ? null : Number(row.authorId),
     authorHasAvatar: Boolean(row.authorHasAvatar),
+    hasCover: Boolean(row.hasCover),
+    featured: Boolean(row.featured), faqPinned: Boolean(row.faqPinned),
+    contentTypeId: row.contentTypeId == null ? null : Number(row.contentTypeId),
+    relatedGuideId: row.relatedGuideId == null ? null : Number(row.relatedGuideId),
+    tags: row.tags ?? [],
     sourceArticleId: row.sourceArticleId == null ? null : Number(row.sourceArticleId),
     ...activity(row),
     canEdit: (isAdmin(account) && hasPermission(account, 'knowledge:contribute') || (contributor && (row.status === 'PUBLISHED'
@@ -85,7 +111,7 @@ async function adapt(rows, account) {
 }
 
 async function article(id, account, includeBody = true) {
-  const [[row]] = await pool.execute(select + (includeBody ? ', a.body, a.images' : '') + source +
+  const [[row]] = await pool.execute(select + (includeBody ? ', a.body, a.images, a.cover_image AS coverImage' : '') + source +
     ' WHERE a.id = ? AND a.organization_id = ? AND a.archived_at IS NULL', [id, account.organizationId]);
   return row;
 }
@@ -99,27 +125,43 @@ knowledgeRoutes.get('/', validate(z.object({
   search: z.string().trim().max(200).optional(),
   type: z.enum([...articleTypes, 'BLOG']).optional(),
   suggestion: z.literal('true').optional(),
+  content_type_id: z.coerce.number().int().positive().safe().optional(),
+  linked_guide_type: z.enum(['GUIDE','PROCEDURE','ANNOUNCEMENT','NONE']).optional(),
   category_id: z.coerce.number().int().positive().safe().optional(),
   visibility: z.enum(['PUBLIC', 'INTERNAL']).optional(),
   scope: z.enum(['published', 'mine', 'review']).optional(),
   sort_by: z.enum(['newest', 'most_viewed', 'most_helpful']).optional(),
   page: z.coerce.number().int().min(1).max(100000).optional(),
+  page_size: z.coerce.number().int().min(1).max(100).optional(),
+  batch_offset: z.coerce.number().int().min(0).max(99).optional(),
   categoryId: z.coerce.number().int().positive().safe().optional(),
   publicOnly: z.enum(['true']).optional(),
   publishedOnly: z.enum(['true']).optional(),
-  limit: z.coerce.number().int().min(1).max(30).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
   before: z.coerce.number().int().positive().safe().optional(),
-}), 'query'), async (req, res) => {
+}).refine(({ page, page_size, batch_offset, before }) => page_size === undefined
+  ? batch_offset === undefined
+  : page !== undefined && before === undefined && (batch_offset ?? 0) < page_size,
+{ path: ['page_size'] }), 'query'), async (req, res) => {
   const { q, search, type, suggestion, categoryId, category_id, visibility, scope, sort_by, page, publicOnly,
-    publishedOnly, limit, before } = req.validated.query;
+    publishedOnly, limit, before, content_type_id: dynamicType, linked_guide_type: linkedType } = req.validated.query;
+  const { page_size: pageSize = limit, batch_offset: batchOffset = 0 } = req.validated.query;
+  const batchLimit = Math.min(limit, pageSize - batchOffset);
+  const offset = ((page ?? 1) - 1) * pageSize + batchOffset;
   const account = req.account;
   const filters = ['a.archived_at IS NULL', 'a.organization_id = ?'];
   const params = [account.organizationId];
-  if (publicOnly || !staff(account)) filters.push("a.status = 'PUBLISHED' AND a.visibility = 'PUBLIC'");
+  if (publicOnly || suggestion || !staff(account)) filters.push("a.status = 'PUBLISHED' AND a.visibility = 'PUBLIC'");
   else if (!isAdmin(account)) { filters.push("(a.status = 'PUBLISHED' OR a.author_id = ?)"); params.push(account.id); }
   if (publishedOnly) filters.push("a.status = 'PUBLISHED'");
   if (type === 'BLOG') filters.push("a.content_type <> 'FAQ'");
   else if (type) { filters.push('a.content_type = ?'); params.push(type); }
+  if (dynamicType) { filters.push('COALESCE(a.content_type_id, legacy.id) = ?'); params.push(dynamicType); }
+  if (type === 'FAQ' && linkedType === 'NONE') filters.push('guide.id IS NULL');
+  else if (type === 'FAQ' && linkedType) {
+    filters.push('guide.content_type = ?');
+    params.push(linkedType);
+  }
   const category = category_id ?? categoryId;
   if (category) {
     filters.push(`a.category_id IN (WITH RECURSIVE branch AS (
@@ -133,44 +175,79 @@ knowledgeRoutes.get('/', validate(z.object({
   if (scope === 'mine') { filters.push('a.author_id = ?'); params.push(account.id); }
   if (scope === 'review') filters.push("a.status = 'PENDING_REVIEW'");
   if (before) { filters.push('a.id < ?'); params.push(before); }
-  const tokens = (search ?? q).replace(/\bwi[ -]?fi\b/gi, 'Wi-Fi').match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) ?? [];
-  if (tokens.length) {
-    const fulltext = 'MATCH(a.title,a.body) AGAINST (? IN NATURAL LANGUAGE MODE)';
-    const fallback = tokens.map(() => "(LOCATE(?, a.title) > 0 OR LOCATE(?, a.body) > 0)").join(' AND ');
-    filters.push('(' + fulltext + ' > 0 OR (' + fallback + '))');
-    params.push(tokens.join(' '), ...tokens.flatMap(token => [token, token]));
+  const term = search ?? q;
+  const relevance = term || suggestion ? articleSearch(term) : null;
+  if (relevance) {
+    filters.push(relevance.where);
+    params.push(...relevance.args);
   }
   const where = ' WHERE ' + filters.join(' AND ');
   const sorting = {
-    newest: 'a.updated_at DESC, a.id DESC',
+    newest: type && type !== 'FAQ' ? 'COALESCE(a.published_at,a.updated_at) DESC, a.id DESC' : 'a.updated_at DESC, a.id DESC',
     most_viewed: 'views DESC, a.updated_at DESC, a.id DESC',
     most_helpful: 'helpfulPercent DESC, helpfulCount DESC, a.updated_at DESC, a.id DESC',
   }[sort_by] ?? 'a.id DESC';
+  const priority = suggestion || term ? '' :
+    type === 'FAQ' && (!sort_by || sort_by === 'newest')
+      ? "a.faq_pinned_at DESC, FIELD(a.priority,'URGENT','HIGH','MEDIUM','LOW'), a.faq_order ASC, "
+      : type && type !== 'FAQ' ? 'a.featured DESC, ' : '';
   const [rows] = await pool.execute(select + ', a.body' + source + where +
-    ' ORDER BY ' + (suggestion && tokens.length
-      ? 'CASE WHEN LOCATE(?,a.title)>0 THEN 2 WHEN MATCH(a.title,a.body) AGAINST (? IN NATURAL LANGUAGE MODE)>0 THEN 1 ELSE 0 END DESC, ' : '') +
-      sorting + ' LIMIT ? OFFSET ?', [...params,
-      ...(suggestion && tokens.length ? [search ?? q, tokens.join(' ')] : []), limit, ((page ?? 1) - 1) * limit]);
-  const data = await adapt(rows.map(({ body, ...row }) => ({ ...row, excerpt: articleExcerpt(body),
+    ' ORDER BY ' + (suggestion || publicOnly || !sort_by ? relevance?.rank ?? '' : '') + priority + sorting +
+    ' LIMIT ? OFFSET ?', [...params, ...(suggestion || publicOnly || !sort_by ? relevance?.rankArgs ?? [] : []),
+      batchLimit, offset]);
+  const data = await adapt(rows.map(({ body, ...row }) => ({ ...row, excerpt: row.shortSummary || articleExcerpt(body),
     readMinutes: Math.max(1, Math.ceil((body?.trim().split(/\s+/u).length ?? 0) / 200)) })), account);
   if (page === undefined) return send(res, data);
   const [[{ total }]] = await pool.execute('SELECT COUNT(*) AS total' + source + where, params);
   res.json({ success: true, data, meta: {
-    page, pageSize: limit, totalItems: Number(total), totalPages: Math.max(1, Math.ceil(total / limit)),
+    page, pageSize, totalItems: Number(total), totalPages: Math.max(1, Math.ceil(total / pageSize)),
   } });
+});
+
+knowledgeRoutes.get('/link-options', validate(z.object({
+  q: z.string().trim().max(200).default(''),
+  type: z.literal('BLOG').optional(),
+}), 'query'), async (req, res) => {
+  const { q, type } = req.validated.query;
+  const like = '%' + q.replace(/[!_%]/g, value => '!' + value) + '%';
+  const [rows] = await pool.execute(
+    "SELECT id,title FROM knowledge_articles WHERE organization_id=? AND visibility='PUBLIC' " +
+    "AND status='PUBLISHED' AND archived_at IS NULL AND (? IS NULL OR content_type<>'FAQ') " +
+    "AND (title LIKE ? ESCAPE '!' OR error_code LIKE ? ESCAPE '!') " +
+    "ORDER BY featured DESC, updated_at DESC, id DESC LIMIT 20",
+    [req.account.organizationId, type ?? null, like, like],
+  );
+  send(res, rows.map(row => ({ id: Number(row.id), title: row.title })));
 });
 
 knowledgeRoutes.get('/public-topics', async (req, res) => {
   const [rows] = await pool.execute(`WITH RECURSIVE branch(root_id, id) AS (
-    SELECT id, id FROM categories WHERE code IN ('NETWORK','SOFTWARE','ACCOUNT','HARDWARE') AND is_active=1
-    UNION ALL SELECT b.root_id, c.id FROM categories c JOIN branch b ON c.parent_id=b.id
+    SELECT id, id FROM categories WHERE parent_id IS NULL AND is_active=1
+    UNION ALL SELECT b.root_id, c.id FROM categories c JOIN branch b ON c.parent_id=b.id WHERE c.is_active=1
+  ), subtrees AS (
+    SELECT root_id, JSON_ARRAYAGG(id) AS categoryIds FROM branch GROUP BY root_id
+  ), ranked AS (
+    SELECT b.root_id, a.id, a.title, a.slug, a.error_code AS errorCode, COUNT(*) OVER(PARTITION BY b.root_id) AS count,
+      ROW_NUMBER() OVER(PARTITION BY b.root_id ORDER BY a.faq_pinned_at DESC,
+        FIELD(a.priority,'URGENT','HIGH','MEDIUM','LOW'),
+        (SELECT COUNT(*) FROM knowledge_article_activity k WHERE k.article_id=a.id AND k.viewed=1) DESC,
+        a.faq_order, a.id) AS position
+    FROM branch b JOIN knowledge_articles a ON a.category_id=b.id AND a.organization_id=?
+      AND a.content_type='FAQ' AND a.visibility='PUBLIC' AND a.status='PUBLISHED' AND a.archived_at IS NULL
   )
-  SELECT root.id, root.code, COUNT(a.id) AS count
-  FROM branch b JOIN categories root ON root.id=b.root_id
-  LEFT JOIN knowledge_articles a ON a.category_id=b.id AND a.organization_id=?
-    AND a.content_type='FAQ' AND a.visibility='PUBLIC' AND a.status='PUBLISHED' AND a.archived_at IS NULL
-  GROUP BY root.id,root.code`, [req.account.organizationId]);
-  send(res, rows.map(row => ({ id: Number(row.id), code: row.code, count: Number(row.count) })));
+  SELECT root.id, root.name, root.code, r.id AS articleId, r.title, r.slug, r.errorCode, r.count, s.categoryIds
+  FROM subtrees s JOIN categories root ON root.id=s.root_id
+  LEFT JOIN ranked r ON r.root_id=root.id AND r.position<=4
+  ORDER BY root.name, r.position`, [req.account.organizationId]);
+  const topics = new Map();
+  for (const row of rows) {
+    if (!topics.has(row.id)) topics.set(row.id, {
+      id: Number(row.id), name: row.name, code: row.code, count: Number(row.count ?? 0),
+      categoryIds: row.categoryIds.map(Number), articles: [],
+    });
+    if (row.articleId) topics.get(row.id).articles.push({ id: Number(row.articleId), title: row.title, slug: row.slug, errorCode: row.errorCode, contentType: 'FAQ' });
+  }
+  send(res, [...topics.values()]);
 });
 
 knowledgeRoutes.get('/categories', async (_req, res) => {
@@ -192,6 +269,14 @@ knowledgeRoutes.get('/from-ticket/:id', requirePermission('knowledge:contribute'
   });
 });
 
+knowledgeRoutes.get('/:id/cover', validate(idSchema, 'params'), async (req, res) => {
+  const row = await article(req.validated.params.id, req.account);
+  if (!row || !mayRead(row, req.account, false)) throw missing();
+  const cover = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(row.coverImage ?? row.images?.[0]?.src ?? '');
+  if (!cover) throw missing();
+  res.set('X-Content-Type-Options', 'nosniff').type(cover[1]).send(Buffer.from(cover[2], 'base64'));
+});
+
 knowledgeRoutes.get('/:id/author-avatar', validate(idSchema, 'params'), async (req, res) => {
   const row = await article(req.validated.params.id, req.account, false);
   if (!row?.authorHasAvatar || !mayRead(row, req.account, false)) throw missing();
@@ -202,6 +287,30 @@ knowledgeRoutes.get('/:id/author-avatar', validate(idSchema, 'params'), async (r
   res.set('X-Content-Type-Options', 'nosniff').type(profile.mime).send(profile.avatar);
 });
 
+knowledgeRoutes.use(json({ limit: '5mb' }));
+registerContentTypes(knowledgeRoutes);
+
+knowledgeRoutes.get('/keywords', validate(z.object({q: z.string().trim().max(200)}), 'query'), (req, res) => {
+  send(res, searchTerms(req.validated.query.q));
+});
+
+knowledgeRoutes.get('/incident', async (req, res) => {
+  const [[row]] = await pool.execute(`SELECT id,title,short_summary AS excerpt,content_type AS contentType,incident_until AS incidentUntil
+    FROM knowledge_articles WHERE organization_id=? AND content_type='ANNOUNCEMENT' AND visibility='PUBLIC'
+      AND status='PUBLISHED' AND archived_at IS NULL AND incident_until>UTC_TIMESTAMP(3)
+    ORDER BY updated_at DESC LIMIT 1`, [req.account.organizationId]);
+  send(res, row ?? null);
+});
+
+knowledgeRoutes.patch('/:id/faq-pin', requireAdmin, requirePermission('knowledge:review'), validate(idSchema, 'params'),
+  validate(z.object({ pinned: z.boolean() }).strict(), 'body'), async (req, res) => {
+    const [result] = await pool.execute(`UPDATE knowledge_articles
+      SET faq_pinned_at=IF(?, UTC_TIMESTAMP(3), NULL) WHERE id=? AND organization_id=? AND content_type='FAQ'
+      AND archived_at IS NULL AND status='PUBLISHED'`, [req.validated.body.pinned, req.validated.params.id, req.account.organizationId]);
+    if (!result.affectedRows) throw missing();
+    res.status(204).end();
+  });
+
 knowledgeRoutes.get('/:id', validate(idSchema, 'params'),
   validate(z.object({ publicOnly: z.enum(['true']).optional() }), 'query'), async (req, res) => {
   const row = await article(req.validated.params.id, req.account);
@@ -210,7 +319,7 @@ knowledgeRoutes.get('/:id', validate(idSchema, 'params'),
   send(res, (await adapt([row], req.account))[0]);
 });
 
-knowledgeRoutes.use(json({ limit: '1500kb' }));
+
 knowledgeRoutes.post('/:id/activity', validate(idSchema, 'params'),
   validate(z.object({ helpful: z.boolean().optional() }).strict(), 'body'), async (req, res) => {
     const { id } = req.validated.params;
@@ -266,22 +375,66 @@ function draftStatus(account, value) {
   if (!staff(account) || (!isAdmin(account) && value === 'PUBLISHED')) throw forbidden();
   return value ?? (isAdmin(account) ? 'PUBLISHED' : 'DRAFT');
 }
+async function validateArticleFields(account, data, status, current = null, coverWasEdited = true) {
+  const faq = data.contentType === 'FAQ';
+  if (data.incidentUntil && (data.contentType !== 'ANNOUNCEMENT' || data.visibility !== 'PUBLIC'))
+    throw new AppError(422, 'KNOWLEDGE_INVALID_INCIDENT');
+  if (faq) data.contentTypeId = null;
+  if (faq && data.body.length > 1200) throw new AppError(422, 'FAQ_ANSWER_LENGTH');
+  if (coverWasEdited && !faq && status !== 'DRAFT' && data.coverImage === null &&
+      (!current || current.status !== 'PUBLISHED' || current.coverImage)) {
+    throw new AppError(422, 'KNOWLEDGE_COVER_REQUIRED');
+  }
+  if (faq && data.relatedGuideId) {
+    const [[guide]] = await pool.execute(`SELECT id FROM knowledge_articles WHERE id=? AND organization_id=?
+      AND status='PUBLISHED' AND visibility='PUBLIC' AND content_type<>'FAQ' AND archived_at IS NULL`,
+    [data.relatedGuideId, account.organizationId]);
+    if (!guide || current?.id === data.relatedGuideId) throw new AppError(422, 'SCENARIO_INVALID_ARTICLE');
+  }
+}
+
 function fields(input) {
   return [input.title, input.body, input.visibility, input.categoryId, input.contentType ?? 'GUIDE',
-    input.images === undefined ? null : JSON.stringify(input.images)];
+    input.tags === undefined ? null : JSON.stringify([...new Set(input.tags)]),
+    input.images === undefined ? null : JSON.stringify(input.images),
+    input.contentType !== 'FAQ' ? input.coverImage ?? null : null,
+    input.contentType !== 'FAQ' ? input.shortSummary ?? '' : '',
+    input.contentType !== 'FAQ' && Boolean(input.featured),
+    input.contentType === 'FAQ' ? input.relatedGuideId ?? null : null,
+    input.contentType === 'FAQ' ? input.faqOrder ?? 0 : 0,
+    input.contentTypeId ?? null, input.incidentUntil ? new Date(input.incidentUntil) : null, input.source || null];
 }
 async function create(account, input, status, revision = null) {
-  const [result] = await pool.execute(`INSERT INTO knowledge_articles
-    (title,body,visibility,category_id,content_type,images,status,organization_id,author_id,source_article_id,source_updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [...fields(input), status, account.organizationId, account.id, revision?.id ?? null, revision?.updatedAt ?? null]);
-  return Number(result.insertId);
+  const automaticOrder = input.contentType === 'FAQ' && input.faqOrder === undefined;
+  const conn = automaticOrder ? await pool.getConnection() : pool;
+  try {
+    if (automaticOrder) {
+      await conn.beginTransaction();
+      await conn.execute('SELECT id FROM organizations WHERE id=? FOR UPDATE', [account.organizationId]);
+      const [[row]] = await conn.execute("SELECT COALESCE(MAX(faq_order),0)+1 AS nextOrder FROM knowledge_articles WHERE organization_id=? AND content_type='FAQ'", [account.organizationId]);
+      input.faqOrder = row.nextOrder;
+    }
+    const [result] = await conn.execute(`INSERT INTO knowledge_articles
+    (title,body,visibility,category_id,content_type,tags,images,cover_image,short_summary,featured,related_guide_id,faq_order,content_type_id,incident_until,source,status,organization_id,author_id,source_article_id,source_updated_at,published_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(?='PUBLISHED',UTC_TIMESTAMP(3),NULL))`,
+    [...fields(input), status, account.organizationId, account.id, revision?.id ?? null, revision?.updatedAt ?? null, status]);
+    if (automaticOrder) await conn.commit();
+    return Number(result.insertId);
+  } catch (error) {
+    if (automaticOrder) await conn.rollback();
+    throw error;
+  } finally {
+    if (automaticOrder) conn.release();
+  }
 }
 
 knowledgeRoutes.post('/', requirePermission('knowledge:contribute'), validate(input, 'body'), async (req, res) => {
   const payload = req.validated.body;
+  await resolveContentType(req.account, payload);
   const status = draftStatus(req.account, payload.status);
+  if (payload.contentType && payload.contentType !== 'FAQ' && payload.coverImage === undefined) payload.coverImage = null;
   await checkCategory(payload.categoryId);
+  await validateArticleFields(req.account, payload, status);
   send(res, { id: await create(req.account, payload, status) }, 201);
 });
 
@@ -291,7 +444,20 @@ knowledgeRoutes.put('/:id', requirePermission('knowledge:contribute'), validate(
   const id = req.validated.params.id;
   const current = await article(id, account);
   if (!current || !mayRead(current, account, false)) throw missing();
+  const typeChanged = payload.contentType && payload.contentType !== current.contentType;
   payload.contentType ??= current.contentType;
+  if (payload.contentTypeId === undefined) payload.contentTypeId = typeChanged ? null : current.contentTypeId;
+  if (payload.incidentUntil === undefined) payload.incidentUntil = current.incidentUntil?.toISOString() ?? null;
+  await resolveContentType(account, payload, current);
+  payload.tags ??= current.tags ?? [];
+  const coverWasEdited = payload.coverImage !== undefined || Boolean(current.coverImage);
+  payload.coverImage = payload.coverImage === undefined ? current.coverImage : payload.coverImage;
+  payload.shortSummary ??= current.shortSummary;
+  payload.featured ??= Boolean(current.featured);
+  if (payload.source === undefined) payload.source = current.source;
+  payload.relatedGuideId = payload.relatedGuideId === undefined ? current.relatedGuideId : payload.relatedGuideId;
+  payload.faqOrder ??= current.faqOrder;
+  await validateArticleFields(account, payload, status, current, coverWasEdited);
   await checkCategory(payload.categoryId);
   if (!isAdmin(account) && current.status === 'PUBLISHED') {
     if (Number(current.authorId) !== account.id && (!current.categoryId || !await unitCanProcess(account, current.categoryId))) throw forbidden();
@@ -301,9 +467,9 @@ knowledgeRoutes.put('/:id', requirePermission('knowledge:contribute'), validate(
   if ((!isAdmin(account) && (current.status !== 'DRAFT' || Number(current.authorId) !== account.id)) ||
       (status === 'PUBLISHED' && current.sourceArticleId)) throw conflict();
   const [result] = await pool.execute(`UPDATE knowledge_articles SET title=?, body=?, visibility=?, category_id=?, content_type=?,
-    images=COALESCE(?,images), status=?, updated_at=UTC_TIMESTAMP(3)
+    tags=?, images=COALESCE(?,images), cover_image=?, short_summary=?, featured=?, related_guide_id=?, faq_order=?, content_type_id=?, incident_until=?, source=?, status=?, published_at=IF(?='PUBLISHED', COALESCE(published_at,UTC_TIMESTAMP(3)), published_at), updated_at=UTC_TIMESTAMP(3)
     WHERE id=? AND organization_id=? AND archived_at IS NULL AND status=? AND updated_at=?`,
-  [...fields(payload), status, id, account.organizationId, current.status, current.updatedAt]);
+  [...fields(payload), status, status, id, account.organizationId, current.status, current.updatedAt]);
   if (!result.affectedRows) throw conflict();
   send(res, { id });
 });
@@ -325,15 +491,16 @@ knowledgeRoutes.post('/:id/review', requireAdmin, requirePermission('knowledge:r
         await conn.execute("UPDATE knowledge_articles SET status='DRAFT', updated_at=UTC_TIMESTAMP(3) WHERE id=?", [id]);
       } else if (pending.source_article_id) {
         const [result] = await conn.execute(`UPDATE knowledge_articles SET title=?, body=?, visibility=?, category_id=?, content_type=?,
-          images=?, updated_at=UTC_TIMESTAMP(3)
+          tags=?, images=?, cover_image=?, short_summary=?, featured=?, related_guide_id=?, faq_order=?, content_type_id=?, incident_until=?, source=?, updated_at=UTC_TIMESTAMP(3)
           WHERE id=? AND organization_id=? AND status='PUBLISHED' AND archived_at IS NULL AND updated_at=?`,
         [pending.title,pending.body,pending.visibility,pending.category_id,pending.content_type,
-          pending.images == null ? null : JSON.stringify(pending.images),pending.source_article_id,org,pending.source_updated_at]);
+          pending.tags == null ? null : JSON.stringify(pending.tags),
+          pending.images == null ? null : JSON.stringify(pending.images), pending.cover_image, pending.short_summary, pending.featured, pending.related_guide_id, pending.faq_order, pending.content_type_id, pending.incident_until, pending.source, pending.source_article_id,org,pending.source_updated_at]);
         if (!result.affectedRows) throw conflict();
         publishedId = Number(pending.source_article_id);
         await conn.execute('UPDATE knowledge_articles SET archived_at=UTC_TIMESTAMP(3) WHERE id=?', [id]);
       } else {
-        await conn.execute("UPDATE knowledge_articles SET status='PUBLISHED', updated_at=UTC_TIMESTAMP(3) WHERE id=?", [id]);
+        await conn.execute("UPDATE knowledge_articles SET status='PUBLISHED', published_at=COALESCE(published_at,UTC_TIMESTAMP(3)), updated_at=UTC_TIMESTAMP(3) WHERE id=?", [id]);
       }
       await conn.commit();
       send(res, { id: publishedId });

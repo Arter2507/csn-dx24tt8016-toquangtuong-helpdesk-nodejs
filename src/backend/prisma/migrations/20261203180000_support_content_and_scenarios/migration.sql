@@ -1,0 +1,31 @@
+ALTER TABLE knowledge_articles
+ ADD COLUMN cover_image MEDIUMTEXT NULL,
+ ADD COLUMN short_summary VARCHAR(500) NOT NULL DEFAULT '',
+ ADD COLUMN featured BOOLEAN NOT NULL DEFAULT FALSE,
+ ADD COLUMN related_guide_id BIGINT UNSIGNED NULL,
+ ADD COLUMN faq_order SMALLINT UNSIGNED NOT NULL DEFAULT 0;
+
+ALTER TABLE live_support_messages ADD COLUMN attachments JSON NULL, ADD COLUMN quick_replies JSON NULL, ADD COLUMN quick_reply_used BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE bot_scenarios (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  organization_id TINYINT UNSIGNED NOT NULL,
+  seed_key VARCHAR(30) NULL,
+  category_id BIGINT UNSIGNED NULL,
+  author_id BIGINT UNSIGNED NULL,
+  source_id BIGINT UNSIGNED NULL,
+  source_version INT UNSIGNED NULL,
+  version INT UNSIGNED NOT NULL DEFAULT 1,
+  name VARCHAR(120) NOT NULL,
+  keywords JSON NOT NULL,
+  response TEXT NOT NULL,
+  response_en TEXT NULL,
+  article_id BIGINT UNSIGNED NULL,
+  quick_replies JSON NOT NULL,
+  hits INT UNSIGNED NOT NULL DEFAULT 0,
+  state ENUM('ACTIVE','DISABLED','PROPOSED','ARCHIVED') NOT NULL,
+  UNIQUE KEY uq_bot_seed (organization_id, seed_key),
+  KEY idx_bot_org_state (organization_id, state)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+ALTER TABLE live_support_sessions MODIFY close_reason ENUM('IDLE','DISPATCHER','CONVERTED','BOT_RESOLVED','REQUESTER') NULL;

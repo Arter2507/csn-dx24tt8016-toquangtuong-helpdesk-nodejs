@@ -7,7 +7,7 @@
 | Việc cần làm | Bắt đầu ở đâu |
 | --- | --- |
 | Đổi cổng, origin hoặc thông số MySQL | docker/.env.example ở gốc repo → src/configs/env.js → src/server.js. |
-| Đổi dữ liệu rà soát | sql/helpdesk-sample-data.sql và scripts/seed-review-data.js, khởi tạo qua scripts/docker-init-db.js. |
+| Đổi dữ liệu rà soát | sql/tram-ho-tro-test-fixtures.sql dành cho kiểm thử thủ công. FAQ và Tin tức & Hướng dẫn nhập qua scripts/import-faq.js và scripts/import-blog.js từ hai dataset trong data/. |
 | Thêm endpoint | src/app.js đăng ký router. Xem module categories để tham khảo cách tách route, controller, service và repository. |
 | Đổi quy tắc nhập danh mục | src/modules/categories/category.validator.js kiểm tra đầu vào, category.service.js xử lý nghiệp vụ. |
 | Đổi tìm kiếm hoặc phân trang danh mục | category.validator.js khai báo tham số, demo.repository.js và mysql.repository.js thực hiện truy vấn, category.service.js tạo metadata. |
@@ -30,8 +30,8 @@
 | pnpm-lock.yaml | Phiên bản dependencies đã khóa cho pnpm. |
 | readme.map | Bản đồ đang đọc. |
 | sql/ | Các file SQL tạo bảng mẫu. |
-| sql/categories.sql | Bảng danh mục với mã duy nhất và cờ hoạt động. |
-| sql/users-tickets.sql | Bảng người dùng, vai trò, liên kết vai trò và ticket, kèm khóa ngoại. |
+| sql/legacy-categories-schema.sql | Bảng danh mục với mã duy nhất và cờ hoạt động. |
+| sql/legacy-users-tickets-schema.sql | Bảng người dùng, vai trò, liên kết vai trò và ticket, kèm khóa ngoại. |
 | src/ | Mã chạy của Express. |
 | src/server.js | Điểm vào khi khởi động, kiểm tra chế độ dữ liệu và lắng nghe localhost. |
 | src/app.js | Tạo ứng dụng, gắn request ID, cấu hình JSON, đăng ký API và middleware cuối luồng. |

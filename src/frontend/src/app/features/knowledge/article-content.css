@@ -64,3 +64,10 @@
 .article-doc .article-align-right {
   text-align: right;
 }
+
+:where(.guide-compose, .scenario-drawer) .article-doc img {
+  max-width:100%;
+  max-height:280px;
+  object-fit:contain;
+  border-radius:8px;
+}

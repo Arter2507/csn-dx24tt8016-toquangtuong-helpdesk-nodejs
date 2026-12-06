@@ -8,7 +8,10 @@
 
 Hệ thống áp dụng kiến trúc **Client–Server tách biệt** (Angular SPA + Express REST API) giao tiếp qua cùng origin (Proxy trong Dev, Caddy Reverse Proxy trong Production) để đảm bảo cookie `SameSite=Strict` hoạt động an toàn.
 
-Angular có hai cổng điều hướng từ v1.3.0. Help Center (`/`) phục vụ tra cứu công khai và yêu cầu của người gửi. Management Portal (`/admin-management`) phục vụ điều phối và xử lý nghiệp vụ theo quyền. Hai cổng dùng chung phiên, API, MySQL và các biểu mẫu phiếu. [Sitemap và luồng người dùng](../../documents/markdown/giao-dien-v1.3.0.md)
+Angular có hai cổng điều hướng từ v1.3.0. Help Center (`/`) phục vụ tra cứu nội bộ và yêu cầu cá nhân sau đăng nhập. Management Portal (`/admin-management`) phục vụ điều phối và xử lý nghiệp vụ theo quyền. Hai cổng dùng chung phiên, API, MySQL và các biểu mẫu phiếu. [Sitemap và luồng người dùng](../../documents/markdown/giao-dien-v1.3.0.md)
+
+MySQL khởi tạo bằng migration Prisma. Bảng knowledge_articles chứa FAQ và bài hướng dẫn có ngày xuất bản, hai SQL view phục vụ tra cứu theo loại. API kiểm tra thành viên và quyền khi đọc, ghi hoặc mở ảnh theo bài. Cấu hình SMTP theo tổ chức được dùng cho lời mời kích hoạt và gửi thông báo qua hàng đợi. Bốn vai trò chính là ADMIN, DISPATCHER, TECHNICIAN và USER. [Cấu trúc dữ liệu](DATABASE_DESIGN.md) · [Vai trò và phạm vi](../guidelines/SECURITY_AND_RBAC_MATRIX.md)
+
 
 ```mermaid
 flowchart TB
@@ -33,14 +36,14 @@ flowchart TB
         MW["Global Middlewares\nRequest ID · guardWrites · express.json(100kb)"]
         Sec["Security Middlewares\nsameOrigin · requireAccount · requireMember · RBAC"]
         Val["Zod Validation Middleware (body / query / params)"]
-        Mod["Business Modules\n(auth, organizations, tickets, reports, sla, knowledge, tasks, live-support, notifications, backups)"]
+        Mod["Business Modules\n(auth, organizations, tickets, sla, knowledge, tasks, notifications, backups)"]
         Err["Centralized errorHandler (AppError -> JSON + requestId)"]
         MW --> Sec --> Val --> Mod --> Err
     end
 
     subgraph Data ["Tầng Dữ liệu & Lưu trữ"]
         Pool["mysql2 Connection Pool (UTC timezone 'Z')"]
-        DB[("MySQL 8.4 (29 Prisma models)")]
+        DB[("MySQL 8.4")]
         Files["Local/Volume Storage\n(UPLOAD_DIR & BACKUP_DIR)"]
         Pool --> DB
     end
@@ -66,7 +69,7 @@ flowchart TB
   2. `guardWrites`: Khóa các request ghi (`POST`, `PUT`, `PATCH`, `DELETE`) khi hệ thống đang thực hiện khôi phục sao lưu (`maintenance.js`).
   3. `express.json({ limit: '100kb' })`: Giới hạn kích thước JSON body (trừ route `POST /api/v1/mail/inbound` dùng `express.raw` `256kb` và upload multipart qua `multer`).
   4. `sameOrigin`: Chặn các request thay đổi dữ liệu không đến từ `CORS_ORIGIN` hợp lệ.
-  5. `requireAccount` → `requireMember` → `requireAdmin` / `requireOwner` (tùy route).
+  5. `requireAccount` → `requireMember` → `requireAdmin` (tùy route).
   6. `validate(schema, target)`: Kiểm tra dữ liệu đầu vào bằng **Zod** và gán vào `req.validated`.
 * **Cấu trúc Module:** Các module phức tạp (`categories`) tách theo `routes → controller → service → repository`; các module CRUD chuẩn hóa dùng factory `asyncResourceRoutes` (`tickets`, `users`) kết hợp repository thuần SQL tham số hóa (`mysql2`) và transaction (`FOR UPDATE`, `SKIP LOCKED`).
 * **Tác vụ nền (`server.js`):** Khi `DATA_SOURCE=mysql`, server khởi chạy vòng lặp `15,000 ms` (có cờ `running` chống chồng chéo và `runBackgroundWrite` phối hợp với cơ chế bảo trì):
@@ -74,9 +77,9 @@ flowchart TB
   * `deliverStatusMail`: Đọc hàng đợi `ticket_status_mail` để gửi email thông báo trạng thái qua SMTP.
 
 ### 2.3. Giao tiếp Thời gian thực & Polling
-* **Server-Sent Events (SSE):** `GET /api/v1/notifications/stream` giữ kết nối `text/event-stream` (tối đa 8 kết nối/user, heartbeat mỗi 25s, tự đóng nếu tài khoản bị khóa hoặc đổi tổ chức). Sự kiện inbox làm mới thông báo; sự kiện `team-chat` làm mới hội thoại nội bộ của người nhận.
+* **Server-Sent Events (SSE):** `GET /api/v1/notifications/stream` giữ kết nối `text/event-stream` (tối đa 8 kết nối/user, heartbeat mỗi 25s, tự đóng nếu tài khoản bị khóa hoặc đổi tổ chức). Khi có ticket/comment/SLA mới trong transaction thành công (`publishNotifications`), backend phát sự kiện `event: inbox\ndata: refresh` để frontend tải lại danh sách thông báo và hiển thị toast.
 * **Cơ chế Polling / Tải theo sự kiện:**
-  * Lịch sao lưu tự động trên trình duyệt Owner hoặc Admin kiểm tra định kỳ mỗi 30 giây (`backup-scheduler.ts` gọi `POST /api/v1/backups/schedule/check`).
+  * Lịch sao lưu tự động trên trình duyệt Admin kiểm tra định kỳ mỗi 30 giây (`backup-scheduler.ts` gọi `POST /api/v1/backups/schedule/check`).
   * Live Chat trong ticket tải lại danh sách bình luận khi mở phiếu, sau khi gửi bình luận hoặc khi nhận tín hiệu làm mới.
 
 ---

@@ -7,6 +7,7 @@ import {
   ViewEncapsulation,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -14,7 +15,6 @@ import { DomSanitizer } from '@angular/platform-browser';
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import { I18n, Translate } from '../../core/i18n/i18n';
 import type { ArticleForm, ArticleImage } from './knowledge.service';
-import { ArticleContent } from './article-content';
 import {
   articleDocument,
   articleHtml,
@@ -34,13 +34,20 @@ const bodyLimit = 12000;
 
 @Component({
   selector: 'app-article-editor',
-  imports: [CustomSelect, Translate, ArticleContent],
+  imports: [CustomSelect, Translate],
   templateUrl: './article-editor.html',
   styleUrl: './article-editor.css',
   encapsulation: ViewEncapsulation.None,
 })
 export class ArticleEditor implements AfterViewInit {
-  readonly draft = input.required<ArticleForm>();
+  readonly draft = input.required<Pick<ArticleForm, 'body' | 'images'>>();
+  readonly label = input('knowledge_body');
+  readonly compact = input(false);
+  readonly allowImages = input(true);
+  readonly contentLimit = input(bodyLimit);
+  readonly contentChange = output<string>();
+  readonly emojis = ['😀', '🔧', '📶', '✅', '⚠️', '💡'];
+  readonly emojiOpen = signal(false);
   readonly adding = signal(false);
   readonly ready = signal(false);
   readonly error = signal('');
@@ -48,7 +55,7 @@ export class ArticleEditor implements AfterViewInit {
   readonly linkInput = signal('');
   readonly activeImages = signal<ArticleImage[]>([]);
   readonly previewBody = signal('');
-  readonly previewOpen = signal(false);
+
   private readonly mount = viewChild.required<ElementRef<HTMLElement>>('surface');
   private readonly destroy = inject(DestroyRef);
   private readonly sanitizer = inject(DomSanitizer);
@@ -163,7 +170,7 @@ export class ArticleEditor implements AfterViewInit {
         editorProps: {
           attributes: {
             class: 'article-doc article-editable',
-            'aria-label': this.i18n.text('knowledge_body'),
+            'aria-label': this.i18n.text(this.label()),
             'aria-multiline': 'true',
           },
           transformPastedHTML: (html) => sanitizeArticleHtml(html, [], this.sanitizer),
@@ -181,8 +188,24 @@ export class ArticleEditor implements AfterViewInit {
     const content = articleDocument(editor.getHTML(), this.availableImages);
     Object.assign(this.draft(), content);
     this.previewBody.set(content.body);
+    this.contentChange.emit(content.body);
     this.activeImages.set(content.images);
-    this.error.set(content.body.length > bodyLimit ? 'article_text_limit' : '');
+    this.error.set(content.body.length > this.contentLimit() ? 'article_text_limit' : '');
+  }
+
+  addEmoji(symbol: string) {
+    this.editor?.chain().focus().insertContent({ type: 'text', text: symbol }).run();
+    this.emojiOpen.set(false);
+  }
+
+  visibleTools(group: ArticleTool[]) {
+    return this.compact()
+      ? group.filter((tool) =>
+          ['article_bold', 'article_italic', 'article_list', 'article_ordered_list'].includes(
+            tool.label,
+          ),
+        )
+      : group;
   }
 
   run(tool: ArticleTool) {

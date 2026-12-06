@@ -1,36 +1,40 @@
-<section class="article-editor" [attr.aria-label]="'knowledge_body' | t">
-  <strong>{{ 'knowledge_body' | t }}</strong>
+<section class="article-editor" [class.compact]="compact()" [attr.aria-label]="label() | t">
+  <strong>{{ label() | t }}</strong>
   <div class="article-tools" role="group" [attr.aria-label]="'article_format' | t">
-    <select
-      appCustomSelect
-      class="article-block-select"
-      [attr.aria-label]="'article_heading' | t"
-      [value]="block()"
-      [disabled]="!ready()"
-      (change)="setBlock($any($event.target).value)"
-    >
-      <option value="paragraph">{{ 'article_paragraph' | t }}</option>
-      <option value="2">{{ 'article_section_title' | t }}</option>
-      <option value="3">{{ 'article_subheading' | t }}</option>
-      <option value="4">{{ 'article_subheading_small' | t }}</option>
-    </select>
+    @if (!compact()) {
+      <select
+        appCustomSelect
+        class="article-block-select"
+        [attr.aria-label]="'article_heading' | t"
+        [value]="block()"
+        [disabled]="!ready()"
+        (change)="setBlock($any($event.target).value)"
+      >
+        <option value="paragraph">{{ 'article_paragraph' | t }}</option>
+        <option value="2">{{ 'article_section_title' | t }}</option>
+        <option value="3">{{ 'article_subheading' | t }}</option>
+        <option value="4">{{ 'article_subheading_small' | t }}</option>
+      </select>
+    }
     @for (group of tools; track $index) {
-      <div class="article-tool-group">
-        @for (tool of group; track tool.label) {
-          <button
-            type="button"
-            class="icon-button"
-            [attr.aria-label]="tool.label | t"
-            [attr.title]="tool.label | t"
-            [attr.aria-pressed]="pressed(tool)"
-            [disabled]="!ready()"
-            (pointerdown)="$event.preventDefault()"
-            (click)="run(tool)"
-          >
-            <i class="bi" [class]="tool.icon" aria-hidden="true"></i>
-          </button>
-        }
-      </div>
+      @if (visibleTools(group).length) {
+        <div class="article-tool-group">
+          @for (tool of visibleTools(group); track tool.label) {
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="tool.label | t"
+              [attr.title]="tool.label | t"
+              [attr.aria-pressed]="pressed(tool)"
+              [disabled]="!ready()"
+              (pointerdown)="$event.preventDefault()"
+              (click)="run(tool)"
+            >
+              <i class="bi" [class]="tool.icon" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+      }
     }
     <div class="article-tool-group">
       <button
@@ -45,27 +49,54 @@
       >
         <i class="bi bi-link-45deg" aria-hidden="true"></i>
       </button>
-      <input
-        #images
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        multiple
-        hidden
-        (change)="addImages(images)"
-      />
       <button
         type="button"
         class="icon-button"
-        [attr.aria-label]="'article_add_image' | t"
-        [attr.title]="'article_add_image' | t"
-        [disabled]="!ready() || adding() || activeImages().length >= 3"
+        [attr.aria-label]="'article_emoji' | t"
+        [attr.aria-expanded]="emojiOpen()"
+        [disabled]="!ready()"
         (pointerdown)="$event.preventDefault()"
-        (click)="images.click()"
+        (click)="emojiOpen.set(!emojiOpen())"
       >
-        <i class="bi bi-image" aria-hidden="true"></i>
+        <i class="bi bi-emoji-smile" aria-hidden="true"></i>
       </button>
+      @if (allowImages()) {
+        <input
+          #images
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          multiple
+          hidden
+          (change)="addImages(images)"
+        />
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'article_add_image' | t"
+          [attr.title]="'article_add_image' | t"
+          [disabled]="!ready() || adding() || activeImages().length >= 3"
+          (pointerdown)="$event.preventDefault()"
+          (click)="images.click()"
+        >
+          <i class="bi bi-image" aria-hidden="true"></i>
+        </button>
+      }
     </div>
   </div>
+  @if (emojiOpen()) {
+    <div class="article-tool-group" [attr.aria-label]="'article_emoji' | t">
+      @for (emoji of emojis; track emoji) {
+        <button
+          type="button"
+          class="icon-button"
+          (pointerdown)="$event.preventDefault()"
+          (click)="addEmoji(emoji)"
+        >
+          {{ emoji }}
+        </button>
+      }
+    </div>
+  }
   @if (linkOpen()) {
     <div class="article-link-editor">
       <input
@@ -102,11 +133,4 @@
       }
     </div>
   }
-  <details #preview class="article-preview" (toggle)="previewOpen.set(preview.open)">
-    <summary>{{ 'article_preview' | t }}</summary>
-    <app-article-content
-      [body]="previewOpen() ? previewBody() : ''"
-      [images]="previewOpen() ? activeImages() : []"
-    />
-  </details>
 </section>

@@ -53,12 +53,15 @@ export const validArticleLink = (url: string) =>
 
 function legacyHtml(body: string): string {
   let html = '';
-  let listOpen = false;
+  let list = '';
   for (const line of body.split(/\r?\n/)) {
-    const bullet = /^[-*] /.test(line);
-    if (bullet && !listOpen) html += '<ul>';
-    if (!bullet && listOpen) html += '</ul>';
-    listOpen = bullet;
+    const item = /^(?:[-*] |\d+\. )/.exec(line);
+    const next = item ? (/^\d/.test(line) ? 'ol' : 'ul') : '';
+    if (next !== list) {
+      if (list) html += '</' + list + '>';
+      if (next) html += '<' + next + '>';
+      list = next;
+    }
     if (!line) continue;
 
     const image = /^!\[([^\]]*)\]\(image:([\da-f-]{36})\)$/i.exec(line.trim());
@@ -66,14 +69,14 @@ function legacyHtml(body: string): string {
       html += '<img src="' + imageMarker + image[2] + '" alt="' + escapeHtml(image[1]) + '">';
       continue;
     }
-    const tag = bullet ? 'li' : line.startsWith('## ') ? 'h3' : 'p';
-    const text = line.slice(bullet ? 2 : tag === 'h3' ? 3 : 0);
+    const tag = item ? 'li' : line.startsWith('## ') ? 'h3' : 'p';
+    const text = line.slice(item?.[0].length ?? (tag === 'h3' ? 3 : 0));
     const formatted = escapeHtml(text).replace(/\*\*([^*]+)\*\*|\*([^*]+)\*/g, (_, bold, italic) =>
       bold ? '<strong>' + bold + '</strong>' : '<em>' + italic + '</em>',
     );
     html += '<' + tag + '>' + formatted + '</' + tag + '>';
   }
-  return html + (listOpen ? '</ul>' : '');
+  return html + (list ? '</' + list + '>' : '');
 }
 
 export function sanitizeArticleHtml(html: string, images: ArticleImage[], sanitizer: DomSanitizer) {

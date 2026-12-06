@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap, timer } from 'rxjs';
 import { Session } from '../../core/auth/session';
 import { Translate } from '../../core/i18n/i18n';
-import { Article, ArticleType, KnowledgeService } from './knowledge.service';
+import { articlePath, Article, KnowledgeService } from './knowledge.service';
 
 @Component({
   selector: 'app-help-search-suggestions',
@@ -35,13 +35,15 @@ import { Article, ArticleType, KnowledgeService } from './knowledge.service';
       }
       li a {
         display: grid;
-        grid-template-columns: auto 1fr auto;
+        grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
         gap: 0.55rem;
         padding: 0.5rem;
         border-radius: 0.5rem;
         text-decoration: none;
       }
+      .match-content { display:grid; min-width:0; gap:.25rem; }
+      .match-meta { display:flex; flex-wrap:wrap; gap:.25rem; }
       li a:hover,
       li a:focus-visible {
         background: var(--primary-soft, #e3eefb);
@@ -67,16 +69,24 @@ import { Article, ArticleType, KnowledgeService } from './knowledge.service';
           <ul>
             @for (article of matches; track article.id) {
               <li>
-                <a [routerLink]="['/help-center/knowledge', article.id]">
+                <a [routerLink]="articlePath(article)">
                   <i class="bi bi-file-text" aria-hidden="true"></i>
-                  <strong>{{ article.title }}</strong>
+                  <div class="match-content">
+                  <span class="article-title-line">
+                    <strong class="article-clamp-two">{{ article.title }}</strong>
+                    @if (article.errorCode) { <code class="badge article-error-code">{{ article.errorCode }}</code> }
+                  </span>
+                  <span class="match-meta"><span class="badge">{{
+                    (article.contentType === 'FAQ' ? 'knowledge_type_FAQ' : 'knowledge_type_GUIDE')
+                      | t
+                  }}</span>
                   @if (article.category) {
                     <span class="badge">{{ article.category }}</span>
-                  }
+                  }</span></div>
                 </a>
               </li>
             } @empty {
-              <li>{{ 'no_matching_results' | t }}</li>
+              <li>{{ 'help_search_no_match' | t }}</li>
             }
           </ul>
         } @else {
@@ -107,9 +117,9 @@ import { Article, ArticleType, KnowledgeService } from './knowledge.service';
   `,
 })
 export class HelpSearchSuggestions {
+  readonly articlePath = articlePath;
   readonly term = input('');
   readonly active = input(false);
-  readonly type = input<ArticleType | 'BLOG'>();
   readonly categoryId = input<number | null>(null);
   readonly session = inject(Session);
   private readonly knowledge = inject(KnowledgeService);
@@ -117,8 +127,6 @@ export class HelpSearchSuggestions {
   private readonly state = computed(() => ({
     query: this.query(),
     active: this.active(),
-    type: this.type(),
-    categoryId: this.categoryId(),
   }));
   private readonly matches = toSignal(
     toObservable(this.state).pipe(
@@ -131,8 +139,6 @@ export class HelpSearchSuggestions {
                   publicOnly: true,
                   limit: 4,
                   suggestion: true,
-                  type: state.type,
-                  categoryId: state.categoryId,
                 }),
               ),
               map(({ data }) => ({ state, data })),
