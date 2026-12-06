@@ -52,7 +52,8 @@ function configureMysql() {
       'MYSQL_PASSWORD=' + secret(),
       'MYSQL_ROOT_PASSWORD=' + secret(),
       'JWT_SECRET=' + secret(),
-      'MYSQL_SEED_SAMPLE=true',
+      'MYSQL_IMPORT_FAQ=true',
+      'MYSQL_IMPORT_BLOG=true',
       '',
     ].join('\n'), { flag: 'wx', mode: 0o600 });
   } catch (error) {

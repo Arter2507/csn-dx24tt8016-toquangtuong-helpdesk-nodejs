@@ -1,8 +1,31 @@
-name: tram-meo
+name: tram-ho-tro
+
+x-logging: &rotated-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   db:
+    restart: unless-stopped
+    logging: *rotated-logs
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
     image: mysql:8.4
+    command:
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=100
+      - --performance-schema=OFF
+      - --binlog-expire-logs-seconds=259200
     environment:
       MYSQL_DATABASE: "${MYSQL_DATABASE:-helpdesk}"
       MYSQL_USER: "${MYSQL_USER:-helpdesk_app}"
@@ -18,12 +41,25 @@ services:
       start_period: 15s
 
   backend:
+    restart: unless-stopped
+    logging: *rotated-logs
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.2"
+          memory: 128M
     build:
       context: ../src/backend
       dockerfile: ../../docker/backend.Dockerfile
     init: true
     command: ["sh", "-c", "node scripts/docker-init-db.js && exec node --watch --watch-preserve-output src/server.js"]
     environment:
+      NODE_OPTIONS: "--max-old-space-size=384"
       NODE_ENV: development
       HOST: 0.0.0.0
       PORT: "3000"
@@ -34,7 +70,9 @@ services:
       DB_USER: "${MYSQL_USER:-helpdesk_app}"
       DB_PASSWORD: "${MYSQL_PASSWORD:?Run pnpm dev or set MYSQL_PASSWORD in docker/.env}"
       JWT_SECRET: "${JWT_SECRET:?Run pnpm dev or set JWT_SECRET in docker/.env}"
-      MYSQL_SEED_SAMPLE: "${MYSQL_SEED_SAMPLE:-true}"
+      SMTP_ENCRYPTION_KEY: "${SMTP_ENCRYPTION_KEY:-}"
+      MYSQL_IMPORT_FAQ: "${MYSQL_IMPORT_FAQ:-true}"
+      MYSQL_IMPORT_BLOG: "${MYSQL_IMPORT_BLOG:-true}"
       CORS_ORIGIN: "${CORS_ORIGIN:-http://127.0.0.1:${FRONTEND_PORT:-4200}}"
       UPLOAD_DIR: /data/uploads
       BACKUP_DIR: /data/backups
@@ -72,6 +110,9 @@ services:
           path: ../src/backend/scripts
           target: /app/scripts
         - action: sync+restart
+          path: ../src/backend/data
+          target: /app/data
+        - action: sync+restart
           path: ../src/backend/sql
           target: /app/sql
         - action: rebuild
@@ -82,18 +123,37 @@ services:
           path: ../src/backend/pnpm-workspace.yaml
 
   frontend:
+    restart: unless-stopped
+    logging: *rotated-logs
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "${DEV_FRONTEND_MEMORY:-2560M}"
+        reservations:
+          cpus: "0.1"
+          memory: 64M
     build:
       context: ../src/frontend
       dockerfile: ../../docker/frontend.Dockerfile
       target: development
     init: true
     environment:
+      NODE_OPTIONS: "--max-old-space-size=${DEV_FRONTEND_HEAP_MB:-1536}"
       DEV_PUBLIC_PORT: "${FRONTEND_PORT:-4200}"
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-4200}:4200"
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
     develop:
       watch:
         - action: sync

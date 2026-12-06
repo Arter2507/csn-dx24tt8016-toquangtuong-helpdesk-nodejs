@@ -43,8 +43,10 @@ Khởi động lại `pnpm dev` một lần khi cập nhật chính file Compose
 ### Dữ liệu và cấu hình
 
 - Lần đầu chạy MySQL, script tạo mật khẩu và khóa JWT ngẫu nhiên vào `docker/.env` nếu file chưa có. File này hợp nhất cấu hình Compose. [Các biến hỗ trợ](.env.example)
-- `MYSQL_SEED_SAMPLE=true` nạp tài khoản, 10 phiếu và 7 nhiệm vụ khi khởi tạo database local trống. Nếu bộ tài khoản mẫu đã có, quá trình seed chỉ bổ sung các bản ghi rà soát còn thiếu. Các giá trị mẫu dùng để thử bộ lọc và lịch. [Tài khoản mẫu](../README.md#tài-khoản-mẫu)
-- FAQ mẫu được nạp khi cơ sở dữ liệu phát triển có tài khoản mẫu, chế độ nạp mẫu đang bật và bảng FAQ chưa từng có bài. Bài do quản trị viên tạo hoặc lưu trữ vẫn được giữ. Tên dự án Compose `tram-meo` là mã kỹ thuật dùng để nhận diện các volume đang có.
+- `MYSQL_IMPORT_FAQ=true` nhập 60 bài FAQ. Lần nhập sau giữ bài đã sửa hoặc lưu trữ dựa theo mã nguồn của bài.
+- `MYSQL_IMPORT_BLOG=true` nhập 30 bài Tin tức & Hướng dẫn. Chạy lại bỏ qua mã nguồn đã có, kể cả bài đã lưu trữ.
+- Giới hạn mặc định MySQL 1 CPU/768 MB, Express 1 CPU/512 MB, frontend dev 0,5 CPU/2560 MB và Caddy production 0,5 CPU/256 MB.
+- Dự án Compose local mang tên `tram-ho-tro`. MySQL dùng volume `tram-ho-tro_mysql_data`.
 - Named volumes `mysql_data`, `uploads` và `backups` lần lượt giữ database, tệp của API MySQL và bản sao ZIP. `pnpm stop` giữ các volume này.
 - MySQL trong Docker khởi tạo volume riêng. Nếu đang có dữ liệu trên MySQL cài trực tiếp, dùng quy trình chuyển dữ liệu riêng trước khi chuyển sang volume Docker.
 - Các cổng ứng dụng chỉ lắng nghe trên loopback của máy host. Docker setup này dùng cho phát triển cục bộ.
@@ -150,3 +152,36 @@ Sau khi database báo healthy, chạy migration từ `src/backend` bằng `pnpm 
 ### 6. Kết luận
 
 Docker có giá trị thực tế nhất với dự án hiện tại ở việc cung cấp **MySQL local có phiên bản và dữ liệu nhất quán**. Giữ frontend/backend chạy pnpm trước; chỉ container hóa toàn hệ thống khi cần chạy demo một lệnh, kiểm thử CI hoặc triển khai trên nền tảng yêu cầu Docker.
+
+### Tài khoản và bộ dữ liệu kho tri thức
+
+Tạo tài khoản quản trị theo [hướng dẫn tạo quản trị viên](production.md). Với Compose local, dùng `docker/.env` và `docker/compose.yaml` cho lệnh tương ứng.
+
+Chạy `docker compose --env-file docker/.env -f docker/compose.yaml exec backend pnpm db:faq` để nhập lại FAQ. Đổi lệnh con thành pnpm db:blog để nhập lại bộ Tin tức & Hướng dẫn. Khi cần nạp dữ liệu kiểm thử vào MySQL riêng, tắt cả MYSQL_IMPORT_FAQ và MYSQL_IMPORT_BLOG trước lần khởi động đầu và chạy `pnpm db:sample` trong container backend.
+
+### Cấu hình email
+
+Quản trị viên mở **Cài đặt → Cấu hình Email (SMTP)** để lưu thông tin máy chủ, kiểm tra kết nối, gửi email thử, bật tắt sự kiện và xem nhật ký. Khi chưa lưu cấu hình trong MySQL, backend đọc các biến `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` và `MAIL_FROM` từ môi trường.
+
+Mật khẩu SMTP lưu trong MySQL được mã hóa AES-256-GCM. Giữ `SMTP_ENCRYPTION_KEY` ổn định giữa các lần khởi động và sao lưu khóa cùng quy trình khôi phục. Nếu chưa đặt khóa riêng, backend dùng `JWT_SECRET` để dẫn xuất khóa. Sau khi thay khóa, nhập lại mật khẩu SMTP.
+
+[Schema MySQL đầy đủ](../src/backend/sql/tram-ho-tro-schema.sql) dành cho database trống khi cần chạy SQL trực tiếp. Docker dùng Prisma migration. Hai file `legacy-*-schema.sql` là bản SQL theo phân hệ cũ, dành cho tra cứu.
+
+### Giới hạn tài nguyên
+
+MySQL giới hạn 768 MB, backend 512 MB, frontend Caddy 256 MB. Mỗi container giữ tối đa ba file log 10 MB và có `/tmp` trong RAM tối đa 64 MB. MySQL dùng buffer pool 256 MB và giữ binary log trong ba ngày. Dữ liệu MySQL, upload và sao lưu nằm trên volume riêng.
+
+Frontend phát triển biên dịch Angular và theo dõi mã nguồn, nên dùng giới hạn riêng `DEV_FRONTEND_MEMORY` và `DEV_FRONTEND_HEAP_MB`. Mặc định 2560 MB cho container và 1536 MB heap Node.
+
+
+### Dữ liệu vận hành giả lập năm 2026
+
+Trong môi trường phát triển, chạy pnpm dev để áp dụng migration và khởi tạo tiền tố mã phiếu mặc định theo danh mục. Quy tắc đã lưu và mã các phiếu hiện có được giữ theo giá trị đang dùng.
+
+Chạy lệnh dưới đây từ thư mục gốc dự án để nạp bộ dữ liệu vận hành cho tổ chức có ID 1. Có thể thay 1 bằng ID tổ chức khác. Tổ chức cần Quản trị viên, Nhân viên, Điều phối viên và ít nhất hai kỹ thuật viên đang hoạt động, có phạm vi chuyên môn phù hợp.
+
+```powershell
+docker compose --env-file docker/.env -f docker/compose.yaml exec backend pnpm db:operations-2026 1
+```
+
+Bộ seed tạo 50 phiếu từ tháng 1 đến ngày 05/12/2026, gồm 30 phiếu đã đóng, 6 đang chờ phản hồi, 8 đang xử lý và 6 mới chưa phân công. Tháng 1–10 có 3–4 phiếu/tháng. Tháng 11 và tháng 12 có 8 phiếu mỗi tháng để tập trung các tình huống đang xử lý và chưa phân công. Bộ dữ liệu gồm 12 chuyển tuyến, 30 đánh giá, mốc SLA và 18 nhiệm vụ liên kết. Dữ liệu tham chiếu nhân sự hiện có. Chạy lại bỏ qua phiếu đã nhập, kể cả phiếu đã lưu trữ. Các phiếu giả lập giữ cảnh báo ở trạng thái đã ghi nhận để tránh phát thông báo lịch sử.

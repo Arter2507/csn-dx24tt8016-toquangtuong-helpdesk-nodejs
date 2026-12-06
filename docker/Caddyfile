@@ -1,5 +1,5 @@
 {$APP_DOMAIN} {
-	@compressible not path /api/v1/notifications/stream
+	@compressible not path /api/v1/notifications/stream /api/v1/system-monitor/stream
 	encode @compressible zstd gzip
 	header X-Content-Type-Options nosniff
 
@@ -15,4 +15,10 @@
 			file_server
 		}
 	}
+}
+
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	root * /srv
+	file_server
 }
