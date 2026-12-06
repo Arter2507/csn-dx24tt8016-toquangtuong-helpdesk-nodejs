@@ -8,10 +8,10 @@ export async function accountsDirectory(req, res) {
   const { id, organizationId } = req.account;
   const scope = ticketParticipantScope(req.account, 't');
   const [rows] = await pool.execute(
-    `SELECT u.id, u.full_name AS fullName, u.is_active AS isActive, m.role, COALESCE(unit.name, m.department) AS department, m.position
+    `SELECT u.id, u.full_name AS fullName, (u.is_active AND m.status = 'ACTIVE') AS isActive, m.role, COALESCE(unit.name, m.department) AS department, m.position
      FROM users u JOIN organization_members m ON m.user_id = u.id
      LEFT JOIN organization_units unit ON unit.organization_id = m.organization_id AND unit.id = m.unit_id
-     WHERE m.organization_id = ? AND (u.id = ? OR (? AND m.role = 'TECHNICIAN') OR EXISTS (
+     WHERE m.organization_id = ? AND (u.id = ? OR (? AND m.role = 'TECHNICIAN' AND m.status = 'ACTIVE') OR EXISTS (
        SELECT 1 FROM tickets t WHERE t.archived_at IS NULL AND (u.id = t.requester_id OR u.id = t.assignee_id)
          AND t.requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
          AND ${scope.sql}

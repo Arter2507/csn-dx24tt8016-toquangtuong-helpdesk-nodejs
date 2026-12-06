@@ -59,7 +59,7 @@ async function find(req) {
     `SELECT u.phone, p.details, p.avatar_mime AS avatarMime, COALESCE(unit.name, m.department) AS department,
        m.position AS jobTitle, unit.work_location AS location, r.description AS roleDescription, d.description AS defaultRoleDescription
      FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
-     JOIN organization_members m ON m.user_id = u.id
+     LEFT JOIN organization_members m ON m.user_id = u.id AND m.status = 'ACTIVE'
      LEFT JOIN organization_units unit ON unit.organization_id = m.organization_id AND unit.id = m.unit_id
      LEFT JOIN access_roles r ON r.id = m.access_role_id AND r.organization_id = m.organization_id AND r.archived_at IS NULL
      LEFT JOIN default_access_roles d ON d.organization_id = m.organization_id AND d.role = CAST(m.role AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci
@@ -81,6 +81,22 @@ function response({ account, profile }) {
 
 export const profileRoutes = Router();
 profileRoutes.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+const themeInput = z.object({
+  appearance: z.enum(['light','dark','system']),
+  palette: z.enum(['none','glass','navy','peach','rose','lavender','sage','honey','smoke','teal','charcoal','ivory','ash']),
+  lightSky: z.number().int().min(1).max(4),
+  darkSky: z.number().int().min(1).max(5),
+}).strict();
+profileRoutes.get('/theme', async (req, res) => {
+  if (!req.account) throw new AppError(401,'UNAUTHENTICATED');
+  const [[row]] = await pool.execute('SELECT theme_settings AS theme FROM users WHERE id=?',[req.account.id]);
+  res.json({ success:true, data:row?.theme ?? null, meta:null });
+});
+profileRoutes.put('/theme', validate(themeInput,'body'), async (req,res) => {
+  if (!req.account) throw new AppError(401,'UNAUTHENTICATED');
+  await pool.execute('UPDATE users SET theme_settings=? WHERE id=?',[JSON.stringify(req.validated.body),req.account.id]);
+  res.sendStatus(204);
+});
 profileRoutes.get('/', async (req, res) => {
   res.json({ success: true, data: response(await find(req)), meta: null });
 });

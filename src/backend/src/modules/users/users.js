@@ -1,6 +1,7 @@
+import { config } from '../../configs/env.js';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
-export const roles = ['USER', 'TECHNICIAN', 'ADMIN'];
+export const roles = ['USER', 'TECHNICIAN', 'DISPATCHER', 'ADMIN'];
 const fields = {
   fullName: z.string().trim().min(1).max(150),
   email: z.email().max(254).transform(email => email.toLowerCase()),
@@ -11,11 +12,9 @@ export const userUpdate = z.union([
   z.object({ ...fields, isActive: z.boolean() }).strict(),
   z.object({ isActive: z.boolean() }).strict(),
 ]);
-export const users = [
-  { id: 1, fullName: 'Người gửi mẫu', email: 'user@example.test', role: 'USER', isActive: true },
-  { id: 2, fullName: 'Kỹ thuật viên mẫu', email: 'tech@example.test', role: 'TECHNICIAN', isActive: true },
-  { id: 3, fullName: 'Quản trị mẫu', email: 'admin@example.test', role: 'ADMIN', isActive: true }
-];
+export const users = config.dataSource === 'demo'
+  ? structuredClone((await import('../../../test/fixtures/demo-data.js')).users)
+  : [];
 function checkEmail(email, id) {
   if (users.some(user => user.email === email && user.id !== id)) {
     throw new AppError(409, 'CONFLICT', 'Email đã tồn tại');

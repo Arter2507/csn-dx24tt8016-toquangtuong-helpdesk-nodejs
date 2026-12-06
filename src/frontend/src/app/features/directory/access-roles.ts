@@ -1,3 +1,4 @@
+import { TableToolbar } from '../../shared/ui/work-surfaces';
 import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -50,6 +51,7 @@ const groups = [
     ],
   ],
   ['task', ['task:list', 'task:edit']],
+  ['bot_scenarios', ['scenario:list', 'scenario:write', 'scenario:manage']],
   ['knowledge', ['knowledge:list', 'knowledge:contribute', 'knowledge:review']],
   [
     'member',
@@ -66,7 +68,7 @@ const groups = [
   ],
   [
     'configuration',
-    ['report:list', 'settings:sla', 'settings:numbering', 'category:manage', 'roles:manage'],
+    ['report:list', 'settings:sla', 'settings:numbering', 'category:manage', 'roles:manage', 'organization:edit'],
   ],
 ] as const;
 
@@ -82,7 +84,7 @@ type Draft = {
 };
 
 @Component({
-  imports: [FormsModule, RouterLink, Translate, DropdownMenu, BaseDrawer],
+  imports: [TableToolbar, FormsModule, RouterLink, Translate, DropdownMenu, BaseDrawer],
   templateUrl: './access-roles.html',
   styleUrl: './access-roles.css',
 })
@@ -108,8 +110,7 @@ export class AccessRoles {
   readonly replacements = computed(() => {
     const data = this.catalog();
     const target = this.target();
-    const rankAllows = (role: MemberRole) =>
-      role !== 'OWNER' && (role !== 'ADMIN' || this.session.hasRole('OWNER'));
+    const rankAllows = (role: MemberRole) => role !== 'ADMIN' || this.session.can('roles:manage');
     return [
       ...(data?.defaults ?? [])
         .filter((row) => row.active && row.role !== target?.role && rankAllows(row.role))
@@ -152,7 +153,7 @@ export class AccessRoles {
         name,
         description: role.description,
         permissions: [...role.permissions],
-        baseRole: copy && role.role === 'OWNER' ? 'ADMIN' : role.role,
+        baseRole: role.role,
         defaultRole: copy ? undefined : role.role,
       };
     } else
@@ -275,7 +276,7 @@ export class AccessRoles {
     const [group, action] = key.split(':');
     return group === 'ticket' && action === 'claim'
       ? this.i18n.text('permission_ticket_claim')
-      : ['task', 'knowledge', 'department', 'member'].includes(group)
+      : ['task', 'knowledge', 'department', 'member', 'scenario'].includes(group)
         ? this.i18n.text('permission_' + group + '_' + action)
         : this.i18n.text('permission_' + action);
   }

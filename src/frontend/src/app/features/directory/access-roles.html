@@ -7,9 +7,7 @@
     <a class="secondary" routerLink="/admin-management/categories"
       ><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'back_to_catalog' | t }}</a
     >
-    <button class="primary" type="button" [disabled]="busy() || !catalog()" (click)="edit()">
-      <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'access_role_add' | t }}
-    </button>
+
   </div>
 </header>
 
@@ -21,7 +19,18 @@
 }
 @if (catalog(); as data) {
   <section class="panel iam-panel">
-    <h2>{{ 'access_roles_custom' | t }}</h2>
+    <header appTableToolbar>
+      <h2>{{ 'access_roles_custom' | t }}</h2>
+      <div class="toolbar-actions">
+        <button type="button" class="icon-button refresh-icon" (click)="load()"
+          [attr.aria-label]="'refresh_data' | t" [title]="'refresh_data' | t">
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
+        <button class="primary" data-table-primary type="button" [disabled]="busy() || !catalog()" (click)="edit()">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'access_role_add' | t }}
+        </button>
+      </div>
+    </header>
     @if (data.roles.length) {
       <div class="table-scroll">
         <table class="data-table role-table">
@@ -117,7 +126,7 @@
                   <button class="row-menu-item" type="button" (click)="edit(role, false, true)">
                     {{ 'access_role_clone' | t }}
                   </button>
-                  @if (role.role !== 'OWNER' && role.role !== 'ADMIN') {
+                  @if (role.role !== 'ADMIN') {
                     <button class="row-menu-item" type="button" (click)="changeState(role)">
                       {{ (role.active ? 'deactivate_action' : 'activate_action') | t }}
                     </button>

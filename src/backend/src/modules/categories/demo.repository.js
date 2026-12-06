@@ -1,13 +1,11 @@
+import { config } from '../../configs/env.js';
 import { AppError } from '../../shared/errors.js';
 import { assertCategoryTree } from './hierarchy.js';
 
-let rows = [
-  { id: 1, code: 'SOFTWARE', name: 'Phần mềm', isActive: true },
-  { id: 2, code: 'HARDWARE', name: 'Phần cứng', isActive: true },
-  { id: 3, code: 'NETWORK', name: 'Mạng', isActive: true },
-  { id: 4, code: 'ACCOUNT', name: 'Tài khoản', isActive: true }
-];
-let nextId = 5;
+let rows = config.dataSource === 'demo'
+  ? structuredClone((await import('../../../test/fixtures/demo-data.js')).categories)
+  : [];
+let nextId = rows.length + 1;
 export const demoRepository = {
   batchState(ids, isActive) {
     const selected = rows.filter(row => ids.includes(row.id));

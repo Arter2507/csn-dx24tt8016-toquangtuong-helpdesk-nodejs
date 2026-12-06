@@ -8,7 +8,7 @@ import { insertEvent } from '../tickets/mysql.repository.js';
 import { publishTickets } from '../notifications/inbox.js';
 import { manageOrganization } from './members.repository.js';
 import {
-  canManage, customPermissions, dataScopes, defaultPermissions, isAdmin, memberRoles, permissionsByRole, scopedPermissions,
+  canAssignRole, canManage, customPermissions, dataScopes, defaultPermissions, isAdmin, memberRoles, permissionsByRole, scopedPermissions,
   requireAdmin, requirePermission,
 } from './permissions.js';
 
@@ -88,7 +88,7 @@ const state = z.object({
 accessRoleRoutes.put('/default/:role/state', validate(params, 'params'), validate(state, 'body'), async (req, res) => {
   const { role } = req.validated.params;
   const { active, replacementRole, replacementAccessRoleId } = req.validated.body;
-  if (role === 'OWNER' || role === 'ADMIN') throw invalid();
+  if (role === 'ADMIN') throw invalid();
   await manageOrganization(req.account, async (conn, actor, org) => {
     if (!active) {
       const [members] = await conn.execute(`SELECT user_id AS id FROM organization_members
@@ -101,7 +101,7 @@ accessRoleRoutes.put('/default/:role/state', validate(params, 'params'), validat
           target = custom?.role;
         }
         if (!target) throw new AppError(409, 'ACCESS_ROLE_REPLACEMENT_REQUIRED');
-        if (!canManage(actor, target) || !replacementAccessRoleId && target === role) throw invalid();
+        if (!canAssignRole(actor, target) || !replacementAccessRoleId && target === role) throw invalid();
         if (!replacementAccessRoleId) {
           const [[builtIn]] = await conn.execute(
             'SELECT is_active AS active FROM default_access_roles WHERE organization_id=? AND role=?', [org.id, target]);
