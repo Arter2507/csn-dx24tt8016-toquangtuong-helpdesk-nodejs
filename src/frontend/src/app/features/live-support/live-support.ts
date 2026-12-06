@@ -1,3 +1,4 @@
+import { ArticleContent } from '../knowledge/article-content';
 import { SurfaceCard } from '../../shared/ui/work-surfaces';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import {
@@ -23,7 +24,9 @@ import { silentRequest } from '../../core/http/network-progress';
 import { I18n, Translate, errorKey } from '../../core/i18n/i18n';
 import { Session } from '../../core/auth/session';
 import { KnowledgeLinks } from '../knowledge/knowledge-links';
-import { Article } from '../knowledge/knowledge.service';
+import { Article, ArticleType, articlePath } from '../knowledge/knowledge.service';
+import { Attachment } from '../../shared/data/workspace.types';
+import { EntityMark } from '../../shared/ui/entity-mark';
 import { QuickTicket } from '../workspace/quick-ticket';
 import { Notifications } from '../notifications/notifications';
 import { WorkspaceService } from '../../shared/data/workspace.service';
@@ -34,12 +37,14 @@ interface Chat {
   id: number;
   requesterName: string;
   dispatcherName: string | null;
+  dispatcherHasAvatar?: boolean;
+  dispatcherOnline?: boolean;
   state: ChatState;
   expiresAt: string;
   ticketId: number | null;
   ticketCode: string | null;
   rating: number | null;
-  closeReason: 'IDLE' | 'DISPATCHER' | 'CONVERTED' | 'BOT_RESOLVED' | null;
+  closeReason: 'IDLE' | 'DISPATCHER' | 'CONVERTED' | 'BOT_RESOLVED' | 'REQUESTER' | null;
   createdAt: string;
 }
 interface Message {
@@ -49,6 +54,9 @@ interface Message {
   createdAt: string;
   articleId?: number | null;
   articleTitle?: string | null;
+  articleType?: ArticleType;
+  attachments?: Attachment[] | null;
+  quickReplies?: { label: string }[];
 }
 interface ChatDetail {
   session: Chat;
@@ -66,6 +74,7 @@ const normalize = (text: string) =>
 
 @Component({
   imports: [
+    ArticleContent,
     SurfaceCard,
     CustomSelect,
     Translate,
@@ -74,6 +83,7 @@ const normalize = (text: string) =>
     DatePipe,
     KnowledgeLinks,
     QuickTicket,
+    EntityMark,
   ],
   templateUrl: './live-support.html',
   styleUrl: './live-support.css',
@@ -100,7 +110,7 @@ export class LiveSupportPage implements OnInit {
   readonly query = signal('');
   readonly requesterHistory = signal<'active' | 'closed'>('active');
   private historyChosen = false;
-  readonly botTopics = ['network', 'account', 'software', 'hardware'];
+  readonly botTopics = ['network', 'account', 'software', 'hardware', 'printer'];
   chooseHistory(state: 'active' | 'closed') {
     this.historyChosen = true;
     this.requesterHistory.set(state);
@@ -151,6 +161,7 @@ export class LiveSupportPage implements OnInit {
     return !!chat && chat.state !== 'CLOSED' && Date.parse(chat.expiresAt) - this.now() <= 120000;
   });
   body = '';
+  files: File[] = [];
   readonly initialQuestion = signal('');
   readonly title = signal('');
   categoryId = 0;
@@ -212,7 +223,10 @@ export class LiveSupportPage implements OnInit {
       this.loading.set(false);
       return;
     }
-    if (!this.dispatch()) this.initialQuestion.set(this.route.snapshot.queryParamMap.get('q')?.trim().slice(0, 2000) ?? '');
+    if (!this.dispatch())
+      this.initialQuestion.set(
+        this.route.snapshot.queryParamMap.get('q')?.trim().slice(0, 2000) ?? '',
+      );
     if (this.dispatch()) {
       const id = Number(this.route.snapshot.queryParamMap.get('chat'));
       if (Number.isSafeInteger(id) && id > 0) this.selected.set(id);
@@ -336,6 +350,7 @@ export class LiveSupportPage implements OnInit {
     const conversion = this.conversion()?.nativeElement;
     if (conversion) conversion.open = false;
     this.body = '';
+    this.files = [];
     this.title.set('');
     this.routingCategory(0);
   }
@@ -398,7 +413,7 @@ export class LiveSupportPage implements OnInit {
   }
 
   insertGuide(article: Article) {
-    const line = article.title + '\n/help-center/knowledge/' + article.id;
+    const line = article.title + '\n' + articlePath(article);
     const next = [this.body.trimEnd(), line].filter(Boolean).join('\n\n');
     if (next.length > 2000) return;
     this.body = next;
@@ -406,7 +421,7 @@ export class LiveSupportPage implements OnInit {
   }
 
   guideParts(body: string) {
-    return body.split(/(\/help-center\/knowledge\/\d+)(?=\s|$)/g);
+    return body.split(/(\/help-center\/(?:knowledge|faq|guides)\/\d+(?:-[a-z0-9-]+)?)(?=\s|$)/g);
   }
 
   start() {
@@ -423,8 +438,62 @@ export class LiveSupportPage implements OnInit {
     });
   }
 
+  articleLink(message: Message) {
+    return articlePath({
+      id: Number(message.articleId),
+      title: message.articleTitle ?? '',
+      contentType: message.articleType ?? 'GUIDE',
+    });
+  }
+
+  attachmentUrl(message: Message, file: Attachment) {
+    return this.path() + '/messages/' + message.id + '/attachments/' + file.id;
+  }
+
+  dispatcherAvatar(chat: Chat) {
+    return !this.transcript() && chat.dispatcherHasAvatar ? base + '/' + chat.id + '/avatar' : '';
+  }
+
+  addFiles(event: Event) {
+    const picker = event.target as HTMLInputElement;
+    const selected = [...this.files, ...Array.from(picker.files ?? [])];
+    picker.value = '';
+    this.error.set('');
+    if (selected.length > 5 || selected.reduce((n, file) => n + file.size, 0) > 50_000_000) {
+      this.error.set(selected.length > 5 ? 'api_ATTACHMENT_COUNT' : 'api_ATTACHMENT_SIZE');
+      return;
+    }
+    this.files = selected;
+  }
+
+  onComposerKey(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229)
+      return;
+    event.preventDefault();
+    this.sendMessage();
+  }
+
+  sendMessage() {
+    const body = this.body.trim();
+    if (!body && !this.files.length) return;
+    if (!this.files.length) return this.action('messages', { body });
+    const form = new FormData();
+    form.append('ticket', JSON.stringify({ body }));
+    for (const file of this.files) form.append('attachments', file, file.name);
+    this.action('messages', form);
+  }
+
   action(
-    action: 'handoff' | 'claim' | 'close' | 'messages' | 'rate' | 'convert' | 'resolve-bot',
+    action:
+      | 'handoff'
+      | 'claim'
+      | 'close'
+      | 'messages'
+      | 'rate'
+      | 'convert'
+      | 'resolve-bot'
+      | 'quick-reply'
+      | 'end',
     fields: object = {},
   ) {
     if (!this.selected()) return;
@@ -433,12 +502,14 @@ export class LiveSupportPage implements OnInit {
       await firstValueFrom(this.http.post(path + '/' + action, fields));
       if (action === 'messages' && this.path() === path) {
         this.body = '';
+        this.files = [];
         clearTimeout(this.typingTimer);
         if (this.lastTypingAt) this.sendTyping(false);
         this.scrollToLatest = true;
       }
       if (action === 'claim' && this.path() === path) this.tab.set('mine');
-      if (action === 'resolve-bot' && this.path() === path) this.requesterHistory.set('closed');
+      if ((action === 'resolve-bot' || action === 'end') && this.path() === path)
+        this.requesterHistory.set('closed');
     });
   }
 

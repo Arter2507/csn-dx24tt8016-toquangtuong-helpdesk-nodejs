@@ -1,0 +1,415 @@
+<header class="page-heading scenario-heading">
+  <div>
+    <h1>{{ 'bot_scenarios' | t }}</h1>
+    <p>{{ 'scenario_intro' | t }}</p>
+  </div>
+</header>
+@if (notice()) {
+  <p class="notice success" role="status">{{ notice() | t }}</p>
+}
+@if (error()) {
+  <p class="notice error" role="alert">{{ error() | t }}</p>
+}
+<section class="panel">
+  <div appTableToolbar>
+  <label class="field scenario-search"
+    >{{ 'search' | t }}
+    <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </label>
+    <div class="toolbar-actions" #tableTools>
+      <button type="button" class="icon-button refresh-icon" (click)="data.reload()"
+        [attr.aria-label]="'refresh_data' | t" [title]="'refresh_data' | t">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      </button>
+  @if (writer()) {
+    <button class="primary" data-table-primary type="button" (click)="open(null, true)">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      {{ (manager() ? 'scenario_create' : 'scenario_propose') | t }}
+    </button>
+  }
+    </div>
+  </div>
+  @if (data.hasValue()) {
+    <div class="table-scroll">
+      <table appDataTable="bot-scenarios" [columnToolbarTarget]="tableTools" [customPreview]="true" (rowPreview)="openById($event)">
+        <thead>
+          <tr>
+            @for (
+              label of [
+                'scenario_name',
+                'category',
+                'scenario_keywords',
+                'scenario_article',
+                'scenario_hits',
+                'status',
+                'actions',
+              ];
+              track label
+            ) {
+              <th scope="col">{{ label | t }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr [attr.data-row-id]="row.id">
+              <th scope="row"><button type="button" class="text-button record-detail-link" (click)="open(row)">{{ row.name }}</button></th>
+              <td>{{ row.category || '—' }}</td>
+              <td>
+                <div class="scenario-tags scenario-tags-compact">
+                  @for (keyword of row.keywords.slice(0, 3); track $index) {
+                    <span class="badge" [title]="keyword">{{ keyword }}</span>
+                  }
+                  @if (row.keywords.length > 3) {
+                    <span class="badge" [title]="row.keywords.slice(3).join(', ')">+{{ row.keywords.length - 3 }}</span>
+                  }
+                </div>
+              </td>
+              <td>{{ row.articleTitle || '—' }}</td>
+              <td>{{ row.hits }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [attr.data-tone]="
+                    row.state === 'ACTIVE'
+                      ? 'success'
+                      : row.state === 'PROPOSED'
+                        ? 'warning'
+                        : 'neutral'
+                  "
+                  >{{ 'scenario_state_' + row.state | t }}</span
+                >
+              </td>
+              <td>
+                <div class="row-actions split">
+                  <button class="row-action-open" type="button" (click)="open(row)">
+                    {{ 'details' | t }}
+                  </button>
+                  @if (canEdit(row) || manager()) {
+                    <button
+                      class="row-menu-trigger"
+                      type="button"
+                      [attr.popovertarget]="'scenario-actions-' + row.id"
+                      [attr.aria-label]="'actions' | t"
+                    >
+                      <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div
+                      class="row-menu-panel scenario-popup"
+                      [id]="'scenario-actions-' + row.id"
+                      popover="auto"
+                      #menu
+                    >
+                      @if (canEdit(row)) {
+                        <button
+                          class="row-menu-item"
+                          type="button"
+                          (click)="menu.hidePopover(); open(row, true)"
+                        >
+                          {{
+                            (manager() || row.state === 'PROPOSED'
+                              ? 'edit'
+                              : 'scenario_propose_edit'
+                            ) | t
+                          }}
+                        </button>
+                      }
+                      @if (manager()) {
+                        <button
+                          class="row-menu-item"
+                          type="button"
+                          (click)="
+                            menu.hidePopover();
+                            state(row, row.state === 'ACTIVE' ? 'DISABLED' : 'ACTIVE')
+                          "
+                        >
+                          {{
+                            (row.state === 'ACTIVE'
+                              ? 'scenario_disable'
+                              : row.state === 'PROPOSED'
+                                ? 'scenario_approve'
+                                : 'scenario_enable'
+                            ) | t
+                          }}
+                        </button>
+                        <button
+                          class="row-menu-item is-danger"
+                          type="button"
+                          (click)="menu.hidePopover(); state(row, 'ARCHIVED')"
+                        >
+                          {{ 'delete_action' | t }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">{{ 'no_matching_results' | t }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (data.error()) {
+    <p class="notice error" role="alert">{{ formatError(data.error()) | t }}</p>
+    <button type="button" class="secondary" (click)="data.reload()">{{ 'try_again' | t }}</button>
+  } @else {
+    <p role="status">{{ 'loading' | t }}</p>
+  }
+</section>
+
+<dialog
+  appBaseDrawer
+  #drawer
+  #base="baseDrawer"
+  class="scenario-drawer"
+  [dirty]="dirty"
+  [attr.aria-label]="'bot_scenarios' | t"
+>
+  <form class="drawer-workflow" (ngSubmit)="save()" data-drawer-save>
+    <header class="drawer-header">
+      <h2>{{ selected()?.name || ((manager() ? 'scenario_create' : 'scenario_propose') | t) }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'close' | t"
+        (click)="base.close()"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="drawer-body scenario-workspace">
+      <div class="stack">
+        @if (error()) {
+          <p class="notice error" role="alert">{{ error() | t }}</p>
+        }
+        @if (editing()) {
+          <div class="scenario-fields">
+            <label class="field"
+              >{{ 'scenario_name' | t }}
+              <input name="name" [(ngModel)]="draft.name" maxlength="120" required />
+            </label>
+            <label class="field"
+              >{{ 'category' | t }}
+              <select
+                appCustomSelect
+                name="category"
+                [(ngModel)]="draft.categoryId"
+                data-searchable
+              >
+                <option [ngValue]="null">{{ 'optional' | t }}</option>
+                @if (categories.hasValue()) {
+                  @for (category of categories.value().data; track category.id) {
+                    <option [ngValue]="category.id">{{ category.name }}</option>
+                  }
+                }
+              </select>
+            </label>
+          </div>
+          <app-keyword-field
+            label="scenario_keywords"
+            [source]="draft.name"
+            [(values)]="draft.keywords"
+            [limit]="20"
+            [maxLength]="60"
+          />
+          <app-article-editor
+            [draft]="responseDraft"
+            label="scenario_response"
+            [compact]="true"
+            [allowImages]="false"
+            [contentLimit]="2000"
+            (contentChange)="draft.response = $event"
+          />
+          <details class="scenario-language">
+            <summary>{{ 'scenario_english' | t }}</summary>
+            <label class="field visually-hidden" for="response-en">{{ 'scenario_response_en' | t }}</label>
+            <textarea id="response-en" name="responseEn" [(ngModel)]="draft.responseEn"
+              maxlength="2000" rows="3"></textarea>
+          </details>
+          <app-article-select [initial]="initialArticle()" [(value)]="draft.articleId" />
+          <fieldset class="scenario-reply-list">
+            <legend>{{ 'live_support_quick' | t }}</legend>
+            @for (reply of draft.quickReplies; track reply) {
+              <div
+                class="scenario-reply"
+                (dragover)="$event.preventDefault()"
+                (drop)="dropReply($event, $index)"
+              >
+                <div class="iam-actions">
+                  <span
+                    draggable="true"
+                    class="reply-grip"
+                    (dragstart)="startReplyDrag($event, reply)"
+                    (dragend)="dragged = null"
+                    aria-hidden="true"
+                  >
+                    <i class="bi bi-grip-vertical"></i>
+                  </span>
+                  <button
+                    type="button"
+                    class="icon-button"
+                    [disabled]="$first"
+                    [attr.aria-label]="'scenario_reply_up' | t"
+                    (click)="reorderReply($index, $index - 1)"
+                  >
+                    <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-button"
+                    [disabled]="$last"
+                    [attr.aria-label]="'scenario_reply_down' | t"
+                    (click)="reorderReply($index, $index + 1)"
+                  >
+                    <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <label class="field"
+                  >{{ 'scenario_reply_label' | t
+                  }}<input [name]="'label-' + $index" [(ngModel)]="reply.label" maxlength="100"
+                /></label>
+                <label class="field"
+                  >{{ 'scenario_reply_action' | t }}
+                  <select appCustomSelect [name]="'action-' + $index" [(ngModel)]="reply.action">
+                    @for (action of ['REPLY', 'HANDOFF', 'RESOLVE']; track action) {
+                      <option [value]="action">{{ 'scenario_action_' + action | t }}</option>
+                    }
+                  </select>
+                </label>
+                @if (reply.action === 'REPLY') {
+                  <label class="field"
+                    >{{ 'scenario_response' | t
+                    }}<textarea
+                      [name]="'body-' + $index"
+                      [(ngModel)]="reply.body"
+                      maxlength="2000"
+                      rows="2"
+                    ></textarea>
+                  </label>
+                }
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="draft.quickReplies.splice($index, 1)"
+                >
+                  {{ 'delete_action' | t }}
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              class="secondary scenario-add-reply"
+              [disabled]="draft.quickReplies.length >= 4"
+              (click)="addReply()"
+            >
+              {{ 'scenario_add_reply' | t }}
+            </button>
+          </fieldset>
+        } @else if (selected(); as row) {
+          <div class="scenario-tags">
+            @for (keyword of row.keywords; track $index) {
+              <span class="badge">{{ keyword }}</span>
+            }
+          </div>
+          <p>
+            {{ row.category || '—' }} · {{ 'scenario_state_' + row.state | t }} ·
+            {{ 'scenario_hits' | t }} {{ row.hits }}
+          </p>
+          <app-article-content [body]="row.response" />
+          @if (row.articleTitle) {
+            <p>{{ 'scenario_article' | t }} · {{ row.articleTitle }}</p>
+          }
+          @for (option of row.quickReplies; track $index) {
+            <span class="badge">{{ option.label }}</span>
+          }
+        }
+      </div>
+      @if (editing() || writer() || manager()) {
+        <section class="panel scenario-simulator">
+          <header>
+            <i class="bi bi-robot" aria-hidden="true"></i>
+            <div>
+              <h3>{{ 'live_support_sender_BOT' | t }}</h3>
+              <small>{{ 'scenario_simulator' | t }}</small>
+            </div>
+          </header>
+          <div class="scenario-conversation" role="log">
+            @for (message of previewMessages(); track $index) {
+              <div class="scenario-bubble" [attr.data-side]="message.side">
+                @if (message.key) {
+                  {{ message.text | t }}
+                } @else if (message.side === 'bot') {
+                  <app-article-content [body]="message.text" />
+                } @else {
+                  {{ message.text }}
+                }
+                @if (message.article; as linked) {
+                  <a
+                    class="scenario-linked"
+                    [routerLink]="articlePath(linked)"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <i class="bi bi-book" aria-hidden="true"></i> {{ linked.title }}
+                  </a>
+                }
+              </div>
+            } @empty {
+              <p class="muted">{{ 'scenario_simulator_hint' | t }}</p>
+            }
+          </div>
+          @if (simulation(); as result) {
+            <div class="scenario-tags">
+              @for (option of result.answer?.quickReplies ?? []; track $index) {
+                <button type="button" class="secondary" (click)="playReply(option)">
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+            @if (result.activeMatch) {
+              <small>{{ 'scenario_live_match' | t }} · {{ result.activeMatch }}</small>
+            }
+          }
+          <div class="scenario-chat-input">
+            <textarea
+              name="sample"
+              [(ngModel)]="sample"
+              maxlength="2000"
+              rows="1"
+              [placeholder]="'scenario_sample' | t"
+              [attr.aria-label]="'scenario_sample' | t"
+              (keydown.enter)="sendOnEnter($event)"
+            ></textarea>
+            <button
+              type="button"
+              class="primary icon-button"
+              [attr.aria-label]="'scenario_test' | t"
+              [disabled]="busy() || !sample.trim() || !valid()"
+              (click)="simulate()"
+            >
+              <i class="bi bi-send" aria-hidden="true"></i>
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+    <footer class="drawer-footer">
+      <button type="button" class="secondary" (click)="base.close()">{{ 'close' | t }}</button>
+      @if (editing()) {
+        <button type="submit" class="primary" [disabled]="busy() || !valid()">
+          {{ (manager() ? 'save_changes' : 'scenario_propose') | t }}
+        </button>
+      } @else if (selected(); as row) {
+        @if (canEdit(row)) {
+          <button type="button" class="primary" (click)="open(row, true)">
+            {{ (manager() || row.state === 'PROPOSED' ? 'edit' : 'scenario_propose_edit') | t }}
+          </button>
+        }
+      }
+    </footer>
+  </form>
+</dialog>

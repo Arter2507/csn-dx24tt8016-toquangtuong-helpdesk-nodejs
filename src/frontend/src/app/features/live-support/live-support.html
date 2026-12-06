@@ -121,12 +121,77 @@
     >
       @if (current(); as chat) {
         <div class="live-chat-title">
-          <div>
-            <h2>
-              {{ dispatch() ? chat.requesterName : chat.dispatcherName || ('live_support' | t) }}
-            </h2>
-            <p class="muted">{{ 'live_support_state_' + chat.state | t }}</p>
+          <div class="live-chat-person">
+            <span class="live-person-mark">
+              <app-entity-mark
+                [name]="dispatch() ? chat.requesterName : chat.dispatcherName || ''"
+                [src]="dispatch() ? '' : dispatcherAvatar(chat)"
+                [icon]="!dispatch() && !chat.dispatcherName ? 'bi-robot' : ''"
+              />
+              @if (!dispatch() && (chat.state === 'BOT' || chat.dispatcherOnline)) {
+                <span class="live-online" [attr.aria-label]="'team_chat_online' | t"></span>
+              }
+            </span>
+            <div>
+              <h2>
+                {{
+                  dispatch()
+                    ? chat.requesterName
+                    : chat.dispatcherName || ('live_support_bot_name' | t)
+                }}
+              </h2>
+              <p class="muted">{{ 'live_support_state_' + chat.state | t }}</p>
+            </div>
           </div>
+          @if (
+            !dispatch() && !transcript() && chat.state !== 'CLOSED' && session.can('chat:edit')
+          ) {
+            <div class="live-header-actions">
+              @if (chat.state === 'BOT') {
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="busy()"
+                  [title]="'live_support_solved' | t"
+                  [attr.aria-label]="'live_support_solved' | t"
+                  (click)="action('resolve-bot')"
+                >
+                  <i class="bi bi-check2" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="busy()"
+                  [title]="'live_support_handoff' | t"
+                  [attr.aria-label]="'live_support_handoff' | t"
+                  (click)="action('handoff')"
+                >
+                  <i class="bi bi-headset" aria-hidden="true"></i>
+                </button>
+              }
+              <button
+                type="button"
+                class="icon-button"
+                [disabled]="busy()"
+                [title]="'live_support_close' | t"
+                [attr.aria-label]="'live_support_close' | t"
+                (click)="endConfirm.showModal()"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+            <dialog #endConfirm class="confirm-dialog">
+              <p>{{ 'live_support_end_question' | t }}</p>
+              <div class="iam-actions">
+                <button type="button" class="secondary" (click)="endConfirm.close()">
+                  {{ 'cancel' | t }}
+                </button>
+                <button type="button" class="primary" (click)="endConfirm.close(); action('end')">
+                  {{ 'live_support_close' | t }}
+                </button>
+              </div>
+            </dialog>
+          }
           @if (!transcript() && chat.ticketId) {
             <a class="secondary" [routerLink]="[ticketPath(), chat.ticketId, 'view']">
               {{ chat.ticketCode || ('details' | t) }}
@@ -152,6 +217,14 @@
           <ol class="live-messages" role="log" #messages>
             @for (message of earlier().concat(conversation.messages); track message.id) {
               <li [attr.data-sender]="message.sender">
+                @if (!dispatch() && (message.sender === 'BOT' || message.sender === 'DISPATCHER')) {
+                  <app-entity-mark
+                    class="live-message-avatar"
+                    [name]="chat.dispatcherName || ''"
+                    [src]="message.sender === 'DISPATCHER' ? dispatcherAvatar(chat) : ''"
+                    [icon]="message.sender === 'BOT' ? 'bi-robot' : ''"
+                  />
+                }
                 <strong>{{
                   message.sender === 'REQUESTER'
                     ? chat.requesterName
@@ -160,23 +233,43 @@
                       : ('live_support_sender_' + message.sender | t)
                 }}</strong>
                 <time [attr.datetime]="message.createdAt">{{
-                  message.createdAt | date: 'HH:mm'
+                  message.createdAt | date: 'HH:mm' : '+0700'
                 }}</time>
-                <p>
-                  @for (part of guideParts(message.body); track $index) {
-                    @if ($index % 2 === 1) {
-                      <a [routerLink]="part" target="_blank" rel="noopener">{{
-                        'knowledge_open_article' | t
-                      }}</a>
-                    } @else {
-                      {{ part }}
+                <div>
+                  @if (message.sender === 'BOT' && message.body.startsWith('<!--kb-rich-v1-->')) {
+                    <app-article-content [body]="message.body" />
+                  } @else {
+                    @for (part of guideParts(message.body); track $index) {
+                      @if ($index % 2 === 1) {
+                        <a [routerLink]="part" target="_blank" rel="noopener">{{
+                          'knowledge_open_article' | t
+                        }}</a>
+                      } @else {
+                        <ng-container>{{ part }}</ng-container>
+                      }
                     }
                   }
-                </p>
+                </div>
+                @for (file of message.attachments ?? []; track file.id) {
+                  <a
+                    class="live-file"
+                    [href]="attachmentUrl(message, file)"
+                    [attr.download]="file.name"
+                  >
+                    @if (file.type.startsWith('image/')) {
+                      <img
+                        [src]="attachmentUrl(message, file) + '?preview=1'"
+                        [alt]="file.name"
+                        loading="lazy"
+                      />
+                    }
+                    <span><i class="bi bi-download" aria-hidden="true"></i> {{ file.name }}</span>
+                  </a>
+                }
                 @if (message.articleId && message.articleTitle) {
                   <a
                     class="live-article-card"
-                    [routerLink]="['/help-center/knowledge', message.articleId]"
+                    [routerLink]="articleLink(message)"
                     target="_blank"
                     rel="noopener"
                   >
@@ -237,24 +330,19 @@
                   }
                 </div>
               }
-              <form class="live-send" (ngSubmit)="action('messages', { body: body.trim() })">
-                <label class="field">
-                  {{ 'live_support_message' | t }}
-                  <textarea
-                    name="body"
-                    rows="2"
-                    [ngModel]="body"
-                    (ngModelChange)="updateBody($event)"
-                    required
-                    maxlength="2000"
-                  ></textarea>
-                </label>
-                <button class="primary" type="submit" [disabled]="busy() || !body.trim()">
-                  {{ 'live_support_send' | t }}
-                </button>
-              </form>
               @if (!dispatch() && chat.state === 'BOT') {
-                <div class="live-quick-topics">
+                @let latest = conversation.messages.at(-1);
+                <div class="live-quick-topics" aria-label="{{ 'live_support_quick' | t }}">
+                  @for (reply of latest?.quickReplies ?? []; track $index) {
+                    <button
+                      type="button"
+                      class="secondary"
+                      [disabled]="busy()"
+                      (click)="action('quick-reply', { messageId: latest?.id, option: $index })"
+                    >
+                      {{ reply.label }}
+                    </button>
+                  }
                   @if (conversation.messages.length > 1) {
                     <button
                       type="button"
@@ -275,6 +363,60 @@
                   </button>
                 </div>
               }
+              @if (files.length) {
+                <div class="live-pending-files">
+                  @for (file of files; track $index) {
+                    <button
+                      type="button"
+                      class="secondary"
+                      [disabled]="busy()"
+                      (click)="files.splice($index, 1)"
+                      [attr.aria-label]="('delete_action' | t) + ' ' + file.name"
+                    >
+                      {{ file.name }} ×
+                    </button>
+                  }
+                </div>
+              }
+              <form class="live-send" (ngSubmit)="sendMessage()">
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'attachments' | t"
+                  (click)="upload.click()"
+                >
+                  <i class="bi bi-paperclip" aria-hidden="true"></i>
+                </button>
+                <input
+                  #upload
+                  type="file"
+                  multiple
+                  hidden
+                  accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.log"
+                  (change)="addFiles($event)"
+                />
+                <textarea
+                  name="body"
+                  rows="1"
+                  [ngModel]="body"
+                  (ngModelChange)="updateBody($event)"
+                  [disabled]="busy()"
+                  maxlength="2000"
+                  (keydown)="onComposerKey($event)"
+                  [attr.aria-label]="'live_support_message' | t"
+                  [placeholder]="'live_support_composer_hint' | t"
+                ></textarea>
+                <button
+                  class="primary live-send-icon"
+                  type="submit"
+                  [disabled]="busy() || (!body.trim() && !files.length)"
+                  [title]="'live_support_send' | t"
+                  [attr.aria-label]="'live_support_send' | t"
+                >
+                  <i class="bi bi-send-fill" aria-hidden="true"></i>
+                </button>
+              </form>
             }
             @if (dispatch() && session.can('chat:close') && chat.state === 'HUMAN') {
               <details class="live-convert">

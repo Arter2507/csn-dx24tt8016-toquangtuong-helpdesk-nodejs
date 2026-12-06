@@ -1,4 +1,8 @@
 {
+  "faqSuggestion": {
+    "vi": "Mình tìm thấy một hướng dẫn phù hợp. Bạn có thể mở bài bên dưới để xem cách xử lý.",
+    "en": "I found a relevant guide. Open the article below for the steps."
+  },
   "greeting": {
     "vi": "Chào bạn. Hãy mô tả điều bạn cần hỗ trợ. Bạn cũng có thể chọn Gặp tổng đài viên.",
     "en": "Hi. Tell me what you need help with, or choose Talk to an agent."
@@ -61,8 +65,10 @@
         "ket giay",
         "paper jam",
         "may in",
-        "thiet bi",
-        "printer"
+        "printer",
+        "in an",
+        "driver in",
+        "printer driver"
       ],
       "responses": {
         "vi": "1. Tạm dừng lệnh in và xem thông báo trên máy.\n2. Làm theo hướng dẫn trên thiết bị.\n3. Ghi lại mã máy và vị trí kẹt nếu cần hỗ trợ.",
@@ -81,6 +87,23 @@
       "responses": {
         "vi": "1. Lưu công việc đang làm và mở lại ứng dụng.\n2. Kiểm tra xem sự cố có xảy ra khi thao tác lại không.\n3. Ghi tên ứng dụng, phiên bản và thông báo lỗi.",
         "en": "1. Save your work and reopen the app.\n2. Repeat the action to see whether the issue recurs.\n3. Note the app, version, and error message."
+      }
+    },
+    {
+      "category": "HARDWARE",
+      "patterns": [
+        "laptop",
+        "may tinh xach tay",
+        "man hinh",
+        "pin",
+        "ban phim",
+        "battery",
+        "keyboard",
+        "screen"
+      ],
+      "responses": {
+        "vi": "1. Kiểm tra nguồn và cáp đang kết nối.\n2. Ghi lại đèn báo hoặc thông báo lỗi và cho biết lỗi xảy ra ở phần nào.\n3. Nếu thiết bị nóng bất thường, tắt máy và chọn gặp tổng đài viên.",
+        "en": "1. Check the power and connected cables.\n2. Note any error or indicator light and identify the affected part.\n3. If the device is unusually hot, turn it off and contact an agent."
       }
     }
   ],

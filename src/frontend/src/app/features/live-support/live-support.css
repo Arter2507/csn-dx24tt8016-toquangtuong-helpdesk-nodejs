@@ -308,3 +308,30 @@
     max-height: 75dvh;
   }
 }
+
+.live-chat-person, .live-header-actions { display: flex; align-items: center; gap: .55rem; }
+.live-person-mark { position: relative; display: inline-flex; flex: none; }
+.live-online { position: absolute; bottom: 0; right: 0; width: .65rem; height: .65rem; border-radius: 50%;
+  background: #16a34a; border: 1px solid white; }
+.requester-chat .live-messages { padding-inline: .25rem; }
+.requester-chat .live-messages li:is([data-sender='BOT'], [data-sender='DISPATCHER']) {
+  position: relative; margin-inline-start: 2.35rem; max-inline-size: min(calc(100% - 2.35rem), 42rem); background: var(--menu-surface, white);
+  border-radius: 16px 16px 16px 4px;
+}
+.requester-chat .live-messages li[data-sender='REQUESTER'] {
+  background: #1e3a8a; color: white; border-color: transparent; border-radius: 16px 16px 4px 16px;
+}
+.requester-chat .live-messages li[data-sender='REQUESTER'] time { color: #e2e8f0; }
+.live-message-avatar { position: absolute; left: -2.3rem; bottom: .25rem; width: 1.85rem; height: 1.85rem; }
+.live-file { display: grid; gap: .25rem; padding-top: .45rem; color: inherit; overflow-wrap: anywhere; }
+.live-file img { max-width: min(100%, 16rem); max-height: 12rem; object-fit: contain; border-radius: 8px; }
+.live-pending-files { display: flex; flex-wrap: wrap; gap: .35rem; }
+.live-conversation .live-send {
+  display: flex; flex-wrap: nowrap; align-items: flex-end; gap: .3rem; margin-top: .35rem;
+  padding: .3rem; background: var(--menu-surface, white); border: 1px solid #cbd5e1; border-radius: 24px;
+}
+.live-send textarea { flex: 1; min-width: 0; field-sizing: content; resize: none; border: none;
+  background: transparent; border-radius: 18px; padding: .45rem; max-height: calc(6em + .9rem); }
+.live-send textarea:focus-visible { outline-offset: -2px; }
+.live-send .live-send-icon { flex: none; padding: 0; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  background: #1e3a8a; color: white; }
