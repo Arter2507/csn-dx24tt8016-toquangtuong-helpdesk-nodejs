@@ -1,0 +1,118 @@
+{
+  "page": "/admin-management",
+  "events": [
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/auth/mode",
+      "code": 200,
+      "requestId": "d9fc31f2-7dfc-463b-9654-b7bf73f27e48"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "code": 401,
+      "requestId": "8248419b-cc55-44dd-bc4a-e378421be608"
+    },
+    {
+      "type": "console",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "type": "response",
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "code": 401,
+      "requestId": "9d220118-b160-4757-82a0-83a2029f18dc"
+    },
+    {
+      "type": "console",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "type": "response",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "code": 200,
+      "requestId": "9d3e1c75-5ffb-481c-9a21-ed95169fe1d2"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "code": 200,
+      "requestId": "81182b1e-b117-400b-b77c-08022b43f785"
+    },
+    {
+      "type": "response",
+      "method": "POST",
+      "path": "/api/v1/backups/schedule/check",
+      "code": 204,
+      "requestId": "426562ed-e95c-4a48-916a-afefe729108d"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/profile/theme",
+      "code": 200,
+      "requestId": "27d0e422-d672-488d-8cdb-6cd680a940cd"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/notifications/stream",
+      "code": 200,
+      "requestId": "572886ba-20f9-42dd-af59-b1895980466a"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "code": 200,
+      "requestId": "0d86718a-9496-4875-bd09-855f226a6a8f"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/categories",
+      "code": 200,
+      "requestId": "d0216c4c-ad3f-484c-b6ee-09fc1629b863"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/tickets/overview-workload",
+      "code": 200,
+      "requestId": "dc9f91b6-fee7-435d-81bb-7d0b6c42f7a4"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/tickets",
+      "code": 200,
+      "requestId": "1363344c-ab5f-46cd-9567-9149b9161cb5"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/categories",
+      "code": 200,
+      "requestId": "2ad7d7f3-75e9-4af6-9f0f-ba928c1f5244"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/tickets",
+      "code": 200,
+      "requestId": "8011de0a-a028-4700-8205-17750cb99056"
+    },
+    {
+      "type": "response",
+      "method": "GET",
+      "path": "/api/v1/tickets/overview-workload",
+      "code": 200,
+      "requestId": "c757786f-0cf5-4f24-8797-b556bf490a11"
+    }
+  ]
+}

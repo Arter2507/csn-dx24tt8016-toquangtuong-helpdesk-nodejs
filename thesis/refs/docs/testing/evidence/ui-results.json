@@ -1,0 +1,4867 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "tests\\e2e\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--workers=2"
+    ],
+    "configFile": "tests\\e2e\\playwright.config.mjs",
+    "rootDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/docs/testing/evidence/ui_errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.spec.mjs"
+        ],
+        "timeout": 35000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "docs\\testing\\evidence\\ui_errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "tests\\e2e",
+        "snapshotDir": "tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.spec.mjs",
+        "timeout": 35000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4301",
+          "channel": "msedge",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs\\testing\\evidence\\ui-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 2,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "app.spec.mjs",
+      "file": "app.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC_UI_AUTH_01 | Khách được đưa về đăng nhập",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở FAQ khi chưa có phiên. Quan sát điều hướng và tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Về màn hình đăng nhập và không hiện kho nội bộ.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/01-dang-nhap.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7053,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:28.965Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở FAQ khi chưa có phiên. Quan sát điều hướng và tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Về màn hình đăng nhập và không hiện kho nội bộ.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/01-dang-nhap.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-bc545bdfad8afb5a68ec",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_02 | Mật khẩu sai hiện trạng thái lỗi",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Điền tên đăng nhập hiện có và mật khẩu sai, nhấn Đăng nhập.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "API trả 401, trang hiển thị thông báo và giữ form đăng nhập.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tên đăng nhập nhân viên và một mật khẩu cố tình sai",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bằng chứng",
+                  "description": "validation/tu-choi-mat-khau-sai.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3506,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:37.626Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Điền tên đăng nhập hiện có và mật khẩu sai, nhấn Đăng nhập.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "API trả 401, trang hiển thị thông báo và giữ form đăng nhập.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tên đăng nhập nhân viên và một mật khẩu cố tình sai",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bằng chứng",
+                      "description": "validation/tu-choi-mat-khau-sai.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-de77094446f6e00455db",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_03 | Nút xem mật khẩu hoạt động độc lập",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở đăng nhập, điền mật khẩu kiểm thử, bật và tắt nút mắt.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Input chuyển password → text → password, giữ nguyên giá trị.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Chuỗi kiểm thử chỉ điền trong form, không gửi API",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2267,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:41.158Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở đăng nhập, điền mật khẩu kiểm thử, bật và tắt nút mắt.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Input chuyển password → text → password, giữ nguyên giá trị.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Chuỗi kiểm thử chỉ điền trong form, không gửi API",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-84ccabe705d08c57e7ed",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_04 | Đăng nhập và mở không gian theo vai trò",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản hiện có của vai trò ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/02-dashboard-quan-tri.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3639,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:43.446Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản hiện có của vai trò ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/02-dashboard-quan-tri.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-1cb45a3d374ed2fe5120",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_05 | Đăng nhập và mở không gian theo vai trò",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "DISPATCHER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản hiện có của vai trò DISPATCHER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/03-dashboard-dieu-phoi.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3777,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:47.107Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "DISPATCHER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản hiện có của vai trò DISPATCHER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/03-dashboard-dieu-phoi.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-3fcae2ff83046346e10e",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_06 | Đăng nhập và mở không gian theo vai trò",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản hiện có của vai trò TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/04-dashboard-ky-thuat.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4094,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:50.899Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản hiện có của vai trò TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/04-dashboard-ky-thuat.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-6fb2d480be05d4c91e4d",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_07 | Đăng nhập và mở không gian theo vai trò",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản hiện có của vai trò USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/05-trang-chu-help-center.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2818,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:55.007Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập qua form. Mở trang mặc định và kiểm tra tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Máy chủ xác nhận vai trò và giao diện mở đúng không gian.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản hiện có của vai trò USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/05-trang-chu-help-center.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-9e330daabfb4f5d24697",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_RBAC_01 | Nhân viên không vào danh sách nhân sự",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, mở trực tiếp đường dẫn quản trị nhân sự và xác nhận API.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Không hiện trang nhân sự. API trả 403.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3170,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:31:57.838Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, mở trực tiếp đường dẫn quản trị nhân sự và xác nhận API.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Không hiện trang nhân sự. API trả 403.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-b48d878c2beb25ac73c9",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_RBAC_02 | Chuyên viên không vào màn hình cấu hình SMTP",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở trực tiếp trang SMTP sau khi đăng nhập chuyên viên.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Không hiện cấu hình SMTP. API trả 403.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5090,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:01.030Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở trực tiếp trang SMTP sau khi đăng nhập chuyên viên.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Không hiện cấu hình SMTP. API trả 403.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-db129337998ddc4084e5",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_08 | Đăng xuất từ menu tài khoản",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở menu tài khoản, bấm Đăng xuất, thử vào lại trang chủ.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Trang chuyển về đăng nhập, phiên cũ trả 401.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3456,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:06.155Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở menu tài khoản, bấm Đăng xuất, thử vào lại trang chủ.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Trang chuyển về đăng nhập, phiên cũ trả 401.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-8d450acc7bb0dd5f755e",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_01 | Mở danh sach phieu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/tickets và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /tickets trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/06-danh-sach-phieu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4648,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:09.690Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/tickets và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /tickets trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/06-danh-sach-phieu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-ab668638544a8673bb74",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_02 | Mở thu muc phieu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/tickets?view=folders và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /tickets/folders trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/07-thu-muc-phieu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3163,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:14.354Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/tickets?view=folders và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /tickets/folders trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/07-thu-muc-phieu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-2edcea7ec028d601c4c3",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_03 | Mở bang dieu phoi",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/tasks và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /tasks trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/12-bang-dieu-phoi.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2583,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:17.529Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/tasks và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /tasks trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/12-bang-dieu-phoi.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-6990238a91eb16378224",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_04 | Mở quan ly nhan su",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/users và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /users trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/15-quan-ly-nhan-su.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2589,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:20.128Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/users và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /users trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/15-quan-ly-nhan-su.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-b5456f52e027a42da431",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_05 | Mở co cau to chuc",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/settings/organizations và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /organizations trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/16-co-cau-to-chuc.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2443,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:22.731Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/settings/organizations và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /organizations trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/16-co-cau-to-chuc.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-d6a0edbda5540ca494d0",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_06 | Mở danh muc loai phieu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/categories/ticket-types và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /categories trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/17-danh-muc-loai-phieu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2398,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:25.185Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/categories/ticket-types và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /categories trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/17-danh-muc-loai-phieu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-11ead396c070a47d54cc",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_07 | Mở vai tro va phan quyen",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/categories/roles và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /organizations/roles trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/18-vai-tro-va-phan-quyen.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2095,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:27.599Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/categories/roles và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /organizations/roles trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/18-vai-tro-va-phan-quyen.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-3685ad0df9f7283e021e",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_08 | Mở cau hinh smtp",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/settings/email và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /settings/email trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/19-cau-hinh-smtp.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2395,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:29.707Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/settings/email và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /settings/email trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/19-cau-hinh-smtp.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-baa9af624ba0974cc5d6",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_09 | Mở chinh sach sla",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/settings/sla và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /settings/sla trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/20-chinh-sach-sla.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2618,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:32.110Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/settings/sla và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /settings/sla trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/20-chinh-sach-sla.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-ddc7881d695718e60653",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_10 | Mở bao cao va thong ke",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/reports và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /reports/summary trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/21-bao-cao-va-thong-ke.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2639,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:34.739Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/reports và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /reports/summary trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/21-bao-cao-va-thong-ke.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-a3490b242ee527f18b5c",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_11 | Mở sao luu va khoi phuc",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/backup và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /backups trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/22-sao-luu-va-khoi-phuc.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2721,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:37.391Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/backup và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /backups trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/22-sao-luu-va-khoi-phuc.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-18cbad861c7e8022350a",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_12 | Mở kich ban chatbot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập, truy cập /admin-management/bot-scenarios và chờ dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tiêu đề đúng và API /bot-scenarios trả 200 trước khi chụp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/23-kich-ban-chatbot.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2359,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:40.126Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập, truy cập /admin-management/bot-scenarios và chờ dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tiêu đề đúng và API /bot-scenarios trả 200 trước khi chụp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/23-kich-ban-chatbot.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-5971ca9be27d6c644c02",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_VIEW_13 | Xem chi tiết phiếu có lịch sử chuyển tuyến",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đọc danh sách phiếu năm 2026, tìm một phiếu có dấu vết chuyển tuyến, mở chi tiết.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Giao diện hiển thị chi tiết phiếu thật và phần lịch sử.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/08-chi-tiet-phieu-chuyen-tuyen.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3295,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:42.496Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đọc danh sách phiếu năm 2026, tìm một phiếu có dấu vết chuyển tuyến, mở chi tiết.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Giao diện hiển thị chi tiết phiếu thật và phần lịch sử.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/08-chi-tiet-phieu-chuyen-tuyen.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-5189b0226674c72a1c02",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_KB_01 | Tin tức & Hướng dẫn tải lô theo cuộn",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở kho nội bộ, đổi số mục sang 25, cuộn đến điểm tải tiếp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "API gửi lô đầu và bắt đầu lô tiếp theo ở đúng offset. Bố cục giữ số cột chuẩn.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dataset FAQ/Tin tức hiện có, 25 mục mỗi trang",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/09-tin-tuc-va-huong-dan.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4107,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:45.802Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở kho nội bộ, đổi số mục sang 25, cuộn đến điểm tải tiếp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "API gửi lô đầu và bắt đầu lô tiếp theo ở đúng offset. Bố cục giữ số cột chuẩn.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dataset FAQ/Tin tức hiện có, 25 mục mỗi trang",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/09-tin-tuc-va-huong-dan.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-a0e0767a002cdbb2400f",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_KB_02 | FAQ tải lô theo cuộn",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở kho nội bộ, đổi số mục sang 25, cuộn đến điểm tải tiếp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "API gửi lô đầu và bắt đầu lô tiếp theo ở đúng offset. Bố cục giữ số cột chuẩn.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dataset FAQ/Tin tức hiện có, 25 mục mỗi trang",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/10-cau-hoi-thuong-gap.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4705,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:49.924Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở kho nội bộ, đổi số mục sang 25, cuộn đến điểm tải tiếp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "API gửi lô đầu và bắt đầu lô tiếp theo ở đúng offset. Bố cục giữ số cột chuẩn.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dataset FAQ/Tin tức hiện có, 25 mục mỗi trang",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/10-cau-hoi-thuong-gap.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-22a91e52c1391b3c48f0",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_TKT_01 | Phiếu trống không được gửi",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở form gửi yêu cầu, nhấn Gửi yêu cầu khi chưa nhập dữ liệu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Form chỉ ra trường bắt buộc và không phát POST tạo phiếu.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3371,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:54.642Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở form gửi yêu cầu, nhấn Gửi yêu cầu khi chưa nhập dữ liệu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Form chỉ ra trường bắt buộc và không phát POST tạo phiếu.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-2673d7906f176fc16756",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_TKT_02 | Tạo phiếu bằng form và lưu dữ liệu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Chọn loại phần cứng, nhập tiêu đề và mô tả, gửi yêu cầu, mở lại chi tiết.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "API trả 201, đúng người gửi và mã HW. Chi tiết tải lại hiển thị tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tiêu đề QA UI, loại Phần cứng, mô tả lỗi máy in",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/11-form-tao-phieu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3618,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:32:58.027Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Chọn loại phần cứng, nhập tiêu đề và mô tả, gửi yêu cầu, mở lại chi tiết.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "API trả 201, đúng người gửi và mã HW. Chi tiết tải lại hiển thị tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tiêu đề QA UI, loại Phần cứng, mô tả lỗi máy in",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/11-form-tao-phieu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-94c3b45f255d6789a9ce",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_TASK_01 | Tạo, hoàn thành và xóa nhiệm vụ trên giao diện",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở bàn làm việc, tạo nhiệm vụ có tiêu đề, chuyển qua Danh sách, tích hoàn thành rồi xóa với xác nhận.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Tạo trả 201, cập nhật trả 200, xóa trả 204 và nhiệm vụ biến mất khỏi danh sách.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/13-danh-sach-nhiem-vu.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/14-lich-nhiem-vu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5466,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:01.660Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở bàn làm việc, tạo nhiệm vụ có tiêu đề, chuyển qua Danh sách, tích hoàn thành rồi xóa với xác nhận.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Tạo trả 201, cập nhật trả 200, xóa trả 204 và nhiệm vụ biến mất khỏi danh sách.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/13-danh-sach-nhiem-vu.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/14-lich-nhiem-vu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-d441a8af88993c0ae42b",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_HELP_01 | Mở chat nội bộ từ Help Center",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập và mở cổng Chat trực tiếp. Kiểm tra danh sách hội thoại.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Giao diện chat hiện và dữ liệu hội thoại trả 200.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/24-chat-ho-tro.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3500,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:07.150Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập và mở cổng Chat trực tiếp. Kiểm tra danh sách hội thoại.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Giao diện chat hiện và dữ liệu hội thoại trả 200.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/24-chat-ho-tro.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-615221f57b5c92922297",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_MOBILE_01 | Help Center không tràn ngang ở 390 px",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đổi viewport 390×844, mở Help Center ở chế độ điện thoại.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Nội dung sử dụng bề rộng viewport và nút tìm kiếm còn nhìn thấy.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/25-help-center-dien-thoai.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2620,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:10.672Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đổi viewport 390×844, mở Help Center ở chế độ điện thoại.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Nội dung sử dụng bề rộng viewport và nút tìm kiếm còn nhìn thấy.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/25-help-center-dien-thoai.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-06414157db47bb9ce856",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_09 | Đăng ký chặn mật khẩu dưới tám ký tự",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở trang đăng ký. Điền tên, email và mật khẩu 7 ký tự. Thử gửi.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Không tạo tài khoản. Form thông báo mật khẩu tối thiểu tám ký tự.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1377,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:13.308Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở trang đăng ký. Điền tên, email và mật khẩu 7 ký tự. Thử gửi.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Không tạo tài khoản. Form thông báo mật khẩu tối thiểu tám ký tự.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-6d2954981a1d10e954ff",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_AUTH_10 | Đổi mật khẩu kiểm tra xác nhận và mật khẩu hiện tại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở Bảo mật & mật khẩu. Nhập xác nhận không khớp, sau đó sửa xác nhận và gửi mật khẩu hiện tại sai.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Lần đầu nút lưu bị khóa. Lần sau API trả 422 và gắn lỗi vào ô mật khẩu hiện tại.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Mật khẩu hiện tại cố tình sai, mật khẩu mới có độ dài và độ phức tạp phù hợp",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3623,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:14.699Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở Bảo mật & mật khẩu. Nhập xác nhận không khớp, sau đó sửa xác nhận và gửi mật khẩu hiện tại sai.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Lần đầu nút lưu bị khóa. Lần sau API trả 422 và gắn lỗi vào ô mật khẩu hiện tại.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Mật khẩu hiện tại cố tình sai, mật khẩu mới có độ dài và độ phức tạp phù hợp",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-e5bacd9e60df4a1b26dc",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_MEMBER_01 | Nhân sự tìm trực tiếp không cần Enter",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở Nhân sự, lấy tên một người đang hiển thị, gõ tên vào ô tìm kiếm và quan sát phản hồi.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "API nhận điều kiện tìm đã nhập, còn dòng phù hợp trước khi Enter.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7085,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:18.357Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở Nhân sự, lấy tên một người đang hiển thị, gõ tên vào ô tìm kiếm và quan sát phản hồi.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "API nhận điều kiện tìm đã nhập, còn dòng phù hợp trước khi Enter.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-e5a62e386440976102db",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_SMTP_01 | Lưu, xác thực và gửi thư tới SMTP loopback",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở Form SMTP. Nhập thông tin loopback, lưu, kiểm tra kết nối và gửi vào hộp thư QA. Kiểm tra nhật ký.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Thông tin được lưu, xác thực và gửi thử trả 204; nhật ký có sự kiện TEST/SENT.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/28-smtp-da-xac-thuc.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5526,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:25.940Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở Form SMTP. Nhập thông tin loopback, lưu, kiểm tra kết nối và gửi vào hộp thư QA. Kiểm tra nhật ký.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Thông tin được lưu, xác thực và gửi thử trả 204; nhật ký có sự kiện TEST/SENT.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/28-smtp-da-xac-thuc.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-c8857243b03045d2062d",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_KB_03 | Gợi ý trực tiếp khi tìm Wi-Fi",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Gõ Wi-Fi vào ô tìm kiếm trên Help Center. Bấm bài được gợi ý.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Danh sách hiện trước khi gửi form và mở bài phù hợp.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Từ khóa Wi-Fi trong dữ liệu MySQL hiện có",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/26-goi-y-tim-kiem.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3156,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:31.499Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Gõ Wi-Fi vào ô tìm kiếm trên Help Center. Bấm bài được gợi ý.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Danh sách hiện trước khi gửi form và mở bài phù hợp.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Từ khóa Wi-Fi trong dữ liệu MySQL hiện có",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/26-goi-y-tim-kiem.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-8c136df9de6a6b653711",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_KB_04 | Khung lọc FAQ vừa màn hình 320 px",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở FAQ ở độ rộng 320 px, đo chiều rộng của nội dung và khung lọc.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Hai bộ lọc nằm cùng hàng và không thoát khung chủ.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2707,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:34.673Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở FAQ ở độ rộng 320 px, đo chiều rộng của nội dung và khung lọc.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Hai bộ lọc nằm cùng hàng và không thoát khung chủ.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-8e638a168996caeddebc",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_MOBILE_02 | Mở công cụ hỗ trợ bằng bàn phím trên mobile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở Help Center 390×844, focus tìm kiếm và phát hiện nút gửi bằng phím Tab.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Focus chuyển sang nút Tìm kiếm còn hiển thị.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Dữ liệu hiện có trong bản sao MySQL",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2332,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:37.395Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở Help Center 390×844, focus tìm kiếm và phát hiện nút gửi bằng phím Tab.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Focus chuyển sang nút Tìm kiếm còn hiển thị.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Dữ liệu hiện có trong bản sao MySQL",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-2602019f3c9e0abd1717",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_Flow_01 | Vòng đời phiếu qua ba phiên đăng nhập thật",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 100000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER → DISPATCHER → TECHNICIAN → USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng nhập bằng ba context độc lập. Tạo phiếu và điều phối qua API, gửi phản hồi bằng form kỹ thuật. Nghiệm thu, đánh giá và kiểm tra lịch sử.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Thông báo đến kỹ thuật, phản hồi công khai hiển thị và đánh giá chỉ thực hiện một lần.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Nhân viên, Điều phối, Kỹ thuật có sẵn; phiếu và đánh giá mới trên bản sao QA",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "ui_passed/27-trao-doi-va-nghiem-thu-phieu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15355,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:39.739Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER → DISPATCHER → TECHNICIAN → USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng nhập bằng ba context độc lập. Tạo phiếu và điều phối qua API, gửi phản hồi bằng form kỹ thuật. Nghiệm thu, đánh giá và kiểm tra lịch sử.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Thông báo đến kỹ thuật, phản hồi công khai hiển thị và đánh giá chỉ thực hiện một lần.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Nhân viên, Điều phối, Kỹ thuật có sẵn; phiếu và đánh giá mới trên bản sao QA",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "ui_passed/27-trao-doi-va-nghiem-thu-phieu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-4ee4772dd959208ed1ad",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UAT_EXT_01 | Gửi thư qua nhà cung cấp SMTP bên ngoài",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Cấu hình nhà cung cấp và xác nhận địa chỉ kiểm thử nhận thư.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Thư tới hộp thư của nhà cung cấp với đúng mẫu và người nhận.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản SMTP và hộp thư nhận dành riêng cho UAT",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "skip",
+                  "description": "Cần máy chủ SMTP của đơn vị và hộp thư nhận do người dùng chỉ định. Kiểm thử tích hợp đã chạy luồng SMTP TCP nội bộ.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 499,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 7,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:55.121Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Cấu hình nhà cung cấp và xác nhận địa chỉ kiểm thử nhận thư.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Thư tới hộp thư của nhà cung cấp với đúng mẫu và người nhận.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản SMTP và hộp thư nhận dành riêng cho UAT",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "skip",
+                      "description": "Cần máy chủ SMTP của đơn vị và hộp thư nhận do người dùng chỉ định. Kiểm thử tích hợp đã chạy luồng SMTP TCP nội bộ.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 499,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-f933b4aa33ea273997d7",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_SPEC_01 | Đối chiếu phạm vi xem phiếu với đặc tả SRS",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 80000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN → TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Lấy phòng ban của chuyên viên. Tạo phiếu đúng chuyên môn, định tuyến về phòng ban và để trống người xử lý. Mở phiếu bằng phiên chuyên viên.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Theo mục RBAC trong SRS, chuyên viên chỉ xem phiếu được giao hoặc do chính mình gửi. Ca này dự kiến API 404 và giao diện không hiện nội dung.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Phiếu do quản trị tạo, chưa có người xử lý và đã chuyển tới hàng đợi của chuyên viên",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bằng chứng",
+                  "description": "defects/DEF-01-quyen-xem-hang-doi.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8240,
+                  "error": {
+                    "message": "Error: Đối chiếu mục quyền TECHNICIAN trong SRS\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[32m-   \"visible\": false,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[31m+   \"visible\": true,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: Đối chiếu mục quyền TECHNICIAN trong SRS\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[32m-   \"visible\": false,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[31m+   \"visible\": true,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at tests\\e2e\\app.spec.mjs:556:98",
+                    "location": {
+                      "file": "tests\\e2e\\app.spec.mjs",
+                      "column": 98,
+                      "line": 556
+                    },
+                    "snippet": " \u001b[90m 554 |\u001b[39m         \u001b[36mawait\u001b[39m expect(techPage\u001b[33m.\u001b[39mlocator(\u001b[32m'#title'\u001b[39m))\u001b[33m.\u001b[39mtoHaveValue(ticket\u001b[33m.\u001b[39mtitle)\u001b[33m;\u001b[39m\n \u001b[90m 555 |\u001b[39m         visible \u001b[33m=\u001b[39m \u001b[36mtrue\u001b[39m\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 556 |\u001b[39m         \u001b[36mconst\u001b[39m directory \u001b[33m=\u001b[39m join(evidenceRoot\u001b[33m,\u001b[39m \u001b[32m'error_logs'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 557 |\u001b[39m         \u001b[36mawait\u001b[39m mkdir(directory\u001b[33m,\u001b[39m { recursive\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 558 |\u001b[39m         \u001b[36mawait\u001b[39m writeFile(join(directory\u001b[33m,\u001b[39m \u001b[32m'DEF-01-quyen-xem-hang-doi.json'\u001b[39m)\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify({\n \u001b[90m 559 |\u001b[39m           path\u001b[33m:\u001b[39m api \u001b[33m+\u001b[39m path\u001b[33m,\u001b[39m requestId\u001b[33m:\u001b[39m response\u001b[33m.\u001b[39mheaders()[\u001b[32m'x-request-id'\u001b[39m]\u001b[33m,\u001b[39m expectedBySRS\u001b[33m:\u001b[39m \u001b[35m404\u001b[39m\u001b[33m,\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "column": 98,
+                        "line": 556
+                      },
+                      "message": "Error: Đối chiếu mục quyền TECHNICIAN trong SRS\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[32m-   \"visible\": false,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[31m+   \"visible\": true,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  554 |         await expect(techPage.locator('#title')).toHaveValue(ticket.title);\n  555 |         visible = true;\n> 556 |         const directory = join(evidenceRoot, 'error_logs');\n      |                                                            ^\n  557 |         await mkdir(directory, { recursive: true });\n  558 |         await writeFile(join(directory, 'DEF-01-quyen-xem-hang-doi.json'), JSON.stringify({\n  559 |           path: api + path, requestId: response.headers()['x-request-id'], expectedBySRS: 404,\n    at tests\\e2e\\app.spec.mjs:556:98"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:33:55.152Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN → TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Lấy phòng ban của chuyên viên. Tạo phiếu đúng chuyên môn, định tuyến về phòng ban và để trống người xử lý. Mở phiếu bằng phiên chuyên viên.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Theo mục RBAC trong SRS, chuyên viên chỉ xem phiếu được giao hoặc do chính mình gửi. Ca này dự kiến API 404 và giao diện không hiện nội dung.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Phiếu do quản trị tạo, chưa có người xử lý và đã chuyển tới hàng đợi của chuyên viên",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bằng chứng",
+                      "description": "defects/DEF-01-quyen-xem-hang-doi.png"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "docs\\testing\\evidence\\ui_errors\\app-TC-UI-SPEC-01-Đối-chiếu-phạm-vi-xem-phiếu-với-đặc-tả-SRS\\test-failed-1.png"
+                    },
+                    {
+                      "name": "Nhật ký console và network",
+                      "contentType": "application/json",
+                      "path": "docs\\testing\\evidence\\ui_errors\\app-TC-UI-SPEC-01-Đối-chiếu-phạm-vi-xem-phiếu-với-đặc-tả-SRS\\attachments\\Nhật-ký-console-và-network-f3f992d8e452506231dd1577cc8c794cfcf67a22.json"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "docs\\testing\\evidence\\ui_errors\\app-TC-UI-SPEC-01-Đối-chiếu-phạm-vi-xem-phiếu-với-đặc-tả-SRS\\test-failed-2.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "docs\\testing\\evidence\\ui_errors\\app-TC-UI-SPEC-01-Đối-chiếu-phạm-vi-xem-phiếu-với-đặc-tả-SRS\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "column": 98,
+                    "line": 556
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-bdeee65e2edff2d7534c",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        },
+        {
+          "title": "TC_UAT_EXT_02 | Kiểm tra trên điện thoại vật lý",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở trang, đăng nhập và gửi phiếu bằng Safari iOS hoặc Chrome Android trên máy thật.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Form, tải tệp và danh sách sử dụng được bằng thao tác chạm.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Điện thoại vật lý có thể truy cập bản triển khai QA",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 38,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "skip",
+                  "description": "Môi trường này có trình duyệt Edge và viewport điện thoại; chưa có thiết bị vật lý để xác nhận.",
+                  "location": {
+                    "file": "tests\\e2e\\app.spec.mjs",
+                    "line": 563,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 14,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:34:05.356Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở trang, đăng nhập và gửi phiếu bằng Safari iOS hoặc Chrome Android trên máy thật.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Form, tải tệp và danh sách sử dụng được bằng thao tác chạm.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Điện thoại vật lý có thể truy cập bản triển khai QA",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 38,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "skip",
+                      "description": "Môi trường này có trình duyệt Edge và viewport điện thoại; chưa có thiết bị vật lý để xác nhận.",
+                      "location": {
+                        "file": "tests\\e2e\\app.spec.mjs",
+                        "line": 563,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "4fb2437618ff1ca10639-8d7d4ba98b9b8a7fa89c",
+          "file": "app.spec.mjs",
+          "line": 38,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-05T11:31:28.218Z",
+    "duration": 157301.674,
+    "expected": 38,
+    "skipped": 2,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

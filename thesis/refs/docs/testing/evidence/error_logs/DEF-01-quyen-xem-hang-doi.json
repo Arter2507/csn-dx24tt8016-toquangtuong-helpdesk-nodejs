@@ -1,0 +1,10 @@
+{
+  "path": "/api/v1/tickets/61",
+  "requestId": "bc1fbcdc-74c7-4fa4-926a-91f144222cec",
+  "expectedBySRS": 404,
+  "status": 200,
+  "assigneeId": null,
+  "requesterIsTechnician": false,
+  "handlingUnitId": 4,
+  "viewShowsTitle": true
+}

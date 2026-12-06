@@ -1,0 +1,29 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 201,
+    "accountState": "UNASSIGNED",
+    "requestId": "1fb66b1d-ce6b-4c0c-87d1-129c210c5310"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "708a6981-1a84-421c-86b3-c7cb77f36842"
+  },
+  {
+    "method": "GET",
+    "path": "/tickets",
+    "status": 403,
+    "code": "ORGANIZATION_REQUIRED",
+    "requestId": "22807256-6e5a-4f64-a7f1-a6909467c676"
+  },
+  {
+    "method": "GET",
+    "path": "/knowledge?type=FAQ&publicOnly=true",
+    "status": 403,
+    "code": "ORGANIZATION_REQUIRED",
+    "requestId": "cb5b2ca3-db7d-4538-bb22-e30e6ec5b362"
+  }
+]

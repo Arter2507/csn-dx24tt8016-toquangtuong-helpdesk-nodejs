@@ -1,0 +1,9 @@
+[
+  {
+    "path": "/register",
+    "invalidEmail": true,
+    "canSubmit": false,
+    "fieldErrorVisible": false,
+    "associatedError": null
+  }
+]

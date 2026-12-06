@@ -1,0 +1,15 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 201,
+    "requestId": "aa688820-1010-46a0-93f6-7a632b9b90a0"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 409,
+    "code": "MEMBER_DUPLICATE",
+    "requestId": "cfd6e620-6c7f-4f13-b727-8680fd4bf2c8"
+  }
+]

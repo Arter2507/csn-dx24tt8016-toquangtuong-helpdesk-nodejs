@@ -1,0 +1,9 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "d463612c-7d72-4be2-adea-6aefeab556fa"
+  }
+]

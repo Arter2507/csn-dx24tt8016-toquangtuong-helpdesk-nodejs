@@ -1,0 +1,79 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "7237f6ce-d455-4c38-830d-aeebd29dae5e"
+  },
+  {
+    "method": "POST",
+    "path": "/users",
+    "status": 201,
+    "requestId": "7aba1b5d-20d5-4712-a2c3-6b60b3dceb30"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/activate",
+    "status": 204,
+    "requestId": "bdb96ab7-4386-4d6e-b249-7c01c03f10fa"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "86d22ff2-b16b-4dde-9f01-fafab06676be"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "4944b0f6-152a-4f46-bb73-bdc104f9a40d"
+  },
+  {
+    "method": "PATCH",
+    "path": "/auth/me/password",
+    "status": 422,
+    "code": "INVALID_CREDENTIALS",
+    "requestId": "8fb9d6b9-23ef-4e06-a518-bf0d7b6473d9"
+  },
+  {
+    "method": "PATCH",
+    "path": "/auth/me/password",
+    "status": 422,
+    "code": "PASSWORD_REUSED",
+    "requestId": "66795642-4e39-430f-8b6d-8882b2f22420"
+  },
+  {
+    "method": "PATCH",
+    "path": "/auth/me/password",
+    "status": 422,
+    "code": "PASSWORD_COMPLEXITY",
+    "requestId": "28791369-fca2-47df-8d36-bb409c45a681"
+  },
+  {
+    "method": "PATCH",
+    "path": "/auth/me/password",
+    "status": 204,
+    "requestId": "b2b16cd6-39a4-4f21-9819-61080926ea5f"
+  },
+  {
+    "method": "GET",
+    "path": "/auth/me",
+    "status": 401,
+    "code": "UNAUTHENTICATED",
+    "requestId": "960e8d62-923e-4ca3-8793-1aafd9820bbd"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 401,
+    "code": "INVALID_CREDENTIALS",
+    "requestId": "86ca6f18-6220-495b-8da7-8fcc7a673ba8"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "835bd319-77d4-4c0d-8790-db3dc223f44e"
+  }
+]

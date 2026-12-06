@@ -1,0 +1,3336 @@
+{
+  "runner": "Newman CLI",
+  "startedAt": "2026-12-05T11:34:35.222Z",
+  "finishedAt": "2026-12-05T11:34:48.310Z",
+  "assertions": 470,
+  "assertionFailures": 0,
+  "totals": {
+    "Pass": 103,
+    "Fail": 0,
+    "Blocked": 0
+  },
+  "requests": [
+    {
+      "id": "TC_API_AUTH_01",
+      "title": "Cấu hình sử dụng MySQL",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/auth/mode",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 42,
+      "requestId": "4869f742-9e13-4db8-87d8-5478f17480bc",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_02",
+      "title": "Khách không truy cập phiếu",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/tickets",
+      "method": "GET",
+      "expected": 401,
+      "status": 401,
+      "durationMs": 14,
+      "requestId": "1c5eeb5b-2dd4-4a73-9271-bb7fe2e66287",
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_03",
+      "title": "Khách không đọc kho nội bộ",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/knowledge?type=FAQ&publicOnly=true",
+      "method": "GET",
+      "expected": 401,
+      "status": 401,
+      "durationMs": 18,
+      "requestId": "85cf0bb2-69a7-47df-a79d-02ce384daca9",
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_04",
+      "title": "Từ chối mật khẩu sai",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 401,
+      "status": 401,
+      "durationMs": 337,
+      "requestId": "b5e86491-8fb6-42c1-9076-2921d9aa97c6",
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_05",
+      "title": "Kiểm tra trường đăng nhập và mật khẩu rỗng",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 21,
+      "requestId": "decc2919-e33b-4638-8aa9-33cdc4156fa9",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_06",
+      "title": "Không nhận mã kích hoạt sai định dạng",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/auth/activate",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 18,
+      "requestId": "d44b06c7-0a73-4b48-979b-13775d888463",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_07",
+      "title": "Không đăng ký với mật khẩu quá ngắn",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/auth/register",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 13,
+      "requestId": "30dbd6c9-07f0-4e69-90e3-596cc3fa786b",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_08",
+      "title": "JSON sai cú pháp trả 400",
+      "group": "Khách · Xác thực",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 400,
+      "status": 400,
+      "durationMs": 20,
+      "requestId": "bd56f301-16e0-4491-8c2c-44ce9548b7c0",
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_09",
+      "title": "Đăng nhập USER",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 287,
+      "requestId": "6203d64e-faa4-4de8-a59f-1f77cbd5735e",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_10",
+      "title": "Xác nhận thông tin phiên của nhân viên",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/auth/me",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 24,
+      "requestId": "b84c83cd-c816-4eb9-a758-5e0daa1be9c6",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_11",
+      "title": "Làm mới phiên qua cookie",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/auth/refresh",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 25,
+      "requestId": "3bd7e48b-f31c-4c0c-a83b-eea3fa43e3a6",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_01",
+      "title": "Nhân viên không được xem nhân sự",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/users",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 11,
+      "requestId": "ae9fae96-5ec6-4494-9f7c-aede75bf77b8",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_02",
+      "title": "Nhân viên không được xem phòng ban",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/organizations/units",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 16,
+      "requestId": "9ab9793c-255a-4cb0-8b1b-24aad107a8d7",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_03",
+      "title": "Nhân viên không được truy cập SMTP",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/settings/email",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 13,
+      "requestId": "9c55bbba-ed05-4a26-8156-377282502717",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_04",
+      "title": "Nhân viên không được xem báo cáo",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/reports/filters",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 13,
+      "requestId": "a608136a-6719-420b-9d6c-95cd1ee85f4e",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_05",
+      "title": "Nhân viên không được xem sao lưu",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/backups",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 15,
+      "requestId": "61298501-c5db-40d6-b8b4-706138c621ef",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_06",
+      "title": "Nhân viên không được quản lý nhiệm vụ",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tasks",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 22,
+      "requestId": "d8ed840a-ef55-4a86-ad15-696b5b217133",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_07",
+      "title": "Nhân viên không được quản lý kịch bản",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/bot-scenarios",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 30,
+      "requestId": "e01d7b67-42de-4501-a347-ec6d7ae8ce74",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_08",
+      "title": "Nhân viên không được sửa quy tắc số",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/settings/ticket-number-rules/0",
+      "method": "PUT",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 12,
+      "requestId": "16d9c673-f456-417c-8128-2fae0f3830ce",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_01",
+      "title": "Lọc FAQ công khai đã xuất bản",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/knowledge?type=FAQ&publicOnly=true&page=1&limit=8&page_size=25&batch_offset=0",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 54,
+      "requestId": "2d672fff-27ff-408b-b262-60545b59856c",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_02",
+      "title": "Lô FAQ tiếp theo giữ trang và không lặp bài",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/knowledge?type=FAQ&publicOnly=true&page=1&limit=8&page_size=25&batch_offset=8",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 29,
+      "requestId": "ea7e0fe8-9180-414c-a3fb-4dab1f07bd51",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_03",
+      "title": "Tin tức và hướng dẫn trả theo lô",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/knowledge?type=BLOG&publicOnly=true&page=1&limit=6&page_size=25",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 27,
+      "requestId": "1bc166aa-c149-47ca-ac99-978f44059238",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_04",
+      "title": "Giới hạn kích cỡ trang bài viết",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/knowledge?type=BLOG&page=1&limit=101",
+      "method": "GET",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 35,
+      "requestId": "69d91637-dba3-4a6b-a130-02e4ae697c42",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_05",
+      "title": "Tìm trợ giúp qua từ khóa Wi-Fi",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/knowledge?type=FAQ&publicOnly=true&q=Wi-Fi",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 33,
+      "requestId": "315f4efe-9233-410f-9af9-e49132951ddc",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_01",
+      "title": "Lấy danh mục đang dùng và chọn phần cứng",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/categories?isActive=true",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 20,
+      "requestId": "0d875342-97cf-446c-8c45-8e507678532c",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_02",
+      "title": "Xem mã phiếu kế tiếp của loại phần cứng",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tickets/number-preview?categoryId={{categoryId}}",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 21,
+      "requestId": "9d6f1897-cf27-494c-a7b7-396b5ca73b00",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_03",
+      "title": "Từ chối tạo phiếu thiếu nội dung",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tickets",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 14,
+      "requestId": "558129e2-2409-44b3-a622-a76145f4667b",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_04",
+      "title": "Tạo phiếu và gán người gửi theo phiên",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tickets",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 66,
+      "requestId": "1f581cdb-a4a8-42ec-a453-aba313b0e3aa",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_05",
+      "title": "Tìm phiếu vừa tạo bằng mã",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tickets?search={{ticketCode}}",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 47,
+      "requestId": "f0cb24a4-6983-4468-a313-386cba877043",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_06",
+      "title": "Chặn chỉnh sửa toàn bộ phiếu qua PATCH",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tickets/{{ticketId}}",
+      "method": "PATCH",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 19,
+      "requestId": "9babc66a-d38f-4639-8bd5-cb8d657549a2",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_07",
+      "title": "Chặn nhân viên tự lưu trữ phiếu",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/tickets/archive",
+      "method": "POST",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 13,
+      "requestId": "4e2c7e4a-bbe4-43b5-88bb-97a54917e7e5",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_12",
+      "title": "Đăng xuất và xóa cookie phiên",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/auth/logout",
+      "method": "POST",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 22,
+      "requestId": "a9425220-dd19-4b06-ac93-019c7b8e00fe",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_13",
+      "title": "Không còn phiên sau đăng xuất",
+      "group": "Help Center · Nhân viên",
+      "url": "/api/v1/auth/me",
+      "method": "GET",
+      "expected": 401,
+      "status": 401,
+      "durationMs": 9,
+      "requestId": "a996e948-f58f-4dd3-91d5-a83f84eaa9a5",
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_14",
+      "title": "Đăng nhập DISPATCHER",
+      "group": "Điều phối",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 319,
+      "requestId": "d4e3a416-29fa-4da5-b3aa-d0c706ff8d69",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_08",
+      "title": "Điều phối nhìn thấy phiếu vừa gửi",
+      "group": "Điều phối",
+      "url": "/api/v1/tickets/{{ticketId}}",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 36,
+      "requestId": "d7824551-a597-4a06-8a0f-fd2d7ba8355a",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_09",
+      "title": "Gợi ý chuyên viên đủ phạm vi",
+      "group": "Điều phối",
+      "url": "/api/v1/tickets/{{ticketId}}/assignee",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 28,
+      "requestId": "790e33f1-3725-41c9-935b-8fcc80a20cb7",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_NOTIFY_01",
+      "title": "Thông báo phiếu mới đến điều phối viên",
+      "group": "Điều phối",
+      "url": "/api/v1/notifications",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 33,
+      "requestId": "e9552f9c-a844-44b6-b9fe-0590c9c7327f",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DISP_01",
+      "title": "Đọc số liệu hàng đợi điều phối",
+      "group": "Điều phối",
+      "url": "/api/v1/tickets/dispatch-overview",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 11,
+      "requestId": "69f27ff3-ba45-4677-82d6-82363a03be26",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_09",
+      "title": "Điều phối không quản trị SMTP",
+      "group": "Điều phối",
+      "url": "/api/v1/settings/email",
+      "method": "GET",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 8,
+      "requestId": "a8a52b26-6346-46cc-bbfb-8d18d687ff43",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_15",
+      "title": "Đăng xuất và xóa cookie phiên",
+      "group": "Điều phối",
+      "url": "/api/v1/auth/logout",
+      "method": "POST",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 24,
+      "requestId": "9c46af17-0015-49f4-a65d-a774ea3e19b2",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_16",
+      "title": "Đăng nhập TECHNICIAN",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 292,
+      "requestId": "fab341dd-95e4-4976-be76-7475958a4379",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_10",
+      "title": "Kỹ thuật viên không tự phân công",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tickets/{{ticketId}}/assignee",
+      "method": "PUT",
+      "expected": 403,
+      "status": 403,
+      "durationMs": 57,
+      "requestId": "c5631aac-4a58-406e-a25f-aea11f00e795",
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_RBAC_11",
+      "title": "Kỹ thuật viên không xem phiếu mới chưa giao",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tickets/{{ticketId}}",
+      "method": "GET",
+      "expected": 404,
+      "status": 404,
+      "durationMs": 17,
+      "requestId": "61aada9e-afa7-467b-8953-ccfef251a4a0",
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_01",
+      "title": "Kỹ thuật viên đọc danh sách nhiệm vụ",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 22,
+      "requestId": "52f9ebb1-ae34-402d-853b-066decd28fb8",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_02",
+      "title": "Từ chối tạo nhiệm vụ thiếu tên",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 12,
+      "requestId": "ab9bdfd6-c7a6-4df0-bab2-414a53b0e70f",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_03",
+      "title": "Tạo nhiệm vụ kiểm tra máy in",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 38,
+      "requestId": "c21c43f2-541b-4b90-b55e-e398edfa17d8",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_04",
+      "title": "Cập nhật tiến độ nhiệm vụ",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks/{{taskId}}",
+      "method": "PATCH",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 39,
+      "requestId": "9615483f-9261-405b-99d5-7ef7e4c19c43",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_05",
+      "title": "Chặn ghi đè nhiệm vụ bằng phiên bản cũ",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks/{{taskId}}",
+      "method": "PATCH",
+      "expected": 409,
+      "status": 409,
+      "durationMs": 22,
+      "requestId": "bac07d2f-ce60-4038-9582-faedfe18cd2d",
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_06",
+      "title": "Xóa nhiệm vụ đã tạo",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks/{{taskId}}",
+      "method": "DELETE",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 22,
+      "requestId": "e6f5f1c7-4008-4a9b-a093-1053cf9c8091",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TASK_07",
+      "title": "Nhiệm vụ đã xóa biến mất khỏi danh sách",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/tasks",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 27,
+      "requestId": "b38cab5e-0a48-44e8-af85-845708f6459b",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_17",
+      "title": "Đăng xuất và xóa cookie phiên",
+      "group": "Kỹ thuật",
+      "url": "/api/v1/auth/logout",
+      "method": "POST",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 36,
+      "requestId": "67f9c98b-eeb6-4add-a71d-740beab31fde",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_18",
+      "title": "Đăng nhập ADMIN",
+      "group": "Quản trị",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 305,
+      "requestId": "70980569-c352-4ffc-97a6-688e0ccd1301",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MEMBER_01",
+      "title": "Quản trị đọc danh sách nhân sự",
+      "group": "Quản trị",
+      "url": "/api/v1/users?limit=20",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 26,
+      "requestId": "5b76787a-4201-4c9d-ae44-80135c581e5b",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MEMBER_02",
+      "title": "Tạo nhân sự yêu cầu kích hoạt",
+      "group": "Quản trị",
+      "url": "/api/v1/users",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 52,
+      "requestId": "44b418f5-d395-456e-82bd-2a6489b0989f",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MEMBER_03",
+      "title": "Kiểm tra email nhân sự không hợp lệ",
+      "group": "Quản trị",
+      "url": "/api/v1/users",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 26,
+      "requestId": "07ebdba9-192a-432b-bdb0-7ca9b9b17479",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MEMBER_04",
+      "title": "Sửa chức danh nhân sự",
+      "group": "Quản trị",
+      "url": "/api/v1/users/{{memberId}}",
+      "method": "PATCH",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 44,
+      "requestId": "670dc26e-a7ef-4b95-9ff4-706741f09b72",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DEPT_01",
+      "title": "Lấy danh sách cơ cấu có mã đơn vị",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/units",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 25,
+      "requestId": "be9bb0d7-23b2-4431-85ee-04626ed57845",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DEPT_02",
+      "title": "Tạo đơn vị trong cơ cấu",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/units",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 31,
+      "requestId": "302c0eeb-b3b1-42bb-bf81-3ba65fa01311",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DEPT_03",
+      "title": "Chặn đơn vị tự làm cấp trên",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/units/{{unitId}}",
+      "method": "PUT",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 26,
+      "requestId": "bae4c7fc-20b8-46e3-97a2-511988b16f8e",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DEPT_04",
+      "title": "Sửa tên đơn vị",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/units/{{unitId}}",
+      "method": "PUT",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 51,
+      "requestId": "69f2f223-453c-401e-8e9b-93c7bbae9cfc",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DEPT_05",
+      "title": "Lưu trữ đơn vị trống",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/units/{{unitId}}",
+      "method": "DELETE",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 39,
+      "requestId": "c93a2f56-a445-492c-8c9a-19e1670deec4",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_DEPT_06",
+      "title": "Đơn vị lưu trữ biến mất khỏi danh sách",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/units",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 40,
+      "requestId": "b433fd11-f8bf-441d-8b74-417d456fa6a3",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_ROLE_01",
+      "title": "Lấy danh sách vai trò và phân quyền",
+      "group": "Quản trị",
+      "url": "/api/v1/organizations/roles",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 10,
+      "requestId": "f1ee8160-784b-44f0-ad1b-bbdcfefa9cb9",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CONFIG_01",
+      "title": "Kiểm tra quy tắc đánh số đọc được",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/ticket-number-rules",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 9,
+      "requestId": "f923f4fa-7fd2-432f-934f-0cd374bbe8f3",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CONFIG_02",
+      "title": "Từ chối quy tắc số âm",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/ticket-number-rules/{{categoryId}}",
+      "method": "PUT",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 14,
+      "requestId": "f2444dcf-dca5-4123-8855-f8ca3ac8a037",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CONFIG_03",
+      "title": "Đọc chính sách SLA",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/sla",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 11,
+      "requestId": "d7d12ff1-98d3-4298-8a30-2d5c523ea22a",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MAIL_01",
+      "title": "Đọc cấu hình SMTP mà không lộ mật khẩu",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/email",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 24,
+      "requestId": "fc49c6ed-4bd6-4f3f-b838-035016e4a761",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MAIL_02",
+      "title": "Từ chối cổng SMTP không hợp lệ",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/email",
+      "method": "PUT",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 29,
+      "requestId": "cf0dd81d-b79b-4ad1-ab6b-bd99e130dc01",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MAIL_03",
+      "title": "Kiểm tra năm loại email tự động",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/email/rules",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 16,
+      "requestId": "0041432f-75a5-4f37-8e1c-1d57ad203a68",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_MAIL_04",
+      "title": "Danh sách nhật ký thư phân trang",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/email/logs?page=1",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 17,
+      "requestId": "8cbc7d11-587c-47e9-8fd3-6582fffe0c64",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_06",
+      "title": "Tạo bài hướng dẫn",
+      "group": "Quản trị",
+      "url": "/api/v1/knowledge",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 26,
+      "requestId": "ab572612-77fd-45af-81a8-4fc61fc996d6",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_07",
+      "title": "Sửa nội dung bài hướng dẫn",
+      "group": "Quản trị",
+      "url": "/api/v1/knowledge/{{articleId}}",
+      "method": "PUT",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 36,
+      "requestId": "a6682fb0-c2b2-488c-be26-fc33598b4fa3",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_08",
+      "title": "Đọc nội dung bài đã hiệu chỉnh",
+      "group": "Quản trị",
+      "url": "/api/v1/knowledge/{{articleId}}",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 25,
+      "requestId": "1d505d03-7a95-4621-bdb5-40075a6ba809",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_09",
+      "title": "Lưu trữ bài hướng dẫn",
+      "group": "Quản trị",
+      "url": "/api/v1/knowledge/{{articleId}}",
+      "method": "DELETE",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 18,
+      "requestId": "a183ac3d-d4c6-49ca-96ed-54d6d2b03006",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_KB_10",
+      "title": "Bài lưu trữ không còn truy cập được",
+      "group": "Quản trị",
+      "url": "/api/v1/knowledge/{{articleId}}",
+      "method": "GET",
+      "expected": 404,
+      "status": 404,
+      "durationMs": 11,
+      "requestId": "1d8c2f69-244a-45fb-9b03-42c7c6523a53",
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_01",
+      "title": "Đọc danh sách kịch bản chatbot",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 19,
+      "requestId": "45248de2-55d9-4706-9abd-06e3579b9689",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON danh sách",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_02",
+      "title": "Chạy kịch bản với cụm đúng ý định",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios/simulate",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 30,
+      "requestId": "3764aa05-a196-42d0-9597-fcb6d931deff",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_03",
+      "title": "Chặn kịch bản không có từ khóa",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 16,
+      "requestId": "9a492051-ef76-4424-a3e0-1146feddbed7",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_REPORT_01",
+      "title": "Đọc tùy chọn lọc báo cáo",
+      "group": "Quản trị",
+      "url": "/api/v1/reports/filters",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 17,
+      "requestId": "b59ccf4e-7e4c-4665-90a4-23af057afc45",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_REPORT_02",
+      "title": "Đọc thống kê theo kỳ",
+      "group": "Quản trị",
+      "url": "/api/v1/reports/summary?start=2026-01-01&end=2026-12-05",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 75,
+      "requestId": "d46e219d-6dd4-4eb9-babc-a2104760879d",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BACKUP_01",
+      "title": "Quản trị xem danh sách và lịch sao lưu",
+      "group": "Quản trị",
+      "url": "/api/v1/backups",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 23,
+      "requestId": "f090632d-0ecc-4693-975a-87c9a2f2d9c6",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CAT_01",
+      "title": "Tạo loại phiếu QA",
+      "group": "Quản trị",
+      "url": "/api/v1/categories",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 36,
+      "requestId": "06368b1c-9b24-4d4a-8b09-26fb1ab276c8",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CAT_02",
+      "title": "Chặn tạo mã loại phiếu trùng",
+      "group": "Quản trị",
+      "url": "/api/v1/categories",
+      "method": "POST",
+      "expected": 409,
+      "status": 409,
+      "durationMs": 42,
+      "requestId": "65fe2f9a-e699-45ba-9a21-2c710914c366",
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CAT_03",
+      "title": "Sửa tên loại phiếu",
+      "group": "Quản trị",
+      "url": "/api/v1/categories/{{newCategoryId}}",
+      "method": "PATCH",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 18,
+      "requestId": "d38ed176-01a9-4432-bf96-a59e0507178a",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CONFIG_04",
+      "title": "Lưu quy tắc đánh số riêng",
+      "group": "Quản trị",
+      "url": "/api/v1/settings/ticket-number-rules/{{newCategoryId}}",
+      "method": "PUT",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 39,
+      "requestId": "f0f89e57-8367-4e1e-9fbe-ee2109d2dfd9",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CONFIG_05",
+      "title": "Xem mã phiếu theo quy tắc vừa lưu",
+      "group": "Quản trị",
+      "url": "/api/v1/tickets/number-preview?categoryId={{newCategoryId}}",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 19,
+      "requestId": "bc52f4c9-c68d-4ed2-a43e-05de33330144",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CAT_04",
+      "title": "Ngưng sử dụng loại phiếu",
+      "group": "Quản trị",
+      "url": "/api/v1/categories/{{newCategoryId}}",
+      "method": "PATCH",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 30,
+      "requestId": "b50deae5-b5eb-42aa-892b-c32a54ebdb25",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CAT_05",
+      "title": "Tra cứu loại phiếu đã ngưng dùng",
+      "group": "Quản trị",
+      "url": "/api/v1/categories/{{newCategoryId}}",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 17,
+      "requestId": "5d8be5d8-2fcb-4ecd-ad6f-43ba699eb586",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_CAT_06",
+      "title": "Từ chối cấp mã loại đã ngưng dùng",
+      "group": "Quản trị",
+      "url": "/api/v1/tickets/number-preview?categoryId={{newCategoryId}}",
+      "method": "GET",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 11,
+      "requestId": "30a314ff-764c-4869-9e11-818dfbad130c",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_04",
+      "title": "Tạo kịch bản chưa hoạt động",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios",
+      "method": "POST",
+      "expected": 201,
+      "status": 201,
+      "durationMs": 18,
+      "requestId": "0a22a920-bd47-46ec-b162-f1450e1a3555",
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_05",
+      "title": "Sửa nội dung kịch bản",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios/{{newScenario}}",
+      "method": "PUT",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 22,
+      "requestId": "836e867a-743c-47e0-a134-4bcf9cbb9d8b",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_06",
+      "title": "Kích hoạt kịch bản đã sửa",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios/{{newScenario}}/state",
+      "method": "PATCH",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 27,
+      "requestId": "38797e55-7845-4861-b407-466db4732bca",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_07",
+      "title": "Lưu trữ kịch bản QA",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios/{{newScenario}}/state",
+      "method": "PATCH",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 25,
+      "requestId": "653fa10d-e29f-429b-8a76-978db2a3fd08",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BOT_08",
+      "title": "Ẩn kịch bản đã lưu trữ khỏi danh sách",
+      "group": "Quản trị",
+      "url": "/api/v1/bot-scenarios",
+      "method": "GET",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 14,
+      "requestId": "80ad0d9e-06b8-4105-a9b4-167e4a0c1c13",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_BACKUP_02",
+      "title": "Chặn chu kỳ sao lưu không hỗ trợ",
+      "group": "Quản trị",
+      "url": "/api/v1/backups/schedule",
+      "method": "PUT",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 12,
+      "requestId": "73b55882-6a48-4c54-a55f-e94e3e863168",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_REPORT_03",
+      "title": "Từ chối ngày báo cáo sai định dạng",
+      "group": "Quản trị",
+      "url": "/api/v1/reports/summary?start=2026-13-01&end=2026-12-05",
+      "method": "GET",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 13,
+      "requestId": "35dbe9b3-0927-461e-b4a9-c1a387a01c62",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Cấu trúc JSON",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_10",
+      "title": "Quản trị lưu trữ phiếu kiểm thử",
+      "group": "Quản trị",
+      "url": "/api/v1/tickets/archive",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 30,
+      "requestId": "b1e2052b-e4a4-4840-b588-d8856d49433d",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_TKT_11",
+      "title": "Phiếu lưu trữ ẩn khỏi API chi tiết",
+      "group": "Quản trị",
+      "url": "/api/v1/tickets/{{ticketId}}",
+      "method": "GET",
+      "expected": 404,
+      "status": 404,
+      "durationMs": 16,
+      "requestId": "b46bf411-dbe6-45d6-9dfa-d933e3e83483",
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_19",
+      "title": "Đăng xuất và xóa cookie phiên",
+      "group": "Quản trị",
+      "url": "/api/v1/auth/logout",
+      "method": "POST",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 27,
+      "requestId": "7c37240f-75d3-4ca8-9852-4678ba65c39d",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_20",
+      "title": "Kích hoạt tài khoản bằng liên kết do hệ thống sinh",
+      "group": "Kích hoạt nhân sự",
+      "url": "/api/v1/auth/activate",
+      "method": "POST",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 462,
+      "requestId": "8323aba1-924d-4e34-b8a9-c6af0055e5b3",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_21",
+      "title": "Mã kích hoạt chỉ dùng một lần",
+      "group": "Kích hoạt nhân sự",
+      "url": "/api/v1/auth/activate",
+      "method": "POST",
+      "expected": 422,
+      "status": 422,
+      "durationMs": 247,
+      "requestId": "509ca973-9a28-44c5-9fcc-a1c2ab913ca7",
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON lỗi",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_22",
+      "title": "Đăng nhập được sau kích hoạt",
+      "group": "Kích hoạt nhân sự",
+      "url": "/api/v1/auth/login",
+      "method": "POST",
+      "expected": 200,
+      "status": 200,
+      "durationMs": 291,
+      "requestId": "73b4df54-5af2-429d-9152-2e8dbda59e3d",
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "JSON kết quả có trường data",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    },
+    {
+      "id": "TC_API_AUTH_23",
+      "title": "Đăng xuất và xóa cookie phiên",
+      "group": "Kích hoạt nhân sự",
+      "url": "/api/v1/auth/logout",
+      "method": "POST",
+      "expected": 204,
+      "status": 204,
+      "durationMs": 44,
+      "requestId": "32bb3ce6-be34-47f9-a964-0bbbee707d66",
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Có mã truy vết yêu cầu",
+          "passed": true
+        },
+        {
+          "name": "Phản hồi dưới 10 giây",
+          "passed": true
+        },
+        {
+          "name": "Không có nội dung",
+          "passed": true
+        },
+        {
+          "name": "Kết quả nghiệp vụ",
+          "passed": true
+        }
+      ],
+      "result": "Pass"
+    }
+  ]
+}

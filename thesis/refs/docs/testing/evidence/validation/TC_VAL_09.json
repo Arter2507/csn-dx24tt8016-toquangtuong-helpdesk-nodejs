@@ -1,0 +1,32 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "0302e6c1-9af4-4961-909c-ddcceed0be8f"
+  },
+  {
+    "method": "GET",
+    "path": "/categories?isActive=true",
+    "status": 200,
+    "requestId": "fc2f6bff-27fa-4ee3-8aa4-93053aa5d606"
+  },
+  {
+    "method": "POST",
+    "path": "/tickets",
+    "status": 201,
+    "requestId": "65e1fc79-5c8e-43d9-817b-6e565f3b39ba"
+  },
+  {
+    "method": "GET",
+    "path": "/tickets/64",
+    "status": 200,
+    "requestId": "08ba50fb-ae22-499f-8fe8-38579e57d509"
+  },
+  {
+    "method": "GET",
+    "path": "/tickets?search=QA-markup-1eba50f2",
+    "status": 200,
+    "requestId": "c5452640-52bd-478e-a60e-2e487e665f72"
+  }
+]

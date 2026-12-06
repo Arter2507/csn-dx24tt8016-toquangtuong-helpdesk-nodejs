@@ -1,0 +1,1211 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "tests\\e2e\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "tests/e2e/playwright.membership.config.mjs"
+    ],
+    "configFile": "tests\\e2e\\playwright.membership.config.mjs",
+    "rootDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/docs/testing/evidence/membership/errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "membership.spec.mjs"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "docs\\testing\\evidence\\membership\\errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "tests\\e2e",
+        "snapshotDir": "tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "membership.spec.mjs",
+        "timeout": 90000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4301",
+          "channel": "msedge",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs\\testing\\evidence\\membership\\results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "membership.spec.mjs",
+      "file": "membership.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC_IAM_01 | Liên kết tài khoản cá nhân, gỡ khỏi đơn vị và tái tuyển dụng",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Admin và người dùng",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 95,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản tạo riêng trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 95,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Đăng ký, liên kết bằng email, tạo phiếu, gỡ khỏi đơn vị rồi nhận lại vào đợt công tác mới.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 95,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Giữ định danh và ảnh đại diện. Chặn phiếu, nhiệm vụ, FAQ và tin nội bộ khi rời tổ chức. Trang lịch sử giữ đợt cũ, dòng mới hiện đầu.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 95,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/01-xac-nhan-lien-ket.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/02-ngung-va-go-don-vi.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/09-cho-cap-quyen-truy-cap.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/03-lich-su-da-roi.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/04-xac-nhan-quay-lai.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/05-dot-moi-va-lich-su.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11971,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:12.187Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Admin và người dùng",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 95,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản tạo riêng trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 95,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Đăng ký, liên kết bằng email, tạo phiếu, gỡ khỏi đơn vị rồi nhận lại vào đợt công tác mới.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 95,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Giữ định danh và ảnh đại diện. Chặn phiếu, nhiệm vụ, FAQ và tin nội bộ khi rời tổ chức. Trang lịch sử giữ đợt cũ, dòng mới hiện đầu.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 95,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/01-xac-nhan-lien-ket.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/02-ngung-va-go-don-vi.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/09-cho-cap-quyen-truy-cap.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/03-lich-su-da-roi.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/04-xac-nhan-quay-lai.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/05-dot-moi-va-lich-su.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-c7464f5d8928bdf5c340",
+          "file": "membership.spec.mjs",
+          "line": 95,
+          "column": 1
+        },
+        {
+          "title": "TC_IAM_03 | Quyền tra cứu email nhân sự",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Phương thức kiểm thử",
+                  "description": "API Playwright",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Vai trò",
+                  "description": "Khách, chuyên viên, Admin",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Gọi API tra cứu khi chưa đăng nhập, với chuyên viên, rồi với Admin. Thử email sai định dạng và email chưa đăng ký.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Khách nhận 401, chuyên viên nhận 403, email sai nhận 422. Email mới trả NEW.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả quan sát",
+                  "description": "Quan sát HTTP 401, 403, 422 theo thứ tự. Admin tra cứu email mới nhận HTTP 200 và kind=NEW."
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 611,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:25.129Z",
+                  "annotations": [
+                    {
+                      "type": "Phương thức kiểm thử",
+                      "description": "API Playwright",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách, chuyên viên, Admin",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Gọi API tra cứu khi chưa đăng nhập, với chuyên viên, rồi với Admin. Thử email sai định dạng và email chưa đăng ký.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Khách nhận 401, chuyên viên nhận 403, email sai nhận 422. Email mới trả NEW.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả quan sát",
+                      "description": "Quan sát HTTP 401, 403, 422 theo thứ tự. Admin tra cứu email mới nhận HTTP 200 và kind=NEW."
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-561c49971ccfb775a0ef",
+          "file": "membership.spec.mjs",
+          "line": 164,
+          "column": 3
+        },
+        {
+          "title": "TC_IAM_04 | Kiểm tra xác nhận, phòng ban và email trùng khi liên kết",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Phương thức kiểm thử",
+                  "description": "API Playwright",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Vai trò",
+                  "description": "Admin",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Thử lưu thiếu xác nhận, sai mã tài khoản, chọn đơn vị không tồn tại. Sau đó gửi xác nhận đúng và thử gửi lại.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Hai yêu cầu xác nhận sai trả 409, đơn vị sai trả 422. Chỉ yêu cầu hợp lệ được tạo hồ sơ. Email đã liên kết trả CONFLICT.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả quan sát",
+                  "description": "Quan sát 409, 409, 422 với dữ liệu sai. Lần lưu đúng trả 201 và dùng cùng userId. Lưu lại trả 409 MEMBER_DUPLICATE."
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 667,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:25.757Z",
+                  "annotations": [
+                    {
+                      "type": "Phương thức kiểm thử",
+                      "description": "API Playwright",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Vai trò",
+                      "description": "Admin",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Thử lưu thiếu xác nhận, sai mã tài khoản, chọn đơn vị không tồn tại. Sau đó gửi xác nhận đúng và thử gửi lại.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Hai yêu cầu xác nhận sai trả 409, đơn vị sai trả 422. Chỉ yêu cầu hợp lệ được tạo hồ sơ. Email đã liên kết trả CONFLICT.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả quan sát",
+                      "description": "Quan sát 409, 409, 422 với dữ liệu sai. Lần lưu đúng trả 201 và dùng cùng userId. Lưu lại trả 409 MEMBER_DUPLICATE."
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-0cef1232b41cc3fe9586",
+          "file": "membership.spec.mjs",
+          "line": 164,
+          "column": 3
+        },
+        {
+          "title": "TC_IAM_05 | Xác thực dữ liệu thu hồi quyền và bảo vệ hồ sơ cá nhân",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Phương thức kiểm thử",
+                  "description": "API Playwright",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Vai trò",
+                  "description": "Admin",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Gửi lý do trắng, lý do quá 500 ký tự, trạng thái ACTIVE, khóa chính mình và thử đổi email của thành viên đã kích hoạt.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Dữ liệu thu hồi sai trả 422. Tự khóa và đổi email cá nhân bị từ chối với 403. Thành viên mục tiêu vẫn ACTIVE.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả quan sát",
+                  "description": "Ba bộ dữ liệu sai nhận 422. Tự khóa và đổi email bị chặn 403. Hồ sơ vẫn ACTIVE, email giữ giá trị ban đầu."
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 658,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:26.430Z",
+                  "annotations": [
+                    {
+                      "type": "Phương thức kiểm thử",
+                      "description": "API Playwright",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Vai trò",
+                      "description": "Admin",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Gửi lý do trắng, lý do quá 500 ký tự, trạng thái ACTIVE, khóa chính mình và thử đổi email của thành viên đã kích hoạt.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Dữ liệu thu hồi sai trả 422. Tự khóa và đổi email cá nhân bị từ chối với 403. Thành viên mục tiêu vẫn ACTIVE.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả quan sát",
+                      "description": "Ba bộ dữ liệu sai nhận 422. Tự khóa và đổi email bị chặn 403. Hồ sơ vẫn ACTIVE, email giữ giá trị ban đầu."
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-3cba0dbad7fd799907c3",
+          "file": "membership.spec.mjs",
+          "line": 164,
+          "column": 3
+        },
+        {
+          "title": "TC_IAM_06 | Thu hồi quyền đồng thời chỉ ghi một đợt kết thúc",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Phương thức kiểm thử",
+                  "description": "API Playwright",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Vai trò",
+                  "description": "Admin và người dùng",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Gửi đồng thời yêu cầu gỡ và khóa cho cùng một thành viên. Đăng nhập bằng tài khoản đó rồi đọc lịch sử.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Một lệnh trả 200, lệnh còn lại trả 409. Lịch sử chỉ có một đợt đã kết thúc với lý do của lệnh thành công.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả quan sát",
+                  "description": "Hai yêu cầu nhận một HTTP 200 và một HTTP 409. Lịch sử có đúng một đợt đã kết thúc. Phiên cá nhân gọi phiếu nhận 403."
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:27.093Z",
+                  "annotations": [
+                    {
+                      "type": "Phương thức kiểm thử",
+                      "description": "API Playwright",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Vai trò",
+                      "description": "Admin và người dùng",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Gửi đồng thời yêu cầu gỡ và khóa cho cùng một thành viên. Đăng nhập bằng tài khoản đó rồi đọc lịch sử.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Một lệnh trả 200, lệnh còn lại trả 409. Lịch sử chỉ có một đợt đã kết thúc với lý do của lệnh thành công.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả quan sát",
+                      "description": "Hai yêu cầu nhận một HTTP 200 và một HTTP 409. Lịch sử có đúng một đợt đã kết thúc. Phiên cá nhân gọi phiếu nhận 403."
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-8676b7c29f291b70cc41",
+          "file": "membership.spec.mjs",
+          "line": 164,
+          "column": 3
+        },
+        {
+          "title": "TC_IAM_07 | Khôi phục yêu cầu xác nhận đúng trạng thái hiện tại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Phương thức kiểm thử",
+                  "description": "API Playwright",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Vai trò",
+                  "description": "Admin và người dùng",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Khóa tài khoản, thử khôi phục bằng xác nhận cũ, rồi kiểm tra lại và khôi phục với chức danh mới. Đăng nhập bằng mật khẩu trước đó.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Xác nhận cũ trả 409. Lệnh đúng giữ mã tài khoản, phục hồi ACTIVE, cập nhật chức danh và giữ lý do trong lịch sử.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả quan sát",
+                  "description": "Xác nhận cũ bị chặn với 409. Yêu cầu đúng trả 201. Cùng tài khoản đăng nhập được và thấy hai đợt với chức danh, lý do đúng theo từng đợt."
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 947,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:28.422Z",
+                  "annotations": [
+                    {
+                      "type": "Phương thức kiểm thử",
+                      "description": "API Playwright",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Vai trò",
+                      "description": "Admin và người dùng",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Khóa tài khoản, thử khôi phục bằng xác nhận cũ, rồi kiểm tra lại và khôi phục với chức danh mới. Đăng nhập bằng mật khẩu trước đó.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Xác nhận cũ trả 409. Lệnh đúng giữ mã tài khoản, phục hồi ACTIVE, cập nhật chức danh và giữ lý do trong lịch sử.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả quan sát",
+                      "description": "Xác nhận cũ bị chặn với 409. Yêu cầu đúng trả 201. Cùng tài khoản đăng nhập được và thấy hai đợt với chức danh, lý do đúng theo từng đợt."
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-fe37d6059f9a2b1543e9",
+          "file": "membership.spec.mjs",
+          "line": 164,
+          "column": 3
+        },
+        {
+          "title": "TC_IAM_08 | Phân trang và quyền riêng tư lịch sử tổ chức",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Phương thức kiểm thử",
+                  "description": "API Playwright",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Vai trò",
+                  "description": "Người dùng",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Tạo một đợt đã nghỉ và một đợt hiện hành. Đọc lịch sử theo trang, thử truyền mã người dùng và kiểm tra từ tài khoản khác.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Trang 1 ưu tiên ACTIVE. Trang 2 chứa đợt INACTIVE. Trang vượt phạm vi trả mảng rỗng. Tham số chọn người dùng bị từ chối.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 164,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả quan sát",
+                  "description": "Lịch sử trả 2 mục qua 2 trang. Trang 3 rỗng. Phiên khác nhận 422 khi truyền userId và không thấy đợt công tác của tài khoản kiểm thử."
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1164,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:29.375Z",
+                  "annotations": [
+                    {
+                      "type": "Phương thức kiểm thử",
+                      "description": "API Playwright",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Vai trò",
+                      "description": "Người dùng",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Tài khoản và đơn vị kiểm thử trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Tạo một đợt đã nghỉ và một đợt hiện hành. Đọc lịch sử theo trang, thử truyền mã người dùng và kiểm tra từ tài khoản khác.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Trang 1 ưu tiên ACTIVE. Trang 2 chứa đợt INACTIVE. Trang vượt phạm vi trả mảng rỗng. Tham số chọn người dùng bị từ chối.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 164,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả quan sát",
+                      "description": "Lịch sử trả 2 mục qua 2 trang. Trang 3 rỗng. Phiên khác nhận 422 khi truyền userId và không thấy đợt công tác của tài khoản kiểm thử."
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-442ad46f9eb3a90a26b7",
+          "file": "membership.spec.mjs",
+          "line": 164,
+          "column": 3
+        },
+        {
+          "title": "TC_IAM_02 | Khóa thành viên kèm lý do và khôi phục quyền",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Admin và người dùng",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 333,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "Lời mời cấp thủ công và tài khoản trên MySQL QA",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 333,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mời và kích hoạt thành viên, khóa ở drawer, kiểm tra phiên đang mở và đăng nhập mới, sau đó mở khóa bằng form thêm nhân sự.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 333,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Khóa yêu cầu lý do. Tài khoản cá nhân đăng nhập được, lịch sử hiện lý do, API nội bộ trả 403. Mở khóa qua xác nhận khôi phục quyền.",
+                  "location": {
+                    "file": "tests\\e2e\\membership.spec.mjs",
+                    "line": 333,
+                    "column": 1
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/06-khoa-co-ly-do.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/07-lich-su-bi-khoa.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "membership/08-canh-bao-mo-khoa.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6808,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T09:24:30.544Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Admin và người dùng",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 333,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "Lời mời cấp thủ công và tài khoản trên MySQL QA",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 333,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mời và kích hoạt thành viên, khóa ở drawer, kiểm tra phiên đang mở và đăng nhập mới, sau đó mở khóa bằng form thêm nhân sự.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 333,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Khóa yêu cầu lý do. Tài khoản cá nhân đăng nhập được, lịch sử hiện lý do, API nội bộ trả 403. Mở khóa qua xác nhận khôi phục quyền.",
+                      "location": {
+                        "file": "tests\\e2e\\membership.spec.mjs",
+                        "line": 333,
+                        "column": 1
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/06-khoa-co-ly-do.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/07-lich-su-bi-khoa.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "membership/08-canh-bao-mo-khoa.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79d3bc064dc3b433c064-198d4ed732f249a934f6",
+          "file": "membership.spec.mjs",
+          "line": 333,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-06T09:24:11.586Z",
+    "duration": 26614.846999999998,
+    "expected": 8,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

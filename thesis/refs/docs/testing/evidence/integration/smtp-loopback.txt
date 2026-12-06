@@ -1,0 +1,2 @@
+QA SMTP ready at 127.0.0.1:2525
+QA SMTP received message bytes=549

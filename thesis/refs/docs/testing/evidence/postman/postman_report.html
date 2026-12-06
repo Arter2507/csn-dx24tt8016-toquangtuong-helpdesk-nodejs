@@ -1,0 +1,111 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Kết quả kiểm thử API</title><style>body{font:15px system-ui;color:#182a44;background:#f1f5fa;margin:36px} h1{margin-bottom:5px} p{color:#496079}table{border-collapse:collapse;width:100%;background:#fff} th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #d7e0eb}th{background:#173554;color:white} tbody tr:nth-child(even){background:#f6f9fc} code{font-size:12px}.Pass{color:#126644;font-weight:700}.Fail{color:#9b202d;font-weight:700}.Blocked{color:#7a5616}</style><h1>Trạm Hỗ Trợ · Kết quả kiểm thử API</h1><p>Newman CLI · MySQL · 18:34:48 5 thg 12, 2026</p><p><b>103 yêu cầu</b> · 103 đạt · 0 lỗi · 0 bị chặn · 470 xác nhận</p><h2>Ca tiêu biểu</h2><table><thead><tr><th>Ca</th><th>Nghiệp vụ</th><th>API</th><th>HTTP dự kiến</th><th>HTTP thực tế</th><th>ms</th><th>Kết quả</th></tr></thead><tbody><tr><td>TC_API_AUTH_02</td><td>Khách không truy cập phiếu</td><td><code>GET /api/v1/tickets</code></td><td>401</td><td>401</td><td>14</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_01</td><td>Nhân viên không được xem nhân sự</td><td><code>GET /api/v1/users</code></td><td>403</td><td>403</td><td>11</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_04</td><td>Tạo phiếu và gán người gửi theo phiên</td><td><code>POST /api/v1/tickets</code></td><td>201</td><td>201</td><td>66</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_05</td><td>Tìm phiếu vừa tạo bằng mã</td><td><code>GET /api/v1/tickets?search={{ticketCode}}</code></td><td>200</td><td>200</td><td>47</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_04</td><td>Cập nhật tiến độ nhiệm vụ</td><td><code>PATCH /api/v1/tasks/{{taskId}}</code></td><td>200</td><td>200</td><td>39</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_05</td><td>Chặn ghi đè nhiệm vụ bằng phiên bản cũ</td><td><code>PATCH /api/v1/tasks/{{taskId}}</code></td><td>409</td><td>409</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_06</td><td>Xóa nhiệm vụ đã tạo</td><td><code>DELETE /api/v1/tasks/{{taskId}}</code></td><td>204</td><td>204</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CONFIG_04</td><td>Lưu quy tắc đánh số riêng</td><td><code>PUT /api/v1/settings/ticket-number-rules/{{newCategoryId}}</code></td><td>204</td><td>204</td><td>39</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_REPORT_03</td><td>Từ chối ngày báo cáo sai định dạng</td><td><code>GET /api/v1/reports/summary?start=2026-13-01&amp;end=2026-12-05</code></td><td>422</td><td>422</td><td>13</td><td class="Pass">Pass</td></tr></tbody></table><h2>Kết quả toàn bộ yêu cầu</h2><table><thead><tr><th>Ca</th><th>Nghiệp vụ</th><th>API</th><th>HTTP dự kiến</th><th>HTTP thực tế</th><th>ms</th><th>Kết quả</th></tr></thead><tbody><tr><td>TC_API_AUTH_01</td><td>Cấu hình sử dụng MySQL</td><td><code>GET /api/v1/auth/mode</code></td><td>200</td><td>200</td><td>42</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_02</td><td>Khách không truy cập phiếu</td><td><code>GET /api/v1/tickets</code></td><td>401</td><td>401</td><td>14</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_03</td><td>Khách không đọc kho nội bộ</td><td><code>GET /api/v1/knowledge?type=FAQ&amp;publicOnly=true</code></td><td>401</td><td>401</td><td>18</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_04</td><td>Từ chối mật khẩu sai</td><td><code>POST /api/v1/auth/login</code></td><td>401</td><td>401</td><td>337</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_05</td><td>Kiểm tra trường đăng nhập và mật khẩu rỗng</td><td><code>POST /api/v1/auth/login</code></td><td>422</td><td>422</td><td>21</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_06</td><td>Không nhận mã kích hoạt sai định dạng</td><td><code>POST /api/v1/auth/activate</code></td><td>422</td><td>422</td><td>18</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_07</td><td>Không đăng ký với mật khẩu quá ngắn</td><td><code>POST /api/v1/auth/register</code></td><td>422</td><td>422</td><td>13</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_08</td><td>JSON sai cú pháp trả 400</td><td><code>POST /api/v1/auth/login</code></td><td>400</td><td>400</td><td>20</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_09</td><td>Đăng nhập USER</td><td><code>POST /api/v1/auth/login</code></td><td>200</td><td>200</td><td>287</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_10</td><td>Xác nhận thông tin phiên của nhân viên</td><td><code>GET /api/v1/auth/me</code></td><td>200</td><td>200</td><td>24</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_11</td><td>Làm mới phiên qua cookie</td><td><code>POST /api/v1/auth/refresh</code></td><td>200</td><td>200</td><td>25</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_01</td><td>Nhân viên không được xem nhân sự</td><td><code>GET /api/v1/users</code></td><td>403</td><td>403</td><td>11</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_02</td><td>Nhân viên không được xem phòng ban</td><td><code>GET /api/v1/organizations/units</code></td><td>403</td><td>403</td><td>16</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_03</td><td>Nhân viên không được truy cập SMTP</td><td><code>GET /api/v1/settings/email</code></td><td>403</td><td>403</td><td>13</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_04</td><td>Nhân viên không được xem báo cáo</td><td><code>GET /api/v1/reports/filters</code></td><td>403</td><td>403</td><td>13</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_05</td><td>Nhân viên không được xem sao lưu</td><td><code>GET /api/v1/backups</code></td><td>403</td><td>403</td><td>15</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_06</td><td>Nhân viên không được quản lý nhiệm vụ</td><td><code>GET /api/v1/tasks</code></td><td>403</td><td>403</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_07</td><td>Nhân viên không được quản lý kịch bản</td><td><code>GET /api/v1/bot-scenarios</code></td><td>403</td><td>403</td><td>30</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_08</td><td>Nhân viên không được sửa quy tắc số</td><td><code>PUT /api/v1/settings/ticket-number-rules/0</code></td><td>403</td><td>403</td><td>12</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_01</td><td>Lọc FAQ công khai đã xuất bản</td><td><code>GET /api/v1/knowledge?type=FAQ&amp;publicOnly=true&amp;page=1&amp;limit=8&amp;page_size=25&amp;batch_offset=0</code></td><td>200</td><td>200</td><td>54</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_02</td><td>Lô FAQ tiếp theo giữ trang và không lặp bài</td><td><code>GET /api/v1/knowledge?type=FAQ&amp;publicOnly=true&amp;page=1&amp;limit=8&amp;page_size=25&amp;batch_offset=8</code></td><td>200</td><td>200</td><td>29</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_03</td><td>Tin tức và hướng dẫn trả theo lô</td><td><code>GET /api/v1/knowledge?type=BLOG&amp;publicOnly=true&amp;page=1&amp;limit=6&amp;page_size=25</code></td><td>200</td><td>200</td><td>27</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_04</td><td>Giới hạn kích cỡ trang bài viết</td><td><code>GET /api/v1/knowledge?type=BLOG&amp;page=1&amp;limit=101</code></td><td>422</td><td>422</td><td>35</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_05</td><td>Tìm trợ giúp qua từ khóa Wi-Fi</td><td><code>GET /api/v1/knowledge?type=FAQ&amp;publicOnly=true&amp;q=Wi-Fi</code></td><td>200</td><td>200</td><td>33</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_01</td><td>Lấy danh mục đang dùng và chọn phần cứng</td><td><code>GET /api/v1/categories?isActive=true</code></td><td>200</td><td>200</td><td>20</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_02</td><td>Xem mã phiếu kế tiếp của loại phần cứng</td><td><code>GET /api/v1/tickets/number-preview?categoryId={{categoryId}}</code></td><td>200</td><td>200</td><td>21</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_03</td><td>Từ chối tạo phiếu thiếu nội dung</td><td><code>POST /api/v1/tickets</code></td><td>422</td><td>422</td><td>14</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_04</td><td>Tạo phiếu và gán người gửi theo phiên</td><td><code>POST /api/v1/tickets</code></td><td>201</td><td>201</td><td>66</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_05</td><td>Tìm phiếu vừa tạo bằng mã</td><td><code>GET /api/v1/tickets?search={{ticketCode}}</code></td><td>200</td><td>200</td><td>47</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_06</td><td>Chặn chỉnh sửa toàn bộ phiếu qua PATCH</td><td><code>PATCH /api/v1/tickets/{{ticketId}}</code></td><td>403</td><td>403</td><td>19</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_07</td><td>Chặn nhân viên tự lưu trữ phiếu</td><td><code>POST /api/v1/tickets/archive</code></td><td>403</td><td>403</td><td>13</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_12</td><td>Đăng xuất và xóa cookie phiên</td><td><code>POST /api/v1/auth/logout</code></td><td>204</td><td>204</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_13</td><td>Không còn phiên sau đăng xuất</td><td><code>GET /api/v1/auth/me</code></td><td>401</td><td>401</td><td>9</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_14</td><td>Đăng nhập DISPATCHER</td><td><code>POST /api/v1/auth/login</code></td><td>200</td><td>200</td><td>319</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_08</td><td>Điều phối nhìn thấy phiếu vừa gửi</td><td><code>GET /api/v1/tickets/{{ticketId}}</code></td><td>200</td><td>200</td><td>36</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_09</td><td>Gợi ý chuyên viên đủ phạm vi</td><td><code>GET /api/v1/tickets/{{ticketId}}/assignee</code></td><td>200</td><td>200</td><td>28</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_NOTIFY_01</td><td>Thông báo phiếu mới đến điều phối viên</td><td><code>GET /api/v1/notifications</code></td><td>200</td><td>200</td><td>33</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DISP_01</td><td>Đọc số liệu hàng đợi điều phối</td><td><code>GET /api/v1/tickets/dispatch-overview</code></td><td>200</td><td>200</td><td>11</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_09</td><td>Điều phối không quản trị SMTP</td><td><code>GET /api/v1/settings/email</code></td><td>403</td><td>403</td><td>8</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_15</td><td>Đăng xuất và xóa cookie phiên</td><td><code>POST /api/v1/auth/logout</code></td><td>204</td><td>204</td><td>24</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_16</td><td>Đăng nhập TECHNICIAN</td><td><code>POST /api/v1/auth/login</code></td><td>200</td><td>200</td><td>292</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_10</td><td>Kỹ thuật viên không tự phân công</td><td><code>PUT /api/v1/tickets/{{ticketId}}/assignee</code></td><td>403</td><td>403</td><td>57</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_RBAC_11</td><td>Kỹ thuật viên không xem phiếu mới chưa giao</td><td><code>GET /api/v1/tickets/{{ticketId}}</code></td><td>404</td><td>404</td><td>17</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_01</td><td>Kỹ thuật viên đọc danh sách nhiệm vụ</td><td><code>GET /api/v1/tasks</code></td><td>200</td><td>200</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_02</td><td>Từ chối tạo nhiệm vụ thiếu tên</td><td><code>POST /api/v1/tasks</code></td><td>422</td><td>422</td><td>12</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_03</td><td>Tạo nhiệm vụ kiểm tra máy in</td><td><code>POST /api/v1/tasks</code></td><td>201</td><td>201</td><td>38</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_04</td><td>Cập nhật tiến độ nhiệm vụ</td><td><code>PATCH /api/v1/tasks/{{taskId}}</code></td><td>200</td><td>200</td><td>39</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_05</td><td>Chặn ghi đè nhiệm vụ bằng phiên bản cũ</td><td><code>PATCH /api/v1/tasks/{{taskId}}</code></td><td>409</td><td>409</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_06</td><td>Xóa nhiệm vụ đã tạo</td><td><code>DELETE /api/v1/tasks/{{taskId}}</code></td><td>204</td><td>204</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TASK_07</td><td>Nhiệm vụ đã xóa biến mất khỏi danh sách</td><td><code>GET /api/v1/tasks</code></td><td>200</td><td>200</td><td>27</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_17</td><td>Đăng xuất và xóa cookie phiên</td><td><code>POST /api/v1/auth/logout</code></td><td>204</td><td>204</td><td>36</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_18</td><td>Đăng nhập ADMIN</td><td><code>POST /api/v1/auth/login</code></td><td>200</td><td>200</td><td>305</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MEMBER_01</td><td>Quản trị đọc danh sách nhân sự</td><td><code>GET /api/v1/users?limit=20</code></td><td>200</td><td>200</td><td>26</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MEMBER_02</td><td>Tạo nhân sự yêu cầu kích hoạt</td><td><code>POST /api/v1/users</code></td><td>201</td><td>201</td><td>52</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MEMBER_03</td><td>Kiểm tra email nhân sự không hợp lệ</td><td><code>POST /api/v1/users</code></td><td>422</td><td>422</td><td>26</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MEMBER_04</td><td>Sửa chức danh nhân sự</td><td><code>PATCH /api/v1/users/{{memberId}}</code></td><td>200</td><td>200</td><td>44</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DEPT_01</td><td>Lấy danh sách cơ cấu có mã đơn vị</td><td><code>GET /api/v1/organizations/units</code></td><td>200</td><td>200</td><td>25</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DEPT_02</td><td>Tạo đơn vị trong cơ cấu</td><td><code>POST /api/v1/organizations/units</code></td><td>201</td><td>201</td><td>31</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DEPT_03</td><td>Chặn đơn vị tự làm cấp trên</td><td><code>PUT /api/v1/organizations/units/{{unitId}}</code></td><td>422</td><td>422</td><td>26</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DEPT_04</td><td>Sửa tên đơn vị</td><td><code>PUT /api/v1/organizations/units/{{unitId}}</code></td><td>200</td><td>200</td><td>51</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DEPT_05</td><td>Lưu trữ đơn vị trống</td><td><code>DELETE /api/v1/organizations/units/{{unitId}}</code></td><td>204</td><td>204</td><td>39</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_DEPT_06</td><td>Đơn vị lưu trữ biến mất khỏi danh sách</td><td><code>GET /api/v1/organizations/units</code></td><td>200</td><td>200</td><td>40</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_ROLE_01</td><td>Lấy danh sách vai trò và phân quyền</td><td><code>GET /api/v1/organizations/roles</code></td><td>200</td><td>200</td><td>10</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CONFIG_01</td><td>Kiểm tra quy tắc đánh số đọc được</td><td><code>GET /api/v1/settings/ticket-number-rules</code></td><td>200</td><td>200</td><td>9</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CONFIG_02</td><td>Từ chối quy tắc số âm</td><td><code>PUT /api/v1/settings/ticket-number-rules/{{categoryId}}</code></td><td>422</td><td>422</td><td>14</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CONFIG_03</td><td>Đọc chính sách SLA</td><td><code>GET /api/v1/settings/sla</code></td><td>200</td><td>200</td><td>11</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MAIL_01</td><td>Đọc cấu hình SMTP mà không lộ mật khẩu</td><td><code>GET /api/v1/settings/email</code></td><td>200</td><td>200</td><td>24</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MAIL_02</td><td>Từ chối cổng SMTP không hợp lệ</td><td><code>PUT /api/v1/settings/email</code></td><td>422</td><td>422</td><td>29</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MAIL_03</td><td>Kiểm tra năm loại email tự động</td><td><code>GET /api/v1/settings/email/rules</code></td><td>200</td><td>200</td><td>16</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_MAIL_04</td><td>Danh sách nhật ký thư phân trang</td><td><code>GET /api/v1/settings/email/logs?page=1</code></td><td>200</td><td>200</td><td>17</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_06</td><td>Tạo bài hướng dẫn</td><td><code>POST /api/v1/knowledge</code></td><td>201</td><td>201</td><td>26</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_07</td><td>Sửa nội dung bài hướng dẫn</td><td><code>PUT /api/v1/knowledge/{{articleId}}</code></td><td>200</td><td>200</td><td>36</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_08</td><td>Đọc nội dung bài đã hiệu chỉnh</td><td><code>GET /api/v1/knowledge/{{articleId}}</code></td><td>200</td><td>200</td><td>25</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_09</td><td>Lưu trữ bài hướng dẫn</td><td><code>DELETE /api/v1/knowledge/{{articleId}}</code></td><td>204</td><td>204</td><td>18</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_KB_10</td><td>Bài lưu trữ không còn truy cập được</td><td><code>GET /api/v1/knowledge/{{articleId}}</code></td><td>404</td><td>404</td><td>11</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_01</td><td>Đọc danh sách kịch bản chatbot</td><td><code>GET /api/v1/bot-scenarios</code></td><td>200</td><td>200</td><td>19</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_02</td><td>Chạy kịch bản với cụm đúng ý định</td><td><code>POST /api/v1/bot-scenarios/simulate</code></td><td>200</td><td>200</td><td>30</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_03</td><td>Chặn kịch bản không có từ khóa</td><td><code>POST /api/v1/bot-scenarios</code></td><td>422</td><td>422</td><td>16</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_REPORT_01</td><td>Đọc tùy chọn lọc báo cáo</td><td><code>GET /api/v1/reports/filters</code></td><td>200</td><td>200</td><td>17</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_REPORT_02</td><td>Đọc thống kê theo kỳ</td><td><code>GET /api/v1/reports/summary?start=2026-01-01&amp;end=2026-12-05</code></td><td>200</td><td>200</td><td>75</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BACKUP_01</td><td>Quản trị xem danh sách và lịch sao lưu</td><td><code>GET /api/v1/backups</code></td><td>200</td><td>200</td><td>23</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CAT_01</td><td>Tạo loại phiếu QA</td><td><code>POST /api/v1/categories</code></td><td>201</td><td>201</td><td>36</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CAT_02</td><td>Chặn tạo mã loại phiếu trùng</td><td><code>POST /api/v1/categories</code></td><td>409</td><td>409</td><td>42</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CAT_03</td><td>Sửa tên loại phiếu</td><td><code>PATCH /api/v1/categories/{{newCategoryId}}</code></td><td>200</td><td>200</td><td>18</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CONFIG_04</td><td>Lưu quy tắc đánh số riêng</td><td><code>PUT /api/v1/settings/ticket-number-rules/{{newCategoryId}}</code></td><td>204</td><td>204</td><td>39</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CONFIG_05</td><td>Xem mã phiếu theo quy tắc vừa lưu</td><td><code>GET /api/v1/tickets/number-preview?categoryId={{newCategoryId}}</code></td><td>200</td><td>200</td><td>19</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CAT_04</td><td>Ngưng sử dụng loại phiếu</td><td><code>PATCH /api/v1/categories/{{newCategoryId}}</code></td><td>200</td><td>200</td><td>30</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CAT_05</td><td>Tra cứu loại phiếu đã ngưng dùng</td><td><code>GET /api/v1/categories/{{newCategoryId}}</code></td><td>200</td><td>200</td><td>17</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_CAT_06</td><td>Từ chối cấp mã loại đã ngưng dùng</td><td><code>GET /api/v1/tickets/number-preview?categoryId={{newCategoryId}}</code></td><td>422</td><td>422</td><td>11</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_04</td><td>Tạo kịch bản chưa hoạt động</td><td><code>POST /api/v1/bot-scenarios</code></td><td>201</td><td>201</td><td>18</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_05</td><td>Sửa nội dung kịch bản</td><td><code>PUT /api/v1/bot-scenarios/{{newScenario}}</code></td><td>204</td><td>204</td><td>22</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_06</td><td>Kích hoạt kịch bản đã sửa</td><td><code>PATCH /api/v1/bot-scenarios/{{newScenario}}/state</code></td><td>204</td><td>204</td><td>27</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_07</td><td>Lưu trữ kịch bản QA</td><td><code>PATCH /api/v1/bot-scenarios/{{newScenario}}/state</code></td><td>204</td><td>204</td><td>25</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BOT_08</td><td>Ẩn kịch bản đã lưu trữ khỏi danh sách</td><td><code>GET /api/v1/bot-scenarios</code></td><td>200</td><td>200</td><td>14</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_BACKUP_02</td><td>Chặn chu kỳ sao lưu không hỗ trợ</td><td><code>PUT /api/v1/backups/schedule</code></td><td>422</td><td>422</td><td>12</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_REPORT_03</td><td>Từ chối ngày báo cáo sai định dạng</td><td><code>GET /api/v1/reports/summary?start=2026-13-01&amp;end=2026-12-05</code></td><td>422</td><td>422</td><td>13</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_10</td><td>Quản trị lưu trữ phiếu kiểm thử</td><td><code>POST /api/v1/tickets/archive</code></td><td>200</td><td>200</td><td>30</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_TKT_11</td><td>Phiếu lưu trữ ẩn khỏi API chi tiết</td><td><code>GET /api/v1/tickets/{{ticketId}}</code></td><td>404</td><td>404</td><td>16</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_19</td><td>Đăng xuất và xóa cookie phiên</td><td><code>POST /api/v1/auth/logout</code></td><td>204</td><td>204</td><td>27</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_20</td><td>Kích hoạt tài khoản bằng liên kết do hệ thống sinh</td><td><code>POST /api/v1/auth/activate</code></td><td>204</td><td>204</td><td>462</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_21</td><td>Mã kích hoạt chỉ dùng một lần</td><td><code>POST /api/v1/auth/activate</code></td><td>422</td><td>422</td><td>247</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_22</td><td>Đăng nhập được sau kích hoạt</td><td><code>POST /api/v1/auth/login</code></td><td>200</td><td>200</td><td>291</td><td class="Pass">Pass</td></tr>
+<tr><td>TC_API_AUTH_23</td><td>Đăng xuất và xóa cookie phiên</td><td><code>POST /api/v1/auth/logout</code></td><td>204</td><td>204</td><td>44</td><td class="Pass">Pass</td></tr></tbody></table></html>

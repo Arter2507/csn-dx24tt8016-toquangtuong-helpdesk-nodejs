@@ -1,0 +1,38 @@
+ Container tram-ho-tro-qa-frontend-run-844d846af1f1 Creating
+ Container tram-ho-tro-qa-frontend-run-844d846af1f1 Created
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [203.016 seconds] - 2026-12-05T11:24:20.094Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/app[39m
+
+stderr | src/app/features/categories/categories-page.spec.ts > CategoriesPage > loads categories from the API
+ERROR ReferenceError: ResizeObserver is not defined
+    at _DataTable.install (/app/src/app/shared/ui/data-table.ts:166:20)
+    at /app/src/app/shared/ui/data-table.ts:46:32
+    at file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:4346:27
+    at AfterRenderImpl.maybeTrace (file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:4405:75)
+    at file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:4344:78
+    at NoopNgZone.runOutsideAngular (file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:2671:12)
+    at AfterRenderImpl.execute (file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:4344:49)
+    at AfterRenderManager.execute (file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:4307:16)
+    at ApplicationRef.synchronizeOnce (file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:13393:31)
+    at ApplicationRef.synchronize (file:///app/node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:13352:14)
+
+ [32m✓[39m [30m[43m frontend [49m[39m src/app/features/categories/categories-page.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 866[2mms[22m[39m
+   [32m✓[39m CategoriesPage [2m(2)[22m
+     [33m[2m✓[22m[39m opens a category edit URL and loads its parent choices[33m 603[2mms[22m[39m
+stderr | src/app/features/knowledge/article-content.spec.ts > ArticleContent > renders the old heading, inline markup and image references
+WARNING: sanitizing HTML stripped some content, see https://angular.dev/best-practices/security#preventing-cross-site-scripting-xss
+
+stderr | src/app/features/knowledge/article-content.spec.ts > ArticleContent > keeps rich formatting while rejecting unapproved markup and media
+WARNING: sanitizing HTML stripped some content, see https://angular.dev/best-practices/security#preventing-cross-site-scripting-xss
+
+ [32m✓[39m [30m[43m frontend [49m[39m src/app/features/knowledge/article-content.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 303[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 11:24:24
+[2m   Duration [22m 12.88s[2m (environment 36%, transform 30%, setup 13%, tests 10%, import 9%, worker 2%)[22m

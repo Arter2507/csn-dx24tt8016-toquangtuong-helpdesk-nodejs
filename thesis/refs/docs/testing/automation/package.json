@@ -1,0 +1,14 @@
+{
+  "name": "tram-ho-tro-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "validation": "playwright test --config playwright.validation.config.mjs",
+    "api": "node run-newman.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "newman": "6.2.3"
+  }
+}

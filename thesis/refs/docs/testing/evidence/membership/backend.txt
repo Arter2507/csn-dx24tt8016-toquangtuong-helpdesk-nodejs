@@ -1,0 +1,38 @@
+✔ category API validates, creates, filters, updates and reports errors (198.454937ms)
+✔ test/fixtures/demo-data.js (35.687352ms)
+▶ MySQL enforces organization roles, sessions and ticket workflows
+  ✔ IT direct and department channels require authorized membership (176.742918ms)
+  ✔ task details persist and private reminders are scoped to their creator (154.622605ms)
+  ✔ knowledge contributions stay private until reviewed (692.972749ms)
+  ✔ report data and independent filter options come from MySQL (165.337514ms)
+  ✔ ticket search and transactional batch workflows (378.777346ms)
+  ✔ organization units and atomic member and category status changes (927.576273ms)
+  ✔ administrators can reclassify an open ticket and assign qualified staff (127.503478ms)
+  ✔ password recovery sends a temporary password, limits its session and revokes old sessions (2232.675398ms)
+  ✔ structured scenarios require review, match device intents and protect live attachments (824.461799ms)
+  ✔ FAQ and Guides retain distinct metadata (211.513962ms)
+  ✔ live support routes a bot chat to a dispatcher and converts it exactly once (1164.192904ms)
+  ✔ custom role data scope applies to ticket and task access independently of permissions (1022.708153ms)
+  ✔ work queue honors individual technical specialties (169.833736ms)
+  ✔ department routing separates the archive, self-claim, and transfer (901.694678ms)
+  ✔ default roles are additive and require atomic replacement before deactivation (668.014183ms)
+  ✔ FAQ import is idempotent and searchable by error code in Help Center and chat (260.511369ms)
+  ✔ Blog import preserves article metadata and exposes urgent guides in Help Center (151.605665ms)
+  ✔ SMTP configuration, activation, mail controls and account themes (3049.868012ms)
+✔ MySQL enforces organization roles, sessions and ticket workflows (54949.772003ms)
+✔ SLA uses Vietnam working hours, breaks, weekends and holidays (42.089681ms)
+✔ resolution pause excludes working time without erasing a breach (1.691138ms)
+✔ SLA goals support continuous coverage and extended shifts (1.885226ms)
+✔ runtime keeps only the latest 500 logs and measures the full traffic window (47.922151ms)
+✔ demo user and ticket management preserves state on a stale update (561.145264ms)
+✔ ticket attachments and status history are saved together (3544.611264ms)
+✔ bulk delete validates the whole selection and keeps archived data in backup (66.725909ms)
+✔ inactive categories and accounts remain visible on existing requests (26.363237ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65767.571874

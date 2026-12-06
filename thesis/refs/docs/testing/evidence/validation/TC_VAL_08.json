@@ -1,0 +1,36 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "91be1526-f370-45b2-a769-378108497e0d"
+  },
+  {
+    "method": "POST",
+    "path": "/tickets",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "d311428f-f2cb-457c-a342-03cec384de56"
+  },
+  {
+    "method": "POST",
+    "path": "/tickets",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "e78f75ed-ac1e-4b10-991b-c551f07a3e27"
+  },
+  {
+    "method": "POST",
+    "path": "/tickets",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "e5eb5311-0946-4857-affe-3540713a95df"
+  },
+  {
+    "method": "GET",
+    "path": "/tickets?page=abc",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "e4ed5de8-200b-45a8-820a-5bbf8dd9ea86"
+  }
+]

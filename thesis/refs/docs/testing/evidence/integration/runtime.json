@@ -1,0 +1,21 @@
+{
+  "baseURL": "http://127.0.0.1:4301",
+  "participants": [
+    {
+      "role": "ADMIN"
+    },
+    {
+      "role": "DISPATCHER"
+    },
+    {
+      "role": "TECHNICIAN"
+    },
+    {
+      "role": "USER"
+    }
+  ],
+  "node": "v26.13.1",
+  "docker": "29.10.1",
+  "mysql": "8.4.13",
+  "edge": "158.0.4370.61"
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "requestId": "4f1b36c2-927b-446d-ba3f-18a5266b3039"
+  },
+  {
+    "method": "PUT",
+    "path": "/settings/email",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "a7957b1a-a159-414c-b16e-72394e4c61e7"
+  },
+  {
+    "method": "POST",
+    "path": "/settings/email/test",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "requestId": "87f01c9c-8f78-4ff7-a1dc-311bd1167205"
+  },
+  {
+    "method": "POST",
+    "path": "/settings/email/verify",
+    "status": 502,
+    "code": "SMTP_CONNECTION_FAILED",
+    "requestId": "b1274c25-5680-43bc-b717-b5377d8edeaf"
+  },
+  {
+    "method": "POST",
+    "path": "/settings/email/verify",
+    "status": 204,
+    "requestId": "f78e3f3f-40f7-4991-ba4c-82db83904f0d"
+  },
+  {
+    "method": "POST",
+    "path": "/settings/email/test",
+    "status": 204,
+    "requestId": "e0cf780a-0d92-4f92-9c6c-7347e9dcad16"
+  },
+  {
+    "method": "GET",
+    "path": "/settings/email/logs?page=1",
+    "status": 200,
+    "requestId": "3677fee3-82c2-4fb4-ada9-5d57eaa11916"
+  }
+]

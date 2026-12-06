@@ -1,0 +1,839 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "tests\\e2e\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "tests/e2e/playwright.release.config.mjs"
+    ],
+    "configFile": "tests\\e2e\\playwright.release.config.mjs",
+    "rootDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/docs/testing/evidence/retest/errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "release.spec.mjs"
+        ],
+        "timeout": 65000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "docs\\testing\\evidence\\retest\\errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "tests\\e2e",
+        "snapshotDir": "tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "release.spec.mjs",
+        "timeout": 65000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4301",
+          "channel": "msedge",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs\\testing\\evidence\\retest\\results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "release.spec.mjs",
+      "file": "release.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC_VAL_11 | Form báo lỗi khi nhập email sai định dạng",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở đăng ký, nhập email sai, rời ô email rồi sửa lại.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Thông báo gắn với ô email, nút gửi bị khóa, thông báo hết khi sửa đúng.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/DEF-02-email-sai-co-giai-thich.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9743,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:43:08.204Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở đăng ký, nhập email sai, rời ô email rồi sửa lại.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Thông báo gắn với ô email, nút gửi bị khóa, thông báo hết khi sửa đúng.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/DEF-02-email-sai-co-giai-thich.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2db8d424d38564b5ab90-9ee533d8fb451aa2a0c1",
+          "file": "release.spec.mjs",
+          "line": 24,
+          "column": 3
+        },
+        {
+          "title": "TC_UI_SPEC_01 | Chuyên viên chỉ mở chi tiết được sau khi tự nhận",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN, TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Tạo phiếu, chuyển về hàng đợi đơn vị, mở trực tiếp rồi tự nhận và mở lại.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Hàng đợi chỉ trả tóm tắt. Chi tiết và lịch sử trả 404 trước khi nhận. Sau khi tự nhận, chi tiết trả 200.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/DEF-01-chan-mo-phieu-khi-chua-nhan.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7787,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:43:19.327Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN, TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Tạo phiếu, chuyển về hàng đợi đơn vị, mở trực tiếp rồi tự nhận và mở lại.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Hàng đợi chỉ trả tóm tắt. Chi tiết và lịch sử trả 404 trước khi nhận. Sau khi tự nhận, chi tiết trả 200.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/DEF-01-chan-mo-phieu-khi-chua-nhan.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2db8d424d38564b5ab90-61db7450af5abf3e3b3d",
+          "file": "release.spec.mjs",
+          "line": 24,
+          "column": 3
+        },
+        {
+          "title": "TC_AUTH_ACT_01 | Kích hoạt qua email và đổi mật khẩu lần đầu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN, USER",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Gửi thư SMTP, thử đăng nhập trước kích hoạt, xác nhận từ link, đăng nhập tạm, thử mở nghiệp vụ và đổi mật khẩu.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Token dùng một lần. Mật khẩu tạm chỉ mở form bắt buộc và hết dùng sau khi đổi.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/ACT-01-xac-nhan-kich-hoat.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/ACT-02-thiet-lap-mat-khau-lan-dau.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9822,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:43:27.176Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN, USER",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Gửi thư SMTP, thử đăng nhập trước kích hoạt, xác nhận từ link, đăng nhập tạm, thử mở nghiệp vụ và đổi mật khẩu.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Token dùng một lần. Mật khẩu tạm chỉ mở form bắt buộc và hết dùng sau khi đổi.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/ACT-01-xac-nhan-kich-hoat.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/ACT-02-thiet-lap-mat-khau-lan-dau.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2db8d424d38564b5ab90-e87cda1a48c784843c51",
+          "file": "release.spec.mjs",
+          "line": 24,
+          "column": 3
+        },
+        {
+          "title": "TC_AUTH_PWD_01 | Quên mật khẩu qua SMTP và thay mật khẩu tạm",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "USER",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Gửi yêu cầu quên mật khẩu, đọc thư, thử mật khẩu cũ, đăng nhập tạm rồi đổi.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Mật khẩu cũ bị thu hồi, quyền nghiệp vụ bị khóa cho tới khi chọn mật khẩu mới.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/PWD-01-gui-yeu-cau-khoi-phuc.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/PWD-02-bat-buoc-dat-lai-mat-khau.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10078,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:43:37.039Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "USER",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Gửi yêu cầu quên mật khẩu, đọc thư, thử mật khẩu cũ, đăng nhập tạm rồi đổi.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Mật khẩu cũ bị thu hồi, quyền nghiệp vụ bị khóa cho tới khi chọn mật khẩu mới.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/PWD-01-gui-yeu-cau-khoi-phuc.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/PWD-02-bat-buoc-dat-lai-mat-khau.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2db8d424d38564b5ab90-1a0c65b1655efd860aa0",
+          "file": "release.spec.mjs",
+          "line": 24,
+          "column": 3
+        },
+        {
+          "title": "TC_MON_01 | Admin theo dõi API và nhật ký thực qua SSE",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "ADMIN, TECHNICIAN",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Kiểm tra phân quyền, tạo request thành công/lỗi, lọc, tạm dừng và xóa nhật ký.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Chuyên viên nhận 403. Admin thấy dữ liệu trực tiếp và terminal đổi màu theo chế độ.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/MON-01-giam-sat-navy-sang.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/MON-03-terminal-che-do-sang.png"
+                },
+                {
+                  "type": "Ảnh giao diện",
+                  "description": "retest/MON-02-terminal-che-do-toi.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4675,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:43:47.167Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "ADMIN, TECHNICIAN",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Kiểm tra phân quyền, tạo request thành công/lỗi, lọc, tạm dừng và xóa nhật ký.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Chuyên viên nhận 403. Admin thấy dữ liệu trực tiếp và terminal đổi màu theo chế độ.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/MON-01-giam-sat-navy-sang.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/MON-03-terminal-che-do-sang.png"
+                    },
+                    {
+                      "type": "Ảnh giao diện",
+                      "description": "retest/MON-02-terminal-che-do-toi.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2db8d424d38564b5ab90-d47000772d990cc9fb51",
+          "file": "release.spec.mjs",
+          "line": 24,
+          "column": 3
+        },
+        {
+          "title": "TC_THEME_01 | Thương hiệu Navy mặc định và favicon mới",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Bước thực hiện",
+                  "description": "Mở đăng nhập trong phiên mới, kiểm tra màu và tải icon SVG, ICO.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kết quả mong đợi",
+                  "description": "Màu Navy có mã #1E3A8A, hai tệp icon tải được.",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Dữ liệu",
+                  "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                  "location": {
+                    "file": "tests\\e2e\\release.spec.mjs",
+                    "line": 24,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3379,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T18:43:51.893Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Bước thực hiện",
+                      "description": "Mở đăng nhập trong phiên mới, kiểm tra màu và tải icon SVG, ICO.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kết quả mong đợi",
+                      "description": "Màu Navy có mã #1E3A8A, hai tệp icon tải được.",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Dữ liệu",
+                      "description": "MySQL QA, Microsoft Edge và SMTP cục bộ khi áp dụng",
+                      "location": {
+                        "file": "tests\\e2e\\release.spec.mjs",
+                        "line": 24,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2db8d424d38564b5ab90-0933b5f122c5a2b64ec7",
+          "file": "release.spec.mjs",
+          "line": 24,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-05T18:43:07.144Z",
+    "duration": 49238.655,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,1208 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "tests\\e2e\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.validation.config.mjs"
+    ],
+    "configFile": "tests\\e2e\\playwright.validation.config.mjs",
+    "rootDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/docs/testing/evidence/supplementary_errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "validation.spec.mjs"
+        ],
+        "timeout": 35000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "docs\\testing\\evidence\\supplementary_errors",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "tests\\e2e",
+        "snapshotDir": "tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "validation.spec.mjs",
+        "timeout": 35000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4301",
+          "channel": "msedge",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs\\testing\\evidence\\validation-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "validation.spec.mjs",
+      "file": "validation.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC_VAL_01 | Khách tự đăng ký và bị chặn nghiệp vụ trước khi cấp quyền",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Email mới trên example.test, tên nhân sự QA, mật khẩu hợp lệ.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Form tạo tài khoản 201 với trạng thái UNASSIGNED. Đăng nhập mở trang chờ. API phiếu và kho nội bộ từ chối.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/khach-tu-dang-ky-cho-cap-quyen.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5727,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:31.280Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Email mới trên example.test, tên nhân sự QA, mật khẩu hợp lệ.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Form tạo tài khoản 201 với trạng thái UNASSIGNED. Đăng nhập mở trang chờ. API phiếu và kho nội bộ từ chối.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/khach-tu-dang-ky-cho-cap-quyen.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-2175b2b157a761eaab99",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_02 | Email sai định dạng bị chặn ở form và API",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Chuỗi địa chỉ thư thiếu tên miền hợp lệ.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Form khóa nút đăng ký và API trả 422.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/email-sai-dinh-dang.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2918,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:38.166Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Chuỗi địa chỉ thư thiếu tên miền hợp lệ.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Form khóa nút đăng ký và API trả 422.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/email-sai-dinh-dang.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-5a63e03e979dbd8a9c9b",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_03 | Đăng ký lần nữa bằng email đã tồn tại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Đăng ký một địa chỉ example.test rồi dùng cùng địa chỉ viết hoa để đăng ký lại.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Lần đầu trả 201. Lần hai trả 409 và không có tài khoản thứ hai.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/email-da-duoc-su-dung.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2288,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:41.100Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Đăng ký một địa chỉ example.test rồi dùng cùng địa chỉ viết hoa để đăng ký lại.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Lần đầu trả 201. Lần hai trả 409 và không có tài khoản thứ hai.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/email-da-duoc-su-dung.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-574734f5bffeb425b531",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_04 | Mật khẩu 7 ký tự không qua kiểm tra tối thiểu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Mật khẩu 7 ký tự, xác nhận khớp, email đúng định dạng.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Nút đăng ký bị khóa và API trả 422.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 965,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:43.398Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Mật khẩu 7 ký tự, xác nhận khớp, email đúng định dạng.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Nút đăng ký bị khóa và API trả 422.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-b88264cd154573940289",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_05 | Mật khẩu xác nhận không khớp",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Hai chuỗi mật khẩu đều đủ độ dài nhưng khác nhau.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Form hiển thị hai mật khẩu chưa khớp và khóa nút đăng ký.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/xac-nhan-mat-khau-khong-khop.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1343,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:44.388Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Hai chuỗi mật khẩu đều đủ độ dài nhưng khác nhau.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Form hiển thị hai mật khẩu chưa khớp và khóa nút đăng ký.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/xac-nhan-mat-khau-khong-khop.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-30a5186ba593e6909249",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_06 | Mật khẩu Unicode vượt 72 byte",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "25 ký tự Unicode 3 byte, tổng 75 byte UTF-8.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "API từ chối qua mã 422.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 197,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:45.753Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "25 ký tự Unicode 3 byte, tổng 75 byte UTF-8.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "API từ chối qua mã 422.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-924706ec500a066c8b70",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_07 | Đổi mật khẩu thành công và thu hồi phiên cũ",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Nhân viên QA mới kích hoạt",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Tài khoản QA tạo bằng luồng mời. Thử mật khẩu hiện tại sai, dùng lại mật khẩu, thiếu độ phức tạp và sau đó đổi hợp lệ.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Ba yêu cầu sai trả 422. Đổi hợp lệ trả 204. Phiên cũ và mật khẩu cũ trả 401. Mật khẩu mới đăng nhập được.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/ho-so-doi-mat-khau.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4602,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:45.961Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Nhân viên QA mới kích hoạt",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Tài khoản QA tạo bằng luồng mời. Thử mật khẩu hiện tại sai, dùng lại mật khẩu, thiếu độ phức tạp và sau đó đổi hợp lệ.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Ba yêu cầu sai trả 422. Đổi hợp lệ trả 204. Phiên cũ và mật khẩu cũ trả 401. Mật khẩu mới đăng nhập được.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/ho-so-doi-mat-khau.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-b2f2016f5d1efe8eb33d",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_08 | Kiểm tra giá trị sai kiểu trong phiếu và mã trang",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Nhân viên",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Tiêu đề trống, categoryId là chữ, trường dư và page ngoài kiểu số.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "API trả 422 với VALIDATION_ERROR cho từng yêu cầu sai.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 599,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:50.575Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Nhân viên",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Tiêu đề trống, categoryId là chữ, trường dư và page ngoài kiểu số.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "API trả 422 với VALIDATION_ERROR cho từng yêu cầu sai.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-18c9c6486850554c3415",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_09 | Giữ thẻ định dạng vô hại và dấu nháy dưới dạng văn bản",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Nhân viên",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Tiêu đề chứa một thẻ định dạng mark vô hại dưới dạng văn bản, mô tả có nháy đơn, nháy kép và ký tự Unicode.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Tạo 201, đọc lại nguyên văn, tìm lại đúng phiếu và giao diện không sinh thẻ mark từ tiêu đề.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/van-ban-chua-dau-nhay-va-the-mark.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2726,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:51.183Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Nhân viên",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Tiêu đề chứa một thẻ định dạng mark vô hại dưới dạng văn bản, mô tả có nháy đơn, nháy kép và ký tự Unicode.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Tạo 201, đọc lại nguyên văn, tìm lại đúng phiếu và giao diện không sinh thẻ mark từ tiêu đề.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/van-ban-chua-dau-nhay-va-the-mark.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-4908fd7a3590c6691451",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_10 | SMTP kiểm tra cấu hình, thông tin sai và gửi thử đúng",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Quản trị",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Cổng 0, email người nhận sai, mật khẩu SMTP sai rồi gửi thử bằng cấu hình loopback hợp lệ.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Cổng và email lỗi trả 422. Sai xác thực SMTP trả 502. Kiểm tra và gửi hợp lệ trả 204, có nhật ký TEST/SENT.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/nhat-ky-smtp-gui-thu.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1547,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:53.918Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Quản trị",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Cổng 0, email người nhận sai, mật khẩu SMTP sai rồi gửi thử bằng cấu hình loopback hợp lệ.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Cổng và email lỗi trả 422. Sai xác thực SMTP trả 502. Kiểm tra và gửi hợp lệ trả 204, có nhật ký TEST/SENT.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/nhat-ky-smtp-gui-thu.png"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-09236ddcfdd0469497a2",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        },
+        {
+          "title": "TC_VAL_11 | Form giải thích tại chỗ khi email sai định dạng",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "Vai trò",
+                  "description": "Khách",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Đầu vào",
+                  "description": "Điền email thiếu tên miền, điền các trường khác hợp lệ rồi rời ô email.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Kỳ vọng",
+                  "description": "Nút gửi bị khóa và form hiển thị lời giải thích cạnh trường email.",
+                  "location": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "line": 23,
+                    "column": 3
+                  }
+                },
+                {
+                  "type": "Ảnh",
+                  "description": "evidence/validation/DEF-02-email-sai-khong-giai-thich.png"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1134,
+                  "error": {
+                    "message": "Error: Sau khi rời ô email, form cần giải thích định dạng sai ngay tại trường\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: Sau khi rời ô email, form cần giải thích định dạng sai ngay tại trường\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at tests\\e2e\\validation.spec.mjs:291:95",
+                    "location": {
+                      "file": "tests\\e2e\\validation.spec.mjs",
+                      "column": 95,
+                      "line": 291
+                    },
+                    "snippet": " \u001b[90m 289 |\u001b[39m     })\u001b[33m;\u001b[39m\n \u001b[90m 290 |\u001b[39m     \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mhasHint) \u001b[36mawait\u001b[39m snap(page\u001b[33m,\u001b[39m info\u001b[33m,\u001b[39m \u001b[32m'DEF-02-email-sai-khong-giai-thich'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 291 |\u001b[39m     expect(hasHint\u001b[33m,\u001b[39m \u001b[32m'Sau khi rời ô email, form cần giải thích định dạng sai ngay tại trường'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[36mtrue\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 292 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 293 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "column": 95,
+                        "line": 291
+                      },
+                      "message": "Error: Sau khi rời ô email, form cần giải thích định dạng sai ngay tại trường\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  289 |     });\n  290 |     if (!hasHint) await snap(page, info, 'DEF-02-email-sai-khong-giai-thich');\n> 291 |     expect(hasHint, 'Sau khi rời ô email, form cần giải thích định dạng sai ngay tại trường').toBe(true);\n      |                                                                                               ^\n  292 |   });\n  293 |\n    at tests\\e2e\\validation.spec.mjs:291:95"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T11:53:55.478Z",
+                  "annotations": [
+                    {
+                      "type": "Vai trò",
+                      "description": "Khách",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Đầu vào",
+                      "description": "Điền email thiếu tên miền, điền các trường khác hợp lệ rồi rời ô email.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Kỳ vọng",
+                      "description": "Nút gửi bị khóa và form hiển thị lời giải thích cạnh trường email.",
+                      "location": {
+                        "file": "tests\\e2e\\validation.spec.mjs",
+                        "line": 23,
+                        "column": 3
+                      }
+                    },
+                    {
+                      "type": "Ảnh",
+                      "description": "evidence/validation/DEF-02-email-sai-khong-giai-thich.png"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "docs\\testing\\evidence\\supplementary_errors\\validation-TC-VAL-11-Form--1e2c5-chỗ-khi-email-sai-định-dạng\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "docs\\testing\\evidence\\supplementary_errors\\validation-TC-VAL-11-Form--1e2c5-chỗ-khi-email-sai-định-dạng\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "tests\\e2e\\validation.spec.mjs",
+                    "column": 95,
+                    "line": 291
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e6869186845d2c462efa-50130b1c509ef3b28a7f",
+          "file": "validation.spec.mjs",
+          "line": 23,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-05T11:53:30.689Z",
+    "duration": 26476.740999999998,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
