@@ -1,6 +1,6 @@
 # Trạm Hỗ Trợ — đặc tả hệ thống theo mã nguồn ngày 04/12/2026
 
-**Phạm vi và thời điểm.** Đối chiếu mã nguồn đang có trong thư mục `` tại ngày 04/12/2026, gồm thay đổi chưa commit. Đây là mô tả cách ứng dụng được lập trình để hoạt động, không khẳng định mọi môi trường đã triển khai cùng phiên bản schema. API được thống kê từ router Express hiện tại; cấu trúc dữ liệu dựa trên Prisma schema và migrations đang có.
+**Phạm vi và thời điểm.** Tài liệu đối chiếu trạng thái mã nguồn ngày 06/12/2026. Nội dung mô tả hành vi được triển khai trong backend, frontend, Prisma schema và migrations; không hàm ý mọi môi trường đã áp dụng cùng phiên bản schema. API được thống kê từ các router Express; cấu trúc dữ liệu dựa trên Prisma schema và migrations.
 
 **Tổng quan hiện tại.** Hệ thống có hai giao diện Angular là cổng trợ giúp và không gian tác nghiệp. Backend Express phục vụ API cho ticket, điều phối, IAM/tổ chức, danh mục, SLA, tri thức, live support, chat nội bộ, task, thông báo/email, báo cáo và sao lưu. MySQL là nguồn dữ liệu vận hành; Node.js còn chạy các job định kỳ phục vụ SLA, phân công, email và phiên live support. Các mục dưới đây mô tả luồng đang được đăng ký trong mã nguồn hiện tại.
 
