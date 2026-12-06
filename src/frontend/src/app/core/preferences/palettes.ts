@@ -7,6 +7,9 @@ export const palettes = [
   'honey',
   'smoke',
   'teal',
+  'charcoal',
+  'ivory',
+  'ash',
 ] as const;
 export type Palette = 'none' | 'glass' | (typeof palettes)[number];
 

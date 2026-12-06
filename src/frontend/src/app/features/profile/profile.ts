@@ -1,13 +1,13 @@
+import { PasswordField } from '../../shared/ui/password-field';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
 import { memberRoleLabel, memberRoles } from '../../shared/data/iam';
 import { errorKey, Translate } from '../../core/i18n/i18n';
-import { Preferences } from '../../core/preferences/preferences';
 import { Account, Session } from '../../core/auth/session';
 import { calendarDay } from '../../shared/date/calendar-date';
 import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
@@ -27,7 +27,7 @@ interface Profile extends Account {
 const url = '/api/v1/profile';
 
 @Component({
-  imports: [FormsModule, Translate, UnifiedDatePicker],
+  imports: [PasswordField, FormsModule, Translate, UnifiedDatePicker, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -35,7 +35,6 @@ export class ProfilePage {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
-  private readonly preferences = inject(Preferences);
   readonly session = inject(Session);
   readonly avatarDialog = viewChild<ElementRef<HTMLDialogElement>>('avatarDialog');
   readonly tabs: Tab[] = ['details', 'roles', 'security'];
@@ -87,12 +86,6 @@ export class ProfilePage {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.load());
   }
 
-  private get params() {
-    const id =
-      Number(this.route.snapshot.queryParamMap.get('account')) || this.preferences.account();
-    return this.session.mode() === 'demo' ? new HttpParams().set('account', id) : new HttpParams();
-  }
-
   private apply(profile: Profile) {
     this.profile.set(profile);
     Object.assign(this.draft, {
@@ -108,7 +101,7 @@ export class ProfilePage {
   load() {
     this.error.set('');
     this.http
-      .get<ApiResponse<Profile>>(url, { params: this.params })
+      .get<ApiResponse<Profile>>(url)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: ({ data }) => this.apply(data),
@@ -130,7 +123,7 @@ export class ProfilePage {
   }
 
   avatarUrl(download = false) {
-    let params = this.params.set('revision', this.imageRevision());
+    let params = new HttpParams().set('revision', this.imageRevision());
     if (download) params = params.set('download', '1');
     return url + '/avatar?' + params.toString();
   }
@@ -160,7 +153,7 @@ export class ProfilePage {
   save() {
     if (!this.profileDirty() || !this.begin()) return;
     this.http
-      .patch<ApiResponse<Profile>>(url, this.draft, { params: this.params })
+      .patch<ApiResponse<Profile>>(url, this.draft)
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.pending.set(false)),
@@ -184,7 +177,7 @@ export class ProfilePage {
     const form = new FormData();
     form.append('avatar', file);
     this.http
-      .post<void>(url + '/avatar', form, { params: this.params })
+      .post<void>(url + '/avatar', form)
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.pending.set(false)),

@@ -5,7 +5,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { auditTime, catchError, forkJoin, merge, of, timer } from 'rxjs';
 import { QuickTicket } from '../workspace/quick-ticket';
 import { Notifications } from '../notifications/notifications';
@@ -49,12 +49,8 @@ export class RoleDashboard implements OnInit {
   private readonly workspace = inject(WorkspaceService);
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
-  private readonly route = inject(ActivatedRoute);
 
-  // Hai tài khoản cố định đến từ dữ liệu seed của API demo.
   readonly session = inject(Session);
-  readonly technicianId = this.session.account()?.id ?? 2;
-  readonly requesterId = signal(1);
   readonly today = calendarDay.format(new Date());
   readonly selectedDay = signal(this.today);
   readonly userPeriod = signal<'day' | 'week'>('week');
@@ -203,10 +199,7 @@ export class RoleDashboard implements OnInit {
       ...(filter === 'working' ? { status: 'IN_PROGRESS' } : {}),
     };
   }
-  readonly account = computed(
-    () =>
-      this.session.account()?.id ?? (this.technician() ? this.technicianId : this.requesterId()),
-  );
+  readonly account = computed(() => this.session.account()?.id);
   readonly profile = computed(() => this.data()?.users.find((row) => row.id === this.account()));
   readonly displayName = computed(
     () => this.session.account()?.fullName || String(this.profile()?.['fullName'] ?? ''),
@@ -289,13 +282,8 @@ export class RoleDashboard implements OnInit {
   );
 
   constructor() {
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
-      this.requesterId.set(
-        params.get('account') === String(this.technicianId) ? this.technicianId : 1,
-      );
-    });
     try {
-      this.note.set(localStorage.getItem('tram-meo:notes:' + this.technicianId) ?? '');
+      this.note.set(localStorage.getItem('tram-meo:notes:' + this.account()) ?? '');
     } catch {
       this.noteFeedback.set('your_browser_is_blocking_note_storage');
     }
@@ -360,7 +348,7 @@ export class RoleDashboard implements OnInit {
 
   saveNote() {
     try {
-      localStorage.setItem('tram-meo:notes:' + this.technicianId, this.note());
+      localStorage.setItem('tram-meo:notes:' + this.account(), this.note());
       this.noteChanged.set(false);
       this.noteFeedback.set('saved_in_this_browser');
     } catch {

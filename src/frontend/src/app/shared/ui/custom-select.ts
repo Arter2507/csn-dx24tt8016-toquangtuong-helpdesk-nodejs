@@ -5,6 +5,8 @@ import {
   Directive,
   ElementRef,
   inject,
+  input,
+  output,
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 
@@ -15,6 +17,9 @@ let nextId = 0;
 
 @Directive({ selector: 'select[appCustomSelect]' })
 export class CustomSelect implements AfterViewInit {
+  readonly menuMinWidth = input(170);
+  readonly remoteSearch = input(false);
+  readonly selectSearch = output<string>();
   private readonly select = inject(ElementRef<HTMLSelectElement>).nativeElement;
   private readonly destroy = inject(DestroyRef);
   private readonly i18n = inject(I18n);
@@ -35,7 +40,7 @@ export class CustomSelect implements AfterViewInit {
     const value = document.createElement('span');
     const arrow = document.createElement('i');
     trigger.type = 'button';
-    trigger.className = 'custom-select-trigger';
+    trigger.className = 'custom-select-trigger field-trigger';
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-expanded', 'false');
     arrow.className = 'bi bi-chevron-down';
@@ -43,6 +48,7 @@ export class CustomSelect implements AfterViewInit {
     trigger.append(value, arrow);
     panel.id = 'custom-select-' + ++nextId;
     panel.className = 'dropdown-menu-surface custom-select-panel';
+    if (this.menuMinWidth() > 170) panel.classList.add('custom-select-nowrap');
     panel.popover = 'auto';
     panel.setAttribute('role', 'dialog');
     trigger.setAttribute('popovertarget', panel.id);
@@ -80,9 +86,11 @@ export class CustomSelect implements AfterViewInit {
       const term = normalize(search.value.trim());
       options.replaceChildren();
       for (const option of select.options) {
-        if (option.hidden || !normalize(option.label).includes(term)) continue;
+        if (option.hidden || (!this.remoteSearch() && !normalize(option.label).includes(term)))
+          continue;
         const button = document.createElement('button');
         button.type = 'button';
+        if (option.index === 0 && option.value.endsWith('null')) button.dataset['empty'] = '';
         button.className = 'dropdown-menu-option';
         button.textContent = option.label;
         button.disabled = option.disabled || !!option.closest('optgroup:disabled');
@@ -102,7 +110,7 @@ export class CustomSelect implements AfterViewInit {
     const position = () => {
       if (!panel.matches(':popover-open')) return;
       const rect = trigger.getBoundingClientRect();
-      const width = Math.min(Math.max(rect.width, 170), innerWidth - 16);
+      const width = Math.min(Math.max(rect.width, this.menuMinWidth()), innerWidth - 16);
       panel.style.inlineSize = width + 'px';
       panel.style.left = Math.max(8, Math.min(rect.left, innerWidth - width - 8)) + 'px';
       const below = innerHeight - rect.bottom - 12;
@@ -130,7 +138,11 @@ export class CustomSelect implements AfterViewInit {
         trigger.setAttribute('aria-expanded', String(open));
         if (!open) return;
         search.value = '';
-        search.hidden = select.options.length < 8 && !select.hasAttribute('data-searchable');
+        search.hidden =
+          !this.remoteSearch() &&
+          select.options.length < 8 &&
+          !select.hasAttribute('data-searchable');
+        if (this.remoteSearch()) this.selectSearch.emit('');
         search.setAttribute('aria-label', this.i18n.text('search'));
         search.placeholder = this.i18n.text('search');
         render();
@@ -154,7 +166,24 @@ export class CustomSelect implements AfterViewInit {
       },
       on,
     );
-    search.addEventListener('input', render, on);
+    search.addEventListener(
+      'input',
+      () => {
+        if (this.remoteSearch()) this.selectSearch.emit(search.value);
+        else render();
+      },
+      on,
+    );
+    search.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          options.querySelector<HTMLButtonElement>('button:not([data-empty]):enabled')?.click();
+        }
+      },
+      on,
+    );
     panel.addEventListener(
       'keydown',
       (event) => {

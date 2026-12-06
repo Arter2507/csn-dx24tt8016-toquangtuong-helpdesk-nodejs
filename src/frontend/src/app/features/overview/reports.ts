@@ -1,21 +1,19 @@
-import { HttpClient } from '@angular/common/http';
-import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { FilterToolbar, TableToolbar } from '../../shared/ui/work-surfaces';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
+import { silentRequest } from '../../core/http/network-progress';
 import { ApiResponse } from '../../core/http/api-response';
 import { DateMode, UnifiedDatePicker } from '../../shared/date/unified-date-picker';
-import { of } from 'rxjs';
 import { I18n, Translate } from '../../core/i18n/i18n';
-import { Session } from '../../core/auth/session';
 import { DataTable } from '../../shared/ui/data-table';
 import { Loading } from '../../shared/ui/loading';
 import { BaseDrawer } from '../../shared/ui/base-drawer';
 import { downloadFile, printDocument } from '../../shared/ui/file-export';
-import { WorkspaceService } from '../../shared/data/workspace.service';
 import { ticketReference, ticketStatus } from '../../shared/data/workspace-labels';
 import { Row, TicketDetails } from '../../shared/data/workspace.types';
 import { CategoryService } from '../categories/services/category.service';
@@ -116,6 +114,7 @@ function statistics(rows: Ticket[], end: number) {
 
 @Component({
   imports: [
+    TableToolbar,
     FilterToolbar,
     CustomSelect,
     UnifiedDatePicker,
@@ -132,9 +131,7 @@ function statistics(rows: Ticket[], end: number) {
 export class Reports {
   readonly i18n = inject(I18n);
   private readonly http = inject(HttpClient);
-  private readonly workspace = inject(WorkspaceService);
   private readonly categoryService = inject(CategoryService);
-  private readonly session = inject(Session);
   private readonly destroy = inject(DestroyRef);
   readonly ticketReference = ticketReference;
   readonly ticketStatus = ticketStatus;
@@ -151,9 +148,10 @@ export class Reports {
   private readonly lookup = signal<{ department: Option[]; technician: Option[] } | null>(null);
   preset = 'month';
   readonly loading = signal(false);
-  private request = 0;
+  private request?: Subscription;
+  private filterTimer?: ReturnType<typeof setTimeout>;
+  private committedDates = { mode: this.mode, days: [this.form.start, this.form.end] };
   readonly applied = signal<Filters>(this.form);
-  readonly invalid = signal(false);
   readonly exportScope = signal<'summary' | 'details'>('summary');
   readonly drill = signal<{ name: string; key: Measure; rows: Ticket[] } | null>(null);
 
@@ -239,15 +237,17 @@ export class Reports {
   });
 
   constructor() {
+    this.destroy.onDestroy(() => clearTimeout(this.filterTimer));
     this.load();
   }
 
   load() {
+    clearTimeout(this.filterTimer);
+    this.request?.unsubscribe();
     this.error.set(false);
     this.loading.set(true);
-    const request = ++this.request;
-    const choice = this.applied();
-    const demo = this.session.mode() === 'demo';
+    const choice = { ...this.form, dates: [...this.form.dates] };
+    const context = new HttpContext().set(silentRequest, true);
     const params = {
       start: choice.start,
       end: choice.end,
@@ -257,30 +257,28 @@ export class Reports {
       ...(choice.category ? { categoryId: choice.category } : {}),
       ...(choice.technician ? { assigneeId: choice.technician } : {}),
     };
-    forkJoin({
-      tickets: demo ? this.workspace.listAll('tickets') : of(null),
-      summary: demo
-        ? of(null)
-        : this.http.get<ApiResponse<Summary>>('/api/v1/reports/summary', { params }),
-      lookups: demo
-        ? of(null)
-        : this.http.get<ApiResponse<{ department: Option[]; technician: Option[] }>>(
-            '/api/v1/reports/filters',
-          ),
-      categories: this.categoryService.listAll(),
+    this.request = forkJoin({
+      summary: this.http.get<ApiResponse<Summary>>('/api/v1/reports/summary', { params, context }),
+      lookups:
+        this.lookup()
+          ? of(null)
+          : this.http.get<ApiResponse<{ department: Option[]; technician: Option[] }>>(
+              '/api/v1/reports/filters',
+              { context },
+            ),
+      categories: this.tickets() ? of(this.categories()) : this.categoryService.listAll(),
     })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: ({ tickets, summary, lookups, categories }) => {
-          if (request !== this.request) return;
+        next: ({ summary, lookups, categories }) => {
+          this.applied.set(choice);
           this.categories.set(categories);
-          this.lookup.set(lookups?.data ?? null);
-          this.summary.set(summary?.data ?? null);
-          this.tickets.set(summary?.data.rows ?? tickets ?? []);
+          if (lookups) this.lookup.set(lookups.data);
+          this.summary.set(summary.data);
+          this.tickets.set(summary.data.rows);
           this.loading.set(false);
         },
         error: () => {
-          if (request !== this.request) return;
           this.loading.set(false);
           this.error.set(true);
         },
@@ -341,44 +339,57 @@ export class Reports {
     return { id, label: this.i18n.text('report_sla_' + id) };
   }
 
-  setPeriod(value: string) {
+  setPeriod(value: string, removed = false) {
     this.preset = value;
     if (value === 'custom') return;
-    const { start, end } = defaultFilters(value === 'quarter');
+    const month = defaultFilters(value === 'quarter');
+    const end = value === 'today' || value === 'week' ? daysBack(0) : month.end;
+    const start = value === 'today' ? end : value === 'week' ? daysBack(6) : month.start;
     this.form = { ...this.form, start, end, dates: [] };
-    this.mode = 'range';
-  }
-  get pickedDays() {
-    if (this.mode === 'multiple') return this.form.dates;
-    return [this.form.start, ...(this.mode === 'range' ? [this.form.end] : [])].filter(Boolean);
+    this.mode = value === 'today' ? 'single' : 'range';
+    this.committedDates = {
+      mode: this.mode,
+      days: this.mode === 'single' ? [start] : [start, end],
+    };
+    this.pickedDays = this.committedDates.days;
+    this.refresh(removed);
   }
 
-  setDates(days: string[]) {
+  pickedDays = this.committedDates.days;
+
+  commitDates(changed: boolean, removed = false) {
+    if (!changed || (this.mode === 'range' && this.pickedDays.length === 1)) {
+      this.mode = this.committedDates.mode;
+      this.pickedDays = this.committedDates.days;
+      return;
+    }
+    const start = this.pickedDays[0];
+    const end = this.pickedDays.at(-1);
+    if (!start || !end) {
+      this.setPeriod('month', removed);
+      return;
+    }
+    const days = [...this.pickedDays];
     this.preset = 'custom';
-    const [first = '', second = ''] = days;
-    this.form.dates = this.mode === 'multiple' ? days : [];
-    this.form.start = first;
-    this.form.end =
-      this.mode === 'single' ? first : this.mode === 'multiple' ? (days.at(-1) ?? '') : second;
+    this.committedDates = { mode: this.mode, days };
+    this.form = { ...this.form, start, end, dates: this.mode === 'multiple' ? days : [] };
+    this.refresh(removed);
   }
 
-  apply() {
-    const dates = this.mode === 'multiple' ? this.form.dates : [];
-    const start = this.mode === 'multiple' ? dates[0] : this.form.start;
-    const end = this.mode === 'multiple' ? dates.at(-1) : this.form.end;
-    this.invalid.set(
-      !start || !end || !Number.isFinite(time(start)) || !Number.isFinite(time(end)) || start > end,
-    );
-    if (start && end && !this.invalid()) {
-      this.applied.set({ ...this.form, start, end, dates: [...dates] });
+  private refresh(removed: boolean) {
+    clearTimeout(this.filterTimer);
+    if (removed) {
+      this.request?.unsubscribe();
+      this.loading.set(true);
+      this.filterTimer = setTimeout(() => this.load(), 250);
+    } else {
       this.load();
     }
   }
+
   reset() {
     this.form = defaultFilters();
-    this.mode = 'range';
-    this.preset = 'month';
-    this.apply();
+    this.setPeriod('month');
   }
 
   number(value: number) {
@@ -431,6 +442,15 @@ export class Reports {
     this.drill.set({ name, key, rows: matching });
     drawer.showModal();
   }
+
+  positionExport(event: Event, trigger: HTMLElement, menu: HTMLElement) {
+    if ((event as ToggleEvent).newState !== 'open') return;
+    const { bottom, right } = trigger.getBoundingClientRect();
+    menu.style.setProperty('--report-anchor-top', bottom + 8 + 'px');
+    menu.style.setProperty('--report-anchor-right', document.documentElement.clientWidth - right + 'px');
+  }
+
+  readonly exportFormat = signal<'csv' | 'xlsx' | 'pdf'>('xlsx');
 
   export(format: 'csv' | 'xlsx' | 'pdf', menu: HTMLElement) {
     menu.hidePopover();

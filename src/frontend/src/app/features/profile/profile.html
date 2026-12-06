@@ -4,6 +4,9 @@
     <p>{{ 'profile_full_intro' | t }}</p>
   </div>
 </header>
+@if (!session.account()?.organizationId) {
+  <a class="secondary" routerLink="/my-organizations">{{ 'my_organizations' | t }}</a>
+}
 @if (error()) {
   <p class="notice error" role="alert">{{ error() | t }}</p>
 }
@@ -231,10 +234,10 @@
                     <label [for]="'profile-password-' + field"
                       >{{ input.label | t }} <span aria-hidden="true">*</span></label
                     >
-                    <div class="profile-password-input">
+                    <app-password-field #reveal="passwordField" [label]="input.label" [(visible)]="visible[field]">
                       <input
                         [id]="'profile-password-' + field"
-                        [type]="visible[field] ? 'text' : 'password'"
+                        [type]="reveal.visible() ? 'text' : 'password'"
                         [attr.autocomplete]="input.autocomplete"
                         [name]="field"
                         [ngModel]="passwords[field]"
@@ -245,23 +248,7 @@
                         [readOnly]="pending()"
                         required
                       />
-                      <button
-                        type="button"
-                        class="icon-button"
-                        (click)="visible[field] = !visible[field]"
-                        [attr.aria-pressed]="visible[field]"
-                        [attr.aria-label]="
-                          (visible[field] ? 'hide_password' : 'show_password')
-                            | t: { field: (input.label | t) }
-                        "
-                      >
-                        <i
-                          class="bi"
-                          [class]="visible[field] ? 'bi-eye-slash' : 'bi-eye'"
-                          aria-hidden="true"
-                        ></i>
-                      </button>
-                    </div>
+                    </app-password-field>
                     @if (fieldError) {
                       <small class="profile-password-error" [id]="errorId">{{
                         fieldError | t

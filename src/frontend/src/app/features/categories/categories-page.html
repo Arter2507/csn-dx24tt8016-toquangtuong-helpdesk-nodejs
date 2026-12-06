@@ -42,7 +42,7 @@
 }
 @if (mode() === 'list') {
   <section class="panel">
-    <div class="table-command-strip">
+    <div class="table-command-strip" appTableToolbar>
       <form class="toolbar" appFilterToolbar (ngSubmit)="filter()">
         <label class="field search-field"
           >{{ 'search' | t }}
@@ -76,7 +76,7 @@
             <option value="desc">{{ 'descending' | t }}</option>
           </select></label
         >
-        <div class="toolbar-actions">
+        <div class="toolbar-actions" #tableTools>
           <button
             type="button"
             [attr.aria-label]="'refresh_data' | t"
@@ -97,13 +97,13 @@
           >
             {{ 'clear_filters' | t }}
           </button>
+        @if (!selection.ids().size) {
+          <a class="primary" data-table-primary routerLink="/admin-management/categories/new"
+            ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'add_category' | t }}</a
+          >
+        }
         </div>
       </form>
-      @if (!selection.ids().size) {
-        <a class="primary" routerLink="/admin-management/categories/new"
-          ><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'add_category' | t }}</a
-        >
-      }
     </div>
     @if (selection.ids().size) {
       <app-batch-state
@@ -156,7 +156,8 @@
           tabindex="0"
         >
           <table
-            appDataTable="service-categories"
+            [columnToolbarTarget]="tableTools"
+              appDataTable="service-categories"
             (rowPreview)="openCategory($event)"
             class="admin-data-table"
             animate.enter="page-content-enter"

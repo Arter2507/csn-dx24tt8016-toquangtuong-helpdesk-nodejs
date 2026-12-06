@@ -5,3 +5,10 @@ coverage
 .env
 .env.*
 .vscode
+.git
+logs
+*.log
+*.tmp
+.tmp
+.playwright-cli
+output

@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { catchError, EMPTY, fromEvent, merge, Subject, switchMap, timeout, timer } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
@@ -18,7 +18,6 @@ interface NotificationRecord {
   assigned?: boolean;
 }
 
-const readKey = 'tram-meo.seen-notifications';
 const inboxUrl = '/api/v1/notifications';
 
 export function notificationLabel(item: NotificationRecord) {
@@ -55,18 +54,12 @@ export class Notifications {
   private readonly liveSupportEvents = new Subject<void>();
   readonly liveSupportChanges = this.liveSupportEvents.asObservable();
   private readonly records = signal<NotificationRecord[]>([]);
-  private readonly demoRead = signal(
-    new Set((localStorage.getItem(readKey) ?? '').split(',').filter(Boolean)),
-  );
   private readonly confirmedRead = signal(new Set<string>());
   private readonly activeSource = computed(() => {
-    if (this.session.mode() === 'demo') return 'demo:' + this.demoAccount();
     const account = this.session.account();
     return account?.organizationId ? 'mysql:' + account.id : null;
   });
 
-  readonly demoScope = signal<number | null>(null);
-  readonly demoAccount = computed(() => this.demoScope() ?? this.preferences.account());
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly readFailed = signal(false);
@@ -77,10 +70,7 @@ export class Notifications {
       ...item,
       id: String(item.id),
       label: notificationLabel(item),
-      read:
-        Boolean(item.readAt) ||
-        this.confirmedRead().has(String(item.id)) ||
-        (this.session.mode() === 'demo' && this.demoRead().has(String(item.id))),
+      read: Boolean(item.readAt) || this.confirmedRead().has(String(item.id)),
     })),
   );
   readonly unread = computed(() => this.updates().filter((item) => !item.read));
@@ -102,14 +92,12 @@ export class Notifications {
       this.loading.set(Boolean(source));
       if (!source) return;
 
-      const demo = source.startsWith('demo:');
-      const params = demo ? new HttpParams().set('account', source.slice(5)) : new HttpParams();
       const streamChanges = new Subject<void>();
       let stream: EventSource | undefined;
       let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
       let reconnectAfter = 0;
       const connect = () => {
-        if (demo || stream || Date.now() < reconnectAfter || !('EventSource' in window)) return;
+        if (stream || Date.now() < reconnectAfter || !('EventSource' in window)) return;
         stream = new EventSource(inboxUrl + '/stream');
         stream.addEventListener('inbox', () => streamChanges.next());
         stream.addEventListener('tickets', () => this.ticketEvents.next());
@@ -125,7 +113,7 @@ export class Notifications {
         };
       };
       const subscription = merge(
-        timer(0, demo ? 15000 : 30000),
+        timer(0, 30000),
         streamChanges,
         fromEvent(window, 'focus'),
         fromEvent(document, 'visibilitychange'),
@@ -133,10 +121,8 @@ export class Notifications {
       )
         .pipe(
           switchMap(() => {
-            if (demo && document.visibilityState === 'hidden') return EMPTY;
             return this.http
               .get<ApiResponse<NotificationRecord[]>>(inboxUrl, {
-                params,
                 context: new HttpContext().set(silentRequest, true),
               })
               .pipe(
@@ -165,7 +151,7 @@ export class Notifications {
 
   private accept(items: NotificationRecord[]) {
     const first = !this.initialized;
-    const seen = this.session.mode() === 'demo' ? this.demoRead() : this.confirmedRead();
+    const seen = this.confirmedRead();
     if (!first && this.preferences.notificationToasts()) {
       const fresh = items.filter(
         (item) => !item.readAt && !seen.has(String(item.id)) && !this.received.has(String(item.id)),
@@ -199,11 +185,6 @@ export class Notifications {
     });
   }
 
-  ticketQuery(item: NotificationRecord) {
-    if (this.session.mode() !== 'demo') return null;
-    return item.assigned ? { assigneeId: this.demoAccount() } : { requesterId: this.demoAccount() };
-  }
-
   readAll() {
     this.markRead(this.unread().map((item) => item.id));
   }
@@ -213,12 +194,6 @@ export class Notifications {
     const source = this.activeSource();
     if (!ids.length || !source || this.saving()) return;
     this.readFailed.set(false);
-    if (source.startsWith('demo:')) {
-      const seen = [...new Set([...this.demoRead(), ...ids])].slice(-500);
-      this.demoRead.set(new Set(seen));
-      localStorage.setItem(readKey, seen.join(','));
-      return;
-    }
     this.saving.set(true);
     this.http.patch<void>(inboxUrl + '/read', { ids: ids.map(Number) }).subscribe({
       next: () => {

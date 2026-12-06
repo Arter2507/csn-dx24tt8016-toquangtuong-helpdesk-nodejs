@@ -204,7 +204,7 @@
       </div>
     }
     <div
-      class="table-command-strip"
+      class="table-command-strip" appTableToolbar
       [class.ticket-selection-active]="managementList && selection.ids().size > 0"
     >
       <form
@@ -393,7 +393,7 @@
             <option value="desc">{{ 'z_to_a' | t }}</option>
           </select>
         </label>
-        <div class="toolbar-actions">
+        <div class="toolbar-actions" #ticketTools>
           @if (managementList) {
             <button
               type="button"
@@ -424,17 +424,17 @@
           >
             {{ 'clear_filters' | t }}
           </button>
+        @if (!managementList && !selection.ids().size && canCreate) {
+          <a
+            class="primary" data-table-primary
+            [routerLink]="[listPath, 'new']"
+            [queryParams]="isTicket && requesterId ? { requesterId } : null"
+            ><i class="bi bi-plus-lg" aria-hidden="true"></i
+            >{{ isTicket ? ('new_request' | t) : ('add_user' | t) }}</a
+          >
+        }
         </div>
       </form>
-      @if (!managementList && !selection.ids().size && canCreate) {
-        <a
-          class="primary"
-          [routerLink]="[listPath, 'new']"
-          [queryParams]="isTicket && requesterId ? { requesterId } : null"
-          ><i class="bi bi-plus-lg" aria-hidden="true"></i
-          >{{ isTicket ? ('new_request' | t) : ('add_user' | t) }}</a
-        >
-      }
       @if (!(folderView && folderGrid) && (canDelete || canBatchAssign || canMerge)) {
         <app-bulk-actions
           [selection]="selection"
@@ -594,6 +594,7 @@
           tabindex="0"
         >
           <table
+            [columnToolbarTarget]="ticketTools"
             [appDataTable]="managementList ? 'management-ticket-list-v2' : 'ticket-list'"
             [customPreview]="true"
             [class.ticket-table]="isTicket"
@@ -1495,9 +1496,9 @@
   }
   @if (isTicket && mode() !== 'view') {
     <section class="panel today-tickets" aria-labelledby="today-title">
-      <div class="section-heading today-heading">
+      <div class="section-heading today-heading" appTableToolbar>
         <h2 id="today-title">{{ 'requests_created_today' | t }}</h2>
-        <div class="heading-actions">
+        <div class="toolbar-actions" #todayTools>
           <button
             type="button"
             [attr.aria-label]="'refresh_data' | t"
@@ -1530,7 +1531,7 @@
           tabindex="0"
         >
           <table
-            appDataTable="ticket-today"
+            appDataTable="ticket-today" [columnToolbarTarget]="todayTools"
             [customPreview]="!session.can('ticket:view')"
             (rowPreview)="quickTicket()?.open($event)"
             class="today-table"

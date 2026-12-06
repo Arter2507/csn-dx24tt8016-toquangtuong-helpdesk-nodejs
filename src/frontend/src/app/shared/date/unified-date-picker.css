@@ -5,32 +5,6 @@
 .date-trigger-group {
   position: relative;
 }
-.date-trigger-group .date-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.5rem 0.7rem;
-  min-block-size: 38px;
-  text-align: start;
-  border: 1px solid var(--date-field-border, #cbd5e1);
-  border-radius: var(--ds-radius-input);
-  color: var(--ds-text);
-  background: var(--ds-surface);
-  font-weight: 500;
-}
-:host-context([data-theme='dark']) {
-  --date-field-border: var(--ds-border);
-}
-.date-trigger-group .date-trigger:focus-visible,
-.date-trigger-group .date-trigger[aria-expanded='true'] {
-  border-color: #1e3a8a;
-  outline-color: #1e3a8a;
-}
-.date-trigger span {
-  overflow-wrap: anywhere;
-}
 .date-trigger-group:has(.date-clear) .date-trigger {
   padding-inline-end: 2.5rem;
 }
@@ -173,4 +147,18 @@
   .date-modes button {
     text-align: center;
   }
+}
+
+.date-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.45rem 0;
+  max-height: 6rem;
+  overflow: auto;
+}
+.date-picked button {
+  border: 1px solid var(--ds-field-border);
+  border-radius: 0.45rem;
+  padding: 0.15rem 0.4rem;
 }

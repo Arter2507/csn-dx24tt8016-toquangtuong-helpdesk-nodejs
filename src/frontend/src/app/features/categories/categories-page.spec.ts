@@ -20,7 +20,17 @@ describe('CategoriesPage', () => {
     await vi.waitFor(() =>
       http.expectOne('/api/v1/auth/mode').flush({
         success: true,
-        data: 'demo',
+        data: 'mysql',
+        meta: null,
+      }),
+    );
+    await vi.waitFor(() =>
+      http.expectOne('/api/v1/auth/me').flush({
+        success: true,
+        data: {
+          id: 1, fullName: 'Category reviewer', role: 'USER', roleCodes: ['USER'],
+          status: 'ACTIVE', organizationId: 1, accessRoleId: 1, permissions: ['category:manage'],
+        },
         meta: null,
       }),
     );
@@ -33,6 +43,10 @@ describe('CategoriesPage', () => {
       data: { id: 3, code: 'NETWORK', name: 'Mạng', isActive: true },
       meta: null,
     });
+    for (const request of http.match('/api/v1/categories/3/usage'))
+      request.flush({ success: true, data: {}, meta: null });
+    for (const request of http.match((req) => req.url === '/api/v1/notifications'))
+      request.flush({ success: true, data: [], meta: null });
     harness.detectChanges();
     await harness.fixture.whenStable();
     expect(

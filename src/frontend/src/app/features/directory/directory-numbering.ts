@@ -13,7 +13,7 @@ import { TicketNumberSettings } from '../settings/ticket-number-settings';
       </div>
     </header>
     <div class="numbering-settings">
-      @if (session.allows('OWNER')) {
+      @if (session.hasRole('ADMIN') && session.can('settings:numbering')) {
         <app-ticket-number-settings />
       }
       @if (session.mode() === 'mysql' && session.can('settings:numbering')) {

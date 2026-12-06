@@ -1,7 +1,7 @@
 /* Each accent has a light shade for dark surfaces and a darker ink for light surfaces. */
 :root[data-palette='navy'],
 [data-swatch='navy'] {
-  --accent-light: #3b6592;
+  --accent-light: #1e3a8a;
   --accent-dark: #a8cbef;
 }
 :root[data-palette='peach'],
@@ -206,3 +206,32 @@
   block-size: 100%;
   object-fit: cover;
 }
+
+/* Neutral surfaces share the navy accent tokens. */
+:is(:root[data-palette='ivory'], [data-swatch='ivory']),
+:is(:root[data-palette='charcoal'], [data-swatch='charcoal']),
+:is(:root[data-palette='ash'], [data-swatch='ash']) {
+  --accent-light: #1e3a8a;
+  --accent-dark: #a8cbef;
+}
+:root[data-theme='light'][data-palette='ivory'] {
+  --ds-bg: #f4efe3;
+  --ds-surface: #fffdf6;
+  --ds-surface-soft: #f6f1e6;
+  --ds-border: #ded7c6;
+}
+:root[data-theme='light'][data-palette='ash'] {
+  --ds-bg: #e2e5e8;
+  --ds-surface: #f0f2f4;
+  --ds-surface-soft: #e7eaee;
+  --ds-border: #c7cdd4;
+}
+:root[data-theme='dark'][data-palette='charcoal'] {
+  --ds-bg: #202124;
+  --ds-surface: #292b2f;
+  --ds-surface-soft: #33363c;
+  --ds-border: #4a4d55;
+}
+[data-swatch='ivory'] { background: #f4efe3; }
+[data-swatch='charcoal'] { background: #292b2f; }
+[data-swatch='ash'] { background: #c9cdd2; }

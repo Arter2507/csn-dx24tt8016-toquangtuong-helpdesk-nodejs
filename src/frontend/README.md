@@ -1,6 +1,6 @@
 # Giao diện Angular của Trạm Hỗ Trợ
 
-Chạy `pnpm dev` ở gốc repo để mở frontend cùng Express và MySQL. Mở [Trạm Hỗ Trợ](http://127.0.0.1:4200). Thông tin tài khoản mẫu nằm trong [README đồ án](../../README.md#tài-khoản-mẫu).
+Chạy `pnpm dev` ở gốc repo để mở frontend cùng Express và MySQL. Mở [Trạm Hỗ Trợ local](http://127.0.0.1:4200). Trên CSDL mới, tạo tài khoản quản trị viên theo [hướng dẫn Docker](../../docker/production.md).
 
 - Trang và quyền điều hướng nằm trong `src/app/app.routes.ts`, `src/app/session.ts` và `src/app/shell.ts`.
 - Tiếng Việt và tiếng Anh lưu trong `src/app/messages.json`. Màu sáng và tối dùng token trong `src/styles.css`.

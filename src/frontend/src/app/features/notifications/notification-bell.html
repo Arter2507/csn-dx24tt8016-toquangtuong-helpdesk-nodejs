@@ -68,7 +68,6 @@
               <a
                 class="notification-open"
                 [routerLink]="['/tickets', item.ticketId, 'view']"
-                [queryParams]="inbox.ticketQuery(item)"
                 (click)="inbox.markRead([item.id]); panel.hidePopover()"
                 >{{ item.title }}</a
               >
@@ -109,7 +108,6 @@
     <a
       class="text-button"
       [routerLink]="basePath() + '/notifications'"
-      [queryParams]="inbox.demoScope() ? { account: inbox.demoScope() } : null"
       (click)="panel.hidePopover()"
       >{{ 'view_all_notifications' | t }} <i class="bi bi-arrow-right" aria-hidden="true"></i
     ></a>
@@ -139,7 +137,6 @@
           <a
             class="notification-open"
             [routerLink]="['/tickets', toast.ticketId, 'view']"
-            [queryParams]="inbox.ticketQuery(toast)"
             (click)="inbox.markRead([toast.id.toString()]); inbox.dismissToast(toast.id)"
             >{{ toast.title }}</a
           >

@@ -1,4 +1,4 @@
-import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { FilterToolbar, TableToolbar } from '../../shared/ui/work-surfaces';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import { EntityMark } from '../../shared/ui/entity-mark';
 import { Session } from '../../core/auth/session';
@@ -30,6 +30,7 @@ import { catalogPaths } from './catalog';
 @Component({
   selector: 'app-categories',
   imports: [
+    TableToolbar,
     FilterToolbar,
     CustomSelect,
     DataTable,

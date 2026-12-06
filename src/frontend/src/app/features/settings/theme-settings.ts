@@ -10,6 +10,9 @@ import { Preferences } from '../../core/preferences/preferences';
     <section class="panel theme-settings">
       <h2>{{ 'theme_settings' | t }}</h2>
       <p class="muted">{{ 'theme_settings_intro' | t }}</p>
+      @if (preferences.themeSaveFailed()) {
+        <p role="alert">{{ 'theme_save_failed' | t }}</p>
+      }
       <div class="portal-choices" role="group" [attr.aria-label]="'color_theme' | t">
         @for (mode of modes; track mode) {
           <button
@@ -34,7 +37,7 @@ import { Preferences } from '../../core/preferences/preferences';
           <button
             type="button"
             [attr.aria-pressed]="preferences.palette() === palette"
-            (click)="preferences.palette.set(palette)"
+            (click)="choosePalette(palette)"
           >
             <span class="theme-swatch" [attr.data-swatch]="palette" aria-hidden="true"></span
             >{{ 'theme_' + palette | t }}
@@ -80,5 +83,10 @@ export class ThemeSettings {
   readonly skies = skies;
   readonly skyUrl = skyUrl;
   readonly modes = ['light', 'dark', 'system'] as const;
+  choosePalette(palette: (typeof palettes)[number]) {
+    if (palette === 'charcoal') this.preferences.appearance.set('dark');
+    if (palette === 'ivory' || palette === 'ash') this.preferences.appearance.set('light');
+    this.preferences.palette.set(palette);
+  }
   readonly skyModes = ['light', 'dark'] as const;
 }

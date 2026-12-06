@@ -8,23 +8,6 @@
     </h1>
     <p>{{ 'agent_desk_intro' | t }}</p>
   </div>
-  <div class="heading-actions">
-    <button
-      class="icon-button refresh-icon"
-      type="button"
-      [attr.aria-label]="'refresh_data' | t"
-      [title]="'refresh_data' | t"
-      (click)="refresh()"
-      [disabled]="loading() || dispatch()?.busy()"
-    >
-      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-    </button>
-    @if (canCreate()) {
-      <button class="primary" type="button" (click)="open()" [disabled]="loading()">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
-      </button>
-    }
-  </div>
 </header>
 @if (error()) {
   <p class="notice error" role="alert">
@@ -41,9 +24,28 @@
     }
   </div>
 </ng-template>
-@if (view() !== 'dispatch') {
-  <div class="agent-desk-toolbar"><ng-container [ngTemplateOutlet]="viewsBar" /></div>
-}
+<div class="agent-desk-toolbar" appTableToolbar>
+  @if (view() !== 'dispatch') {
+    <ng-container [ngTemplateOutlet]="viewsBar" />
+  }
+  <div class="toolbar-actions" #tableTools>
+    <button
+      class="icon-button refresh-icon"
+      type="button"
+      [attr.aria-label]="'refresh_data' | t"
+      [title]="'refresh_data' | t"
+      (click)="refresh()"
+      [disabled]="loading() || dispatch()?.busy()"
+    >
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+    </button>
+    @if (canCreate()) {
+      <button class="primary" data-table-primary type="button" (click)="open()" [disabled]="loading()">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'tasks_new' | t }}
+      </button>
+    }
+  </div>
+</div>
 @if (view() === 'dispatch') {
   <app-dispatch-board
     [tasks]="tasks()"
@@ -231,7 +233,7 @@
         tabindex="0"
         [attr.aria-label]="'tasks_table' | t"
       >
-        <table appDataTable="tasks-list" (rowPreview)="openById($event)">
+        <table appDataTable="tasks-list" [columnToolbarTarget]="tableTools" (rowPreview)="openById($event)">
           <thead>
             <tr>
               <th scope="col">{{ 'tasks_status_DONE' | t }}</th>

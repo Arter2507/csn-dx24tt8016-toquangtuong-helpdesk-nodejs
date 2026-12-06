@@ -1,3 +1,4 @@
+import { TableToolbar } from '../../shared/ui/work-surfaces';
 import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
 import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
 import { CustomSelect } from '../../shared/ui/custom-select';
@@ -79,6 +80,7 @@ const empty = (): TaskData => ({
 });
 @Component({
   imports: [
+    TableToolbar,
     UnifiedDatePicker,
     CustomSelect,
     DataTable,

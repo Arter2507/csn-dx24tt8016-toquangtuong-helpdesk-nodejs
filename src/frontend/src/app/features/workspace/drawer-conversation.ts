@@ -10,7 +10,7 @@ import { silentRequest } from '../../core/http/network-progress';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { Row, TicketComment, TicketDetails } from '../../shared/data/workspace.types';
 import { ApiResponse } from '../../core/http/api-response';
-import { canTeamChat } from '../notifications/team-chat';
+import { canTeamChat } from '../notifications/team-chat-access';
 import { Notifications } from '../notifications/notifications';
 
 @Component({

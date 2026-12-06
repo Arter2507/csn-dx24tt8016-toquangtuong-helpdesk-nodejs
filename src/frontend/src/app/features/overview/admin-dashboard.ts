@@ -1,3 +1,4 @@
+import { TableToolbar } from '../../shared/ui/work-surfaces';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -39,6 +40,7 @@ const unassigned = (row: Row) => row['status'] === 'NEW' && row['assigneeId'] ==
 
 @Component({
   imports: [
+    TableToolbar,
     CustomSelect,
     FormsModule,
     RouterLink,
@@ -125,6 +127,19 @@ export class AdminDashboard {
       )
       .slice(0, 8),
   );
+  readonly categoryBreakdown = computed(() => {
+    const counts = new Map<number, number>();
+    for (const row of this.tickets() ?? []) {
+      const id = Number(row['categoryId']);
+      if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const labels = this.categories();
+    return [...counts.entries()]
+      .map(([id, count]) => ({ id, count, name: labels.get(id) }))
+      .sort((a, b) => b.count - a.count || (a.name ?? '').localeCompare(b.name ?? ''))
+      .slice(0, 6);
+  });
+
   readonly metrics = computed(() => {
     const rows = this.tickets() ?? [];
     const processing = rows.filter((row) => row['status'] === 'IN_PROGRESS');
@@ -177,14 +192,6 @@ export class AdminDashboard {
         tone: 'amber',
         note: 'dashboard_wait_old',
         value: old,
-      },
-      {
-        label: 'total_requests',
-        count: rows.length,
-        icon: 'bi-clipboard-data',
-        tone: 'slate',
-        note: 'dashboard_period_total',
-        value: rows.length,
       },
     ];
   });

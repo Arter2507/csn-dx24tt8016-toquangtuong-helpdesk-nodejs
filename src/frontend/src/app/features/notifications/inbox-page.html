@@ -2,37 +2,12 @@
   <div>
     <span class="role-kicker"
       ><i class="bi bi-bell" aria-hidden="true"></i
-      >{{ (session.account() ? 'workspace' : 'demo_workspace') | t }}</span
+      >{{ 'workspace' | t }}</span
     >
     <h1>{{ 'notifications' | t }}</h1>
     <p>{{ 'notifications_intro' | t }}</p>
   </div>
 </header>
-@if (error()) {
-  <p class="notice error" role="alert">
-    {{ error() | t }}
-    @if (!users()) {
-      <button type="button" class="text-button" (click)="load()">{{ 'try_again' | t }}</button>
-    }
-  </p>
-}
-
-@if (users(); as rows) {
-  @if (!session.account()) {
-    <label class="field notification-account">
-      <span>{{ 'choose_account' | t }}</span>
-      <select
-        appCustomSelect
-        [ngModel]="inbox.demoAccount()"
-        (ngModelChange)="chooseNotificationAccount($event)"
-      >
-        @for (user of rows; track user.id) {
-          <option [ngValue]="user.id">{{ i18n.personKey(user) | t }}</option>
-        }
-      </select>
-    </label>
-  }
-}
 <section class="panel portal-card">
   <div class="section-heading">
     <h2><i class="bi bi-bell" aria-hidden="true"></i>{{ 'recent_updates' | t }}</h2>
@@ -87,7 +62,6 @@
               <a
                 class="notification-open"
                 [routerLink]="['/tickets', item.ticketId, 'view']"
-                [queryParams]="inbox.ticketQuery(item)"
                 (click)="inbox.markRead([item.id])"
                 >{{ item.title }}</a
               >

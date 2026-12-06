@@ -2,7 +2,7 @@
   <button
     #trigger
     type="button"
-    class="date-trigger"
+    class="field-trigger date-trigger"
     [attr.popovertarget]="id"
     aria-haspopup="dialog"
     [attr.aria-expanded]="open()"
@@ -12,12 +12,12 @@
     <span [class.muted]="!text()">{{ text() || ('date_picker_placeholder' | t) }}</span>
     <i class="bi bi-calendar3" aria-hidden="true"></i>
   </button>
-  @if (text() && !disabled()) {
+  @if (text() && !disabled() && clearable()) {
     <button
       type="button"
       class="date-clear"
       [attr.aria-label]="'date_picker_clear' | t"
-      (click)="daysChange.emit([])"
+      (click)="remove()"
     >
       <i class="bi bi-x-lg" aria-hidden="true"></i>
     </button>
@@ -129,6 +129,19 @@
         </div>
       }
     }
+    @if (mode() === 'multiple' && days().length) {
+      <div class="date-picked">
+        @for (day of days(); track day) {
+          <button
+            type="button"
+            (click)="remove(day)"
+            [attr.aria-label]="('date_picker_clear' | t) + ' ' + dayLabel(day)"
+          >
+            {{ dayLabel(day) }} <span aria-hidden="true">×</span>
+          </button>
+        }
+      </div>
+    }
     <footer class="date-footer">
       <button type="button" [disabled]="level() === 'day' && !allowed(today)" (click)="current()">
         {{
@@ -137,7 +150,9 @@
         }}
       </button>
       @if (mode() !== 'single') {
-        <button type="button" (click)="close()">{{ 'close' | t }}</button>
+        <button type="button" (click)="close()">
+          {{ (mode() === 'multiple' ? 'date_picker_done' : 'close') | t }}
+        </button>
       }
     </footer>
   </section>

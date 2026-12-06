@@ -4,7 +4,7 @@
       <h1>{{ 'dashboard_system_overview' | t }}</h1>
       <p>{{ 'dashboard_system_intro' | t }}</p>
     </div>
-    <div class="heading-actions">
+    <div class="heading-actions dashboard-controls">
       <select
         appCustomSelect
         name="dashboard-period"
@@ -98,6 +98,19 @@
         </section>
         <helpdesk-status-chart [tickets]="rows" [period]="periodLabel()" [compact]="true" />
         <section class="panel summary-card dashboard-workload">
+          <h2>{{ 'dashboard_category_breakdown' | t }}</h2>
+          <ul>
+            @for (category of categoryBreakdown(); track category.id) {
+              <li>
+                <div><span>{{ category.name || ('category' | t) }}</span><strong>{{ category.count }}</strong></div>
+                <meter [max]="rows.length || 1" [value]="category.count" [attr.aria-label]="category.name || ('category' | t)"></meter>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'no_matching_results' | t }}</li>
+            }
+          </ul>
+        </section>
+        <section class="panel summary-card dashboard-workload">
           <h2>{{ 'dashboard_workload' | t }}</h2>
           <p class="section-note">{{ 'dashboard_workload_hint' | t }}</p>
           <ul>
@@ -121,7 +134,7 @@
         </section>
       </div>
       <section class="panel summary-card dashboard-dispatch" #quickDispatch>
-        <header class="table-command-strip">
+        <header class="table-command-strip" appTableToolbar>
           <h2>{{ 'dashboard_quick_dispatch' | t }}</h2>
           <div class="summary-tabs" [attr.aria-label]="'active_filters' | t" role="group">
             @for (tab of queueTabs; track tab.value) {
@@ -134,7 +147,7 @@
               </button>
             }
           </div>
-          <div class="toolbar-actions">
+          <div class="toolbar-actions" #tableTools>
             <a
               class="text-button"
               routerLink="/admin-management/tickets"
@@ -156,6 +169,7 @@
             tabindex="0"
           >
             <table
+              [columnToolbarTarget]="tableTools"
               appDataTable="dashboard-dispatch"
               (rowPreview)="detail.open($event)"
               class="dashboard-table"

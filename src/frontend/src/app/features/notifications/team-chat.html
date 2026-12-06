@@ -1,0 +1,292 @@
+@if (allowed()) {
+  <button
+    type="button"
+    class="icon-button"
+    [title]="'team_chat' | t"
+    [attr.aria-label]="'team_chat' | t"
+    (click)="opened.set(true); drawer.showModal()"
+  >
+    <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+  </button>
+
+  <dialog
+    appBaseDrawer
+    #drawer
+    #base="baseDrawer"
+    class="team-drawer"
+    [attr.aria-label]="'team_chat' | t"
+    [dirty]="dirty"
+    (close)="reset()"
+  >
+    <header class="drawer-header">
+      <h2>{{ 'team_chat' | t }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'close' | t"
+        (click)="base.close()"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="team-layout" [class.team-selected]="channel()">
+      <aside class="team-sidebar" [attr.aria-label]="'team_chat_directory' | t">
+        <label class="field">
+          <span class="sr-only">{{ 'team_chat_directory_search' | t }}</span>
+          <input
+            type="search"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+            [placeholder]="'team_chat_directory_search' | t"
+          />
+        </label>
+        @if (directory.hasValue()) {
+          @for (kind of ['unit', 'direct']; track kind) {
+            <h3>{{ (kind === 'unit' ? 'team_units' : 'team_direct') | t }}</h3>
+            <ul class="team-channels">
+              @for (
+                contact of kind === 'unit' ? channels().unit : channels().direct;
+                track contact.id
+              ) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="selected()?.kind === kind && selected()?.id === contact.id"
+                    (click)="choose(contact, kind === 'unit' ? 'unit' : 'direct')"
+                  >
+                    @if (kind === 'unit') {
+                      <span class="team-hash" aria-hidden="true">#</span>
+                    } @else {
+                      <span class="team-person">
+                        <app-entity-mark [name]="contact.name" [src]="avatar(contact)" />
+                        @if (contact.online) {
+                          <span
+                            class="team-online"
+                            [attr.aria-label]="'team_chat_online' | t"
+                          ></span>
+                        }
+                      </span>
+                    }
+                    <span class="team-contact-name">{{ contact.name }}</span>
+                    @if (contact.unread) {
+                      <span class="team-unread" [attr.aria-label]="'team_chat_unread' | t"></span>
+                    }
+                  </button>
+                </li>
+              } @empty {
+                <li class="muted team-no-contacts">{{ 'no_matching_results' | t }}</li>
+              }
+            </ul>
+          }
+        } @else if (directory.error()) {
+          <p class="notice error">{{ 'we_couldnt_load_your_data' | t }}</p>
+          <button type="button" class="secondary" (click)="directory.reload()">
+            {{ 'try_again' | t }}
+          </button>
+        } @else {
+          <p role="status">{{ 'loading' | t }}</p>
+        }
+      </aside>
+
+      @if (channel(); as active) {
+        <section class="team-chat-main" [attr.aria-label]="active.name">
+          <header class="team-chat-heading">
+            <button
+              class="icon-button team-back"
+              type="button"
+              [attr.aria-label]="'team_chat_directory' | t"
+              (click)="selected.set(null)"
+            >
+              <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            </button>
+            @if (active.kind === 'unit') {
+              <span class="team-hash" aria-hidden="true">#</span>
+            } @else {
+              <span class="team-person">
+                <app-entity-mark [name]="active.name" [src]="avatar(active)" />
+                @if (active.online) {
+                  <span class="team-online"></span>
+                }
+              </span>
+            }
+            <div>
+              <h3>{{ active.name }}</h3>
+              <small>
+                @if (active.kind === 'unit') {
+                  {{ 'team_chat_members_online' | t: { count: active.onlineCount ?? 0 } }}
+                } @else {
+                  {{ (active.online ? 'team_chat_online' : 'team_chat_offline') | t }}
+                }
+              </small>
+            </div>
+          </header>
+
+          <div
+            class="team-thread"
+            #messages
+            role="log"
+            aria-live="polite"
+            tabindex="0"
+            [attr.aria-label]="'team_chat_history' | t"
+          >
+            @if (thread.hasValue()) {
+              <ol class="team-message-list">
+                @for (message of thread.value().data; track message.id) {
+                  @let mine = message.senderId === account()?.id;
+                  <li class="team-message" [class.team-mine]="mine">
+                    @if (!mine) {
+                      <app-entity-mark
+                        [name]="message.senderName"
+                        [src]="senderAvatar(message.senderId)"
+                      />
+                    }
+                    <div class="team-message-content">
+                      <div class="team-message-meta">
+                        @if (!mine) {
+                          <strong>{{ message.senderName }}</strong>
+                        }
+                        <time [attr.datetime]="message.createdAt">{{
+                          message.createdAt | date: 'dd/MM HH:mm' : '+0700'
+                        }}</time>
+                      </div>
+                      <div class="team-bubble">
+                        @if (message.body) {
+                          <p class="team-message-text">
+                            @for (part of parts(message.body); track $index) {
+                              @if (part.tag) {
+                                <button
+                                  type="button"
+                                  class="team-ticket-tag"
+                                  (click)="showTicket(part.tag)"
+                                >
+                                  {{ part.text }}
+                                </button>
+                              } @else {
+                                <ng-container>{{ part.text }}</ng-container>
+                              }
+                            }
+                          </p>
+                        }
+                        @for (file of message.attachments; track file.id) {
+                          <a
+                            class="team-attachment"
+                            [href]="attachmentUrl(message, file)"
+                            [attr.download]="file.name"
+                          >
+                            @if (file.type.startsWith('image/')) {
+                              <img
+                                [src]="attachmentUrl(message, file) + '?preview=1'"
+                                [alt]="file.name"
+                                loading="lazy"
+                              />
+                            }
+                            <span
+                              ><i class="bi bi-download" aria-hidden="true"></i>
+                              {{ file.name }}</span
+                            >
+                          </a>
+                        }
+                      </div>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="muted team-no-messages">{{ 'team_chat_empty' | t }}</li>
+                }
+              </ol>
+            } @else if (thread.error()) {
+              <p class="notice error">{{ formatError(thread.error()) | t }}</p>
+              <button type="button" class="secondary" (click)="thread.reload()">
+                {{ 'try_again' | t }}
+              </button>
+            } @else {
+              <p role="status">{{ 'loading' | t }}</p>
+            }
+          </div>
+
+          <form class="team-compose" data-drawer-save (ngSubmit)="send()">
+            @if (error()) {
+              <p role="alert" class="notice error">{{ error() | t }}</p>
+            }
+            @if (suggestions().length) {
+              <div class="team-ticket-suggestions" [attr.aria-label]="'team_chat_tags' | t">
+                @for (ticket of suggestions(); track ticket.id) {
+                  <button
+                    type="button"
+                    (click)="addTag(ticket['code']!.toString()); composer.focus()"
+                  >
+                    <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+                    <strong>{{ reference(ticket) }}</strong> {{ ticket['title'] }}
+                  </button>
+                }
+              </div>
+            }
+            @if (draft().files.length) {
+              <ul class="team-files">
+                @for (file of draft().files; track $index) {
+                  <li>
+                    {{ file.name }}
+                    <button
+                      type="button"
+                      class="icon-button"
+                      [disabled]="saving()"
+                      [attr.aria-label]="('delete_action' | t) + ' ' + file.name"
+                      (click)="removeFile($index)"
+                    >
+                      ×
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <div class="team-compose-row">
+              <button
+                type="button"
+                class="icon-button"
+                [disabled]="saving()"
+                [attr.aria-label]="'attachments' | t"
+                [title]="'attachments' | t"
+                (click)="picker.click()"
+              >
+                <i class="bi bi-paperclip" aria-hidden="true"></i>
+              </button>
+              <input
+                #picker
+                type="file"
+                multiple
+                hidden
+                accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.txt,.log"
+                (change)="attach($event)"
+              />
+              <textarea
+                #composer
+                name="message"
+                rows="1"
+                maxlength="2000"
+                [disabled]="saving()"
+                [ngModel]="draft().body"
+                (ngModelChange)="setBody($event)"
+                (keydown)="onKey($event)"
+                [attr.aria-label]="'desk_message' | t"
+                [placeholder]="'team_chat_prompt' | t"
+              ></textarea>
+              <button
+                type="submit"
+                class="primary team-send"
+                [attr.aria-label]="'send' | t"
+                [title]="'send' | t"
+                [disabled]="saving() || (!draft().body.trim() && !draft().files.length)"
+              >
+                <i class="bi bi-send-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+          </form>
+        </section>
+      } @else {
+        <p class="team-empty muted">{{ 'team_chat_select' | t }}</p>
+      }
+    </div>
+  </dialog>
+  @defer (when opened()) {
+    <app-quick-ticket #quickPreview [names]="emptyNames" [scope]="emptyScope" />
+  }
+}

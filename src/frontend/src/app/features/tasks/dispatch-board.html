@@ -142,13 +142,13 @@
                       </small>
                     }
                   </div>
-                  <button
-                    class="desk-ticket-title text-button"
-                    type="button"
-                    (click)="preview.open(row.id)"
-                  >
-                    <span class="desk-title-lines">{{ row['title'] }}</span>
-                  </button>
+                  @if (technical() && !row['assigneeId'] && row['requesterId'] !== account()?.id && !account()?.dataScope) {
+                    <span class="desk-ticket-title desk-title-lines">{{ row['title'] }}</span>
+                  } @else {
+                    <button class="desk-ticket-title text-button" type="button" (click)="preview.open(row.id)">
+                      <span class="desk-title-lines">{{ row['title'] }}</span>
+                    </button>
+                  }
                   @if (topic || row['requesterDepartment']) {
                     <p class="desk-ticket-meta">
                       {{ topic }}

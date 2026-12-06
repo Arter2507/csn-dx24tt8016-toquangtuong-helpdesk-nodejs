@@ -1,5 +1,5 @@
 import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
-import { FilterToolbar } from '../../shared/ui/work-surfaces';
+import { FilterToolbar, TableToolbar } from '../../shared/ui/work-surfaces';
 import { downloadFile } from '../../shared/ui/file-export';
 import { csv } from '../overview/report-spreadsheet';
 import { CustomSelect } from '../../shared/ui/custom-select';
@@ -73,6 +73,7 @@ const FILE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'appli
 @Component({
   selector: 'app-workspace',
   imports: [
+    TableToolbar,
     UnifiedDatePicker,
     FilterToolbar,
     CustomSelect,
@@ -728,6 +729,11 @@ export class Workspace implements OnInit {
         const title = params.get('title')?.trim();
         const category = Number(params.get('categoryId'));
         if (title) this.form['title'] = title.slice(0, 200);
+        const faqPath = params.get('faq');
+        if (faqPath && /^\/help-center\/faq\/\d+(?:-[a-z0-9-]+)?$/.test(faqPath)) {
+          this.form['description'] = this.i18n.text('knowledge_related') + '\n' +
+            new URL(faqPath, document.baseURI).href;
+        }
         const categoryField = fields.find(field => field.key === 'categoryId');
         if (categoryField?.options?.some(option => option.value === category)) {
           await this.selectField(categoryField, category);
@@ -1047,14 +1053,9 @@ export class Workspace implements OnInit {
 
   private async ticketFields(row: Row | null): Promise<Field[]> {
     const accounts = await this.loadOptions();
+    if (!row) this.senderId = this.session.account()?.id ?? null;
     const accountOptions = (rows: Row[]) =>
       rows.map((row) => ({ value: row.id, label: this.i18n.personKey(row) }));
-    if (!row) {
-      const signedIn = this.session.account();
-      const demoId = Number(this.requesterId) || this.preferences.account();
-      const demo = accounts.find((user) => user.id === demoId && user['isActive']);
-      this.senderId = signedIn?.id ?? demo?.id ?? null;
-    }
     const categories = this.categoryOptions.filter(
       (category) => category.isActive || category.id === row?.['categoryId'],
     );
@@ -1375,8 +1376,6 @@ export class Workspace implements OnInit {
         .filter((field) => !this.lockedField(field))
         .map((field) => [field.key, this.form[field.key]]),
     );
-    if (this.isTicket && !this.editing && !this.secured && this.senderId)
-      payload['requesterId'] = this.senderId;
     if (this.isTicket && this.editing) {
       payload['version'] = this.editing['version'];
       if (this.transitionNoteRequired) payload['note'] = this.form['note'];

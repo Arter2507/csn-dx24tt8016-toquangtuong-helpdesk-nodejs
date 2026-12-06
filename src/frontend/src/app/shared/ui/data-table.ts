@@ -88,7 +88,7 @@ export class DataTable {
     header.append(heading, close);
     dialog.setAttribute('aria-label', title);
     dialog.replaceChildren(header);
-    installDrawerHandle(dialog, this.i18n.text('drawer_resize'));
+    installDrawerHandle(dialog, this.i18n);
   }
 
   private install() {

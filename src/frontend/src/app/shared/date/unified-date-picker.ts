@@ -39,9 +39,14 @@ export class UnifiedDatePicker {
   readonly mode = input<DateMode>('single');
   readonly includeModes = input(false);
   readonly disabled = input(false);
+  readonly clearable = input(true);
   readonly min = input('');
   readonly max = input('');
   readonly daysChange = output<string[]>();
+  readonly selectionClosed = output<{ changed: boolean; removed: boolean }>();
+  readonly dateRemoved = output<void>();
+  private picked = false;
+  private removed = false;
   readonly modeChange = output<DateMode>();
   readonly today = calendarDay.format(new Date());
   readonly modes = modes;
@@ -94,7 +99,12 @@ export class UnifiedDatePicker {
   toggle(event: ToggleEvent) {
     const opened = event.newState === 'open';
     this.open.set(opened);
-    if (!opened) return;
+    if (!opened) {
+      this.selectionClosed.emit({ changed: this.picked, removed: this.removed });
+      return;
+    }
+    this.picked = false;
+    this.removed = false;
     this.jump(this.days()[0] || this.today);
     this.level.set('day');
     this.hoverDay.set('');
@@ -130,6 +140,7 @@ export class UnifiedDatePicker {
 
   choose(day: string) {
     if (!this.allowed(day)) return;
+    this.picked = true;
     if (this.mode() === 'multiple') {
       const next = this.selected().has(day)
         ? this.days().filter((item) => item !== day)
@@ -137,13 +148,23 @@ export class UnifiedDatePicker {
       this.daysChange.emit(next.sort());
     } else if (this.mode() === 'range') {
       const [start, end] = this.days();
-      this.daysChange.emit(start && !end ? [start, day].sort() : [day]);
+      const complete = Boolean(start && !end);
+      this.daysChange.emit(complete ? [start, day].sort() : [day]);
+      if (complete) this.close();
     } else {
       this.daysChange.emit([day]);
       this.close();
     }
     this.hoverDay.set('');
     this.jump(day);
+  }
+
+  remove(day?: string) {
+    this.daysChange.emit(day ? this.days().filter((value) => value !== day) : []);
+    if (this.open()) {
+      this.picked = true;
+      this.removed = true;
+    } else this.dateRemoved.emit();
   }
 
   setMode(mode: DateMode) {
@@ -153,8 +174,10 @@ export class UnifiedDatePicker {
     this.daysChange.emit(
       mode === 'single'
         ? days.slice(0, 1)
-        : mode === 'range' && days.length > 1
-          ? [days[0], days.at(-1)!]
+        : mode === 'range'
+          ? days.length > 1
+            ? [days[0], days.at(-1)!]
+            : []
           : days,
     );
     this.hoverDay.set('');

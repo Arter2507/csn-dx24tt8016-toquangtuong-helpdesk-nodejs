@@ -244,7 +244,7 @@
             </li>
           }
           <li>
-            <a class="tech-shortcut" routerLink="/help-center/knowledge"
+            <a class="tech-shortcut" routerLink="/help-center/guides"
               ><i class="bi bi-book" aria-hidden="true"></i>{{ 'knowledge_base' | t }}
               <i class="bi bi-arrow-up-right" aria-hidden="true"></i
             ></a>
@@ -265,7 +265,7 @@
     <div>
       <span class="role-kicker"
         ><i class="bi" [class]="technician() ? 'bi-tools' : 'bi-headset'" aria-hidden="true"></i>
-        {{ (session.mode() === 'demo' ? 'demo_workspace' : 'workspace') | t }}</span
+        {{ 'workspace' | t }}</span
       >
       <h1>{{ technician() ? ('technician_workspace' | t) : ('my_support_requests' | t) }}</h1>
       <p>
@@ -303,7 +303,7 @@
         <div class="identity-copy">
           <span class="identity-icon"><i class="bi bi-person" aria-hidden="true"></i></span>
           <div>
-            <strong>{{ (profile() ? i18n.personKey(profile()!) : 'demo_account') | t }}</strong
+            <strong>{{ session.account()?.fullName }}</strong
             ><small>{{ technician() ? ('technician' | t) : ('requester' | t) }}</small>
           </div>
         </div>

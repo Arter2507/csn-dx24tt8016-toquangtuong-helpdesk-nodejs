@@ -47,19 +47,6 @@
 .profile-security > button {
   justify-self: start;
 }
-.profile-password-input {
-  position: relative;
-}
-.profile-password-input input {
-  width: 100%;
-  padding-inline-end: 3rem;
-}
-.profile-password-input .icon-button {
-  position: absolute;
-  inset-inline-end: 0.25rem;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-}
 .profile-password-error {
   color: var(--ds-danger);
 }

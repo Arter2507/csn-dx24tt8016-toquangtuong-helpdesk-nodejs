@@ -48,7 +48,7 @@ export class Shell {
     const account = this.session.account();
     if (!account?.role) return '';
     if (account.accessRoleName) return account.accessRoleName;
-    if (account.role === 'OWNER' || account.role === 'ADMIN')
+    if (account.role === 'ADMIN')
       return this.i18n.text('administration');
     if (account.role === 'USER' && account.position?.trim()) return account.position;
     return this.i18n.text(memberRoleLabel(account.role));
@@ -70,7 +70,7 @@ export class Shell {
   readonly workspaceVisible = computed(
     () =>
       this.portal() === 'management' &&
-      (this.session.mode() === 'demo' || !!this.session.account()?.organizationId),
+      !!this.session.account()?.organizationId,
   );
   readonly signOutError = signal(false);
   readonly i18n = inject(I18n);
@@ -79,7 +79,6 @@ export class Shell {
   private readonly inbox = inject(Notifications);
   private readonly title = inject(Title);
   private readonly pageLabel = signal('overview');
-  readonly accountParams = signal<{ account: number } | null>(null);
   readonly groups = [
     {
       label: 'workspace',
@@ -99,9 +98,11 @@ export class Shell {
     {
       label: 'administration',
       links: [
+        { path: '/admin-management/bot-scenarios', label: 'bot_scenarios', icon: 'bi-robot' },
         { path: '/admin-management/categories', label: 'categories', icon: 'bi-tags' },
         { path: '/admin-management/reports', label: 'reports', icon: 'bi-bar-chart' },
         { path: '/admin-management/backup', label: 'backups_2', icon: 'bi-database' },
+        { path: '/admin-management/system-monitor', label: 'system_monitor', icon: 'bi-terminal' },
         { path: '/admin-management/settings', label: 'settings', icon: 'bi-gear' },
       ],
     },
@@ -159,14 +160,6 @@ export class Shell {
         this.visibleLink(base + '/categories') &&
         (section === 'users' || path.startsWith('/admin-management/categories/'));
       this.directoryChild.set(directory);
-      const account = Number(
-        route?.queryParamMap.get('account') ??
-          route?.queryParamMap.get('requesterId') ??
-          route?.queryParamMap.get('assigneeId') ??
-          (route?.data['role'] === 'technician' ? 2 : 0),
-      );
-      this.accountParams.set(account > 0 ? { account } : null);
-      this.inbox.demoScope.set(account > 0 ? account : null);
       const mode = route?.data['mode'];
       const rootLabel = portal === 'help' ? 'help_center' : 'overview';
       const ticketLabel = portal === 'help' ? 'my_support_requests' : 'support_requests';
@@ -233,10 +226,12 @@ export class Shell {
       '/admin-management/tickets': ['ticket:list'],
       '/admin-management/live-support': ['chat:queue'],
       '/admin-management/reports': ['report:list'],
+      '/admin-management/bot-scenarios': ['scenario:list'],
     }[path];
     if (access) return this.session.can(...access);
     if (path === '/admin-management' && this.session.account()?.accessRoleId) return false;
-    if (path === '/admin-management/backup') return this.session.allows('ADMIN');
+    if (path === '/admin-management/backup' || path === '/admin-management/system-monitor')
+      return this.session.account()?.role === 'ADMIN';
     if (path === '/admin-management/tasks')
       return this.staffAccess() && this.session.can('task:list', 'ticket:assign');
     if (path === '/admin-management/knowledge')

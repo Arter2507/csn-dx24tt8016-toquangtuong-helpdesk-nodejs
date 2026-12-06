@@ -24,6 +24,7 @@ interface Confirmation {
   editActions?: { canSave: boolean };
   choices?: { id: string; label: string }[];
   choiceLabel?: string;
+  reasonLabel?: string;
 }
 
 @Component({
@@ -50,6 +51,11 @@ interface Confirmation {
       </header>
       <div class="center-modal-body">
         <p>{{ options().message | t: options().params }}</p>
+        @if (options().reasonLabel; as label) {
+          <label class="field">{{ label | t }}
+            <textarea [(ngModel)]="choice" maxlength="500" required rows="3"></textarea>
+          </label>
+        }
         @if (options().choices; as choices) {
           <label class="field">
             {{ options().choiceLabel | t }}
@@ -82,8 +88,8 @@ interface Confirmation {
           <button
             type="button"
             [class]="options().danger ? 'modal-danger' : 'modal-primary'"
-            [disabled]="!!options().choices && !choice"
-            (click)="accept(choice)"
+            [disabled]="(!!options().choices || !!options().reasonLabel) && !choice.trim()"
+            (click)="accept(choice.trim())"
           >
             {{ options().accept | t }}
           </button>

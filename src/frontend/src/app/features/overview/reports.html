@@ -7,12 +7,14 @@
     class="primary"
     type="button"
     popovertarget="report-export"
+    id="report-export-trigger"
+    #exportTrigger
     [disabled]="!tickets() || loading()"
   >
     <i class="bi bi-download" aria-hidden="true"></i> {{ 'report_export' | t }}
     <i class="bi bi-chevron-down" aria-hidden="true"></i>
   </button>
-  <div id="report-export" class="report-export" #exportMenu popover="auto">
+  <div id="report-export" class="report-export" #exportMenu popover="auto" (beforetoggle)="positionExport($event, exportTrigger, exportMenu)">
     <label class="field"
       >{{ 'report_export_scope' | t }}
       <select appCustomSelect [ngModel]="exportScope()" (ngModelChange)="exportScope.set($event)">
@@ -20,13 +22,18 @@
         <option value="details">{{ 'report_export_details' | t }}</option>
       </select>
     </label>
-    <div class="report-buttons">
-      <button class="secondary" type="button" (click)="export('xlsx', exportMenu)">
-        Excel (.xlsx)
-      </button>
-      <button class="secondary" type="button" (click)="export('pdf', exportMenu)">PDF</button>
-      <button class="secondary" type="button" (click)="export('csv', exportMenu)">CSV</button>
+    <div class="report-formats" role="group" [attr.aria-label]="'report_format' | t">
+      @for (format of ['xlsx', 'pdf', 'csv']; track format) {
+        <button class="secondary" type="button" [attr.aria-pressed]="exportFormat() === format"
+          (click)="exportFormat.set($any(format))">
+          <i class="bi" [class]="format === 'pdf' ? 'bi-file-earmark-pdf' : 'bi-file-earmark-spreadsheet'" aria-hidden="true"></i>
+          {{ format === 'xlsx' ? 'Excel (.xlsx)' : format.toUpperCase() }}
+        </button>
+      }
     </div>
+    <button class="primary report-download" type="button" (click)="export(exportFormat(), exportMenu)">
+      <i class="bi bi-download" aria-hidden="true"></i> {{ 'report_download' | t }}
+    </button>
   </div>
 </header>
 
@@ -35,65 +42,73 @@
     {{ 'we_couldnt_load_the_report' | t }}
     <button class="secondary" type="button" (click)="load()">{{ 'try_again' | t }}</button>
   </div>
-} @else if (!tickets()) {
-  <app-loading />
-} @else {
-  <form class="panel report-filter" appFilterToolbar (ngSubmit)="apply()">
+}
+<div class="panel report-filter" appFilterToolbar appTableToolbar>
+  <label class="field"
+    >{{ 'time_period' | t }}
+    <select appCustomSelect name="preset" [ngModel]="preset" (ngModelChange)="setPeriod($event)">
+      <option value="custom">{{ 'report_custom_range' | t }}</option>
+      <option value="today">{{ 'today' | t }}</option>
+      <option value="week">{{ 'last_7_days' | t }}</option>
+      <option value="month">{{ 'report_this_month' | t }}</option>
+      <option value="quarter">{{ 'report_this_quarter' | t }}</option>
+    </select>
+  </label>
+  <div class="field report-date-filter">
+    <span>{{ 'report_date_filter_label' | t }}</span>
+    <app-unified-date-picker
+      [label]="'report_date_filter_label' | t"
+      [includeModes]="true"
+      [clearable]="mode === 'multiple'"
+      [mode]="mode"
+      [days]="pickedDays"
+      (modeChange)="mode = $event"
+      (daysChange)="pickedDays = $event"
+      (selectionClosed)="commitDates($event.changed, $event.removed)"
+      (dateRemoved)="commitDates(true, true)"
+    />
+  </div>
+  <label class="report-compare"
+    ><input
+      name="compare"
+      type="checkbox"
+      [ngModel]="form.compare"
+      (ngModelChange)="form.compare = $event; load()"
+    />{{ 'report_compare' | t }}</label
+  >
+  @for (key of dimensionOptions; track key) {
     <label class="field"
-      >{{ 'time_period' | t }}
-      <select appCustomSelect name="preset" [ngModel]="preset" (ngModelChange)="setPeriod($event)">
-        <option value="custom">{{ 'report_custom_range' | t }}</option>
-        <option value="month">{{ 'report_this_month' | t }}</option>
-        <option value="quarter">{{ 'report_this_quarter' | t }}</option>
+      >{{ 'report_filter_' + key | t }}
+      <select
+        appCustomSelect
+        [name]="key"
+        [ngModel]="form[key]"
+        (ngModelChange)="form[key] = $event; load()"
+      >
+        <option value="">{{ 'all' | t }}</option>
+        @for (item of options()[key]; track item.id) {
+          <option [value]="item.id">{{ item.label }}</option>
+        }
       </select>
     </label>
-    <div class="field report-date-filter">
-      <span>{{ 'report_date_filter_label' | t }}</span>
-      <app-unified-date-picker
-        [label]="'report_date_filter_label' | t"
-        [includeModes]="true"
-        [mode]="mode"
-        [days]="pickedDays"
-        (modeChange)="mode = $event"
-        (daysChange)="setDates($event)"
-      />
-    </div>
-    <label class="report-compare"
-      ><input name="compare" type="checkbox" [(ngModel)]="form.compare" />{{
-        'report_compare' | t
-      }}</label
+  }
+  <div class="report-buttons toolbar-actions" #tableTools>
+    <button
+      class="icon-button"
+      type="button"
+      (click)="reset()"
+      [attr.title]="'clear_filters' | t"
+      [attr.aria-label]="'clear_filters' | t"
     >
-    @for (key of dimensionOptions; track key) {
-      <label class="field"
-        >{{ 'report_filter_' + key | t }}
-        <select appCustomSelect [name]="key" [(ngModel)]="form[key]">
-          <option value="">{{ 'all' | t }}</option>
-          @for (item of options()[key]; track item.id) {
-            <option [value]="item.id">{{ item.label }}</option>
-          }
-        </select>
-      </label>
-    }
-    <div class="report-buttons">
-      <button class="primary" type="submit" [disabled]="loading()">{{ 'apply' | t }}</button>
-      <button
-        class="icon-button"
-        type="button"
-        (click)="reset()"
-        [attr.title]="'clear_filters' | t"
-        [attr.aria-label]="'clear_filters' | t"
-      >
-        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-      </button>
-    </div>
-    @if (invalid()) {
-      <div class="notice error" role="alert">{{ 'report_invalid_range' | t }}</div>
-    }
-  </form>
+      <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>
 
-  @if (loading()) {
-    <app-loading />
-  } @else {
+@if (!tickets() && loading()) {
+  <app-loading />
+} @else if (tickets()) {
+  <div class="report-data" [attr.aria-busy]="loading()" [class.report-updating]="loading()">
     <nav class="report-tabs" [attr.aria-label]="'reports_insights' | t">
       @for (topic of tabs; track topic) {
         <button
@@ -171,7 +186,7 @@
         role="region"
         [attr.aria-label]="'report_tab_' + tab() | t"
       >
-        <table appDataTable="reports-columns" [customPreview]="true">
+        <table appDataTable="reports-columns" [columnToolbarTarget]="tableTools" [customPreview]="true">
           <thead>
             <tr>
               <th scope="col">{{ 'name' | t }}</th>
@@ -224,7 +239,7 @@
         <p class="muted">{{ 'theres_no_data_for_these_filters' | t }}</p>
       }
     </section>
-  }
+  </div>
 }
 
 <dialog #detail appBaseDrawer #drawer="baseDrawer" aria-labelledby="report-detail-title">
