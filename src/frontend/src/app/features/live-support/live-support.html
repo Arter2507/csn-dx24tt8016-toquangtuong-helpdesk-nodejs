@@ -192,6 +192,13 @@
               </div>
             </dialog>
           }
+          @if (dispatch() && !transcript() && session.can('chat:convert') && chat.state === 'HUMAN' && !chat.ticketId) {
+            <button class="primary" type="button" [disabled]="busy() || draftLoading()"
+              (click)="prepareConversion(conversion)">
+              <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+              {{ 'live_support_convert' | t }}
+            </button>
+          }
           @if (!transcript() && chat.ticketId) {
             <a class="secondary" [routerLink]="[ticketPath(), chat.ticketId, 'view']">
               {{ chat.ticketCode || ('details' | t) }}
@@ -502,96 +509,106 @@
         } @else {
           <p class="muted">{{ 'live_support_select_chat' | t }}</p>
         }
-        @if (current(); as chat) {
-          @if (session.can('chat:convert') && chat.state === 'HUMAN') {
-            <details class="live-convert" #conversion>
-              <summary class="primary" (click)="prepareConversion()">
-                <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
-                {{ 'live_support_convert' | t }}
-              </summary>
-              <form
-                (ngSubmit)="
-                  action('convert', { title: title().trim(), categoryId, unitId, assigneeId })
-                "
-              >
-                <label class="field"
-                  >{{ 'title' | t }}
-                  <input
-                    name="title"
-                    [ngModel]="title()"
-                    (ngModelChange)="title.set($event)"
-                    required
-                    maxlength="200"
-                  />
-                </label>
-                <label class="field"
-                  >{{ 'category' | t }}
-                  <select
-                    appCustomSelect
-                    data-searchable
-                    name="category"
-                    [ngModel]="categoryId"
-                    (ngModelChange)="routingCategory($event)"
-                  >
-                    <option [ngValue]="0">{{ 'choose_a_category' | t }}</option>
-                    @for (category of categories(); track category.id) {
-                      <option [ngValue]="category.id">{{ category.name }}</option>
-                    }
-                  </select>
-                </label>
-                @if (routing(); as options) {
-                  <label class="field"
-                    >{{ 'ticket_handling_unit' | t }}
-                    <select
-                      appCustomSelect
-                      data-searchable
-                      name="routingUnit"
-                      [ngModel]="unitId"
-                      (ngModelChange)="routingUnit($event)"
-                    >
-                      <option [ngValue]="null">{{ 'unassigned' | t }}</option>
-                      @for (unit of options.units; track unit.id) {
-                        <option [ngValue]="unit.id">{{ unit.name }}</option>
-                      }
-                    </select>
-                  </label>
-                  <label class="field"
-                    >{{ 'technician_2' | t }}
-                    <select
-                      appCustomSelect
-                      data-searchable
-                      name="routingAssignee"
-                      [(ngModel)]="assigneeId"
-                    >
-                      <option [ngValue]="null">{{ 'unassigned' | t }}</option>
-                      @for (person of unitTechnicians; track person.id) {
-                        <option [ngValue]="person.id">
-                          {{
-                            'technician_workload'
-                              | t
-                                : {
-                                    name: person.fullName,
-                                    state: (person.online ? 'staff_online' : 'staff_offline') | t,
-                                    count: person.workload,
-                                  }
-                          }}
-                        </option>
-                      }
-                    </select>
-                  </label>
-                }
-                <button
-                  class="primary"
-                  type="submit"
-                  [disabled]="busy() || routingBusy() || !title().trim() || !categoryId"
-                >
-                  {{ 'live_support_create_ticket' | t }}
-                </button>
-              </form>
-            </details>
-          }
-        }
       </aside>
     }
   </div>
 }
+
+<dialog #conversion appBaseDrawer class="live-ticket-drawer" aria-labelledby="live-ticket-title"
+    (close)="error.set('')">
+    <header class="drawer-header">
+      <h2 id="live-ticket-title">{{ 'live_support_convert' | t }}</h2>
+      <button type="button" class="icon-button" (click)="conversion.close()" [disabled]="busy()"
+        [attr.aria-label]="'close' | t"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <form class="drawer-body stack" (ngSubmit)="convert(conversion)">
+      @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
+      @if (draftLoading()) { <p role="status">{{ 'loading' | t }}</p> }
+      @if (draftReady()) {
+        <label class="field">{{ 'requester' | t }}
+          <input readonly [value]="current()?.requesterName ?? ''" />
+        </label>
+      <label class="field"
+        >{{ 'title' | t }}
+        <input
+          name="title"
+          [ngModel]="title()"
+          (ngModelChange)="title.set($event)"
+          required
+          maxlength="200"
+        />
+      </label>
+      <label class="field">{{ 'description' | t }}
+        <textarea name="description" rows="8" maxlength="9800" [ngModel]="description()"
+          (ngModelChange)="description.set($event)"></textarea>
+      </label>
+      @if (current(); as chat) {
+        <a class="text-button" [routerLink]="['/admin-management/live-support']" [queryParams]="{ chat: chat.id }"
+          (click)="conversion.close()">{{ 'live_support_transcript' | t }} #{{ chat.id }}</a>
+      }
+      <label class="field"
+        >{{ 'category' | t }}
+        <select
+          appCustomSelect
+          data-searchable
+          name="category"
+          [ngModel]="categoryId"
+          (ngModelChange)="routingCategory($event)"
+        >
+          <option [ngValue]="0">{{ 'choose_a_category' | t }}</option>
+          @for (category of categories(); track category.id) {
+            <option [ngValue]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+      @if (routing(); as options) {
+        <label class="field"
+          >{{ 'ticket_handling_unit' | t }}
+          <select
+            appCustomSelect
+            data-searchable
+            name="routingUnit"
+            [ngModel]="unitId"
+            (ngModelChange)="routingUnit($event)"
+          >
+            <option [ngValue]="null">{{ 'unassigned' | t }}</option>
+            @for (unit of options.units; track unit.id) {
+              <option [ngValue]="unit.id">{{ unit.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="field"
+          >{{ 'technician_2' | t }}
+          <select
+            appCustomSelect
+            data-searchable
+            name="routingAssignee"
+            [(ngModel)]="assigneeId"
+          >
+            <option [ngValue]="null">{{ 'unassigned' | t }}</option>
+            @for (person of unitTechnicians; track person.id) {
+              <option [ngValue]="person.id">
+                {{
+                  'technician_workload'
+                    | t
+                      : {
+                          name: person.fullName,
+                          state: (person.online ? 'staff_online' : 'staff_offline') | t,
+                          count: person.workload,
+                        }
+                }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="busy() || routingBusy() || !draftReady() || !title().trim() || !categoryId"
+      >
+        {{ 'live_support_create_ticket' | t }}
+      </button>
+      }
+    </form>
+  </dialog>

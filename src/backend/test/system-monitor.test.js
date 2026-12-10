@@ -15,7 +15,10 @@ test('runtime keeps only the latest 500 logs and measures the full traffic windo
     };
     const res = Object.assign(new EventEmitter(), {
       statusCode: i % 2 === 0 ? 200 : 404,
-      locals: { monitorResourceMount: '/api/v1/tickets' },
+      locals: {
+        monitorResourceMount: '/api/v1/tickets',
+        ...(i === 509 && { monitorError: { code: 'VALIDATION_ERROR', fields: ['categoryId', 'unsafe data'] } }),
+      },
     });
     observeApi(req, res, () => res.emit('finish'));
   }
@@ -27,6 +30,8 @@ test('runtime keeps only the latest 500 logs and measures the full traffic windo
   assert.equal(admin.distribution.ok + admin.distribution.client, 511);
   assert.equal(admin.series.reduce((total, point) => total + point.count, 0), 511);
   assert.equal(admin.logs.at(-1).endpoint, '/api/v1/tickets/:id');
+  assert.equal(admin.logs.at(-1).errorCode, 'VALIDATION_ERROR');
+  assert.deepEqual(admin.logs.at(-1).fields, ['categoryId']);
   assert.ok(!JSON.stringify(admin).includes('never-in-logs'));
   assert.deepEqual(monitorFrame(admin.cursor, 1).logs, []);
 });

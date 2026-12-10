@@ -95,18 +95,24 @@ function mapTicket(row, attachments, history, assignments) {
   };
 }
 
-async function mapTickets(rows) {
+async function mapTickets(rows, summary = false) {
   if (!rows.length) return [];
   const ids = rows.map(row => row.id);
   const placeholders = ids.map(() => '?').join(',');
+  const statusHistory = pool.execute(
+    `SELECT id, ticket_id AS ticketId, new_value AS newValue, ${summary ? 'NULL AS note' : 'note'}, created_at AS createdAt
+     FROM ticket_events WHERE ticket_id IN (${placeholders}) AND event_type IN ('CREATED', 'STATUS_CHANGED')
+     ORDER BY created_at, id`,
+    ids,
+  );
   const [[attachments], [assignments], [history]] = await Promise.all([
-    pool.execute(
+    summary ? [[]] : pool.execute(
       `SELECT ticket_id AS ticketId, storage_key AS storageKey, original_name AS originalName,
               mime_type AS mimeType, size_bytes AS sizeBytes, comment_id AS commentId
        FROM ticket_attachments WHERE ticket_id IN (${placeholders}) AND archived_at IS NULL ORDER BY id`,
       ids,
     ),
-    pool.execute(
+    summary ? [[]] : pool.execute(
       `SELECT e.id, e.ticket_id AS ticketId, e.old_value AS oldValue, e.new_value AS newValue, e.created_at AS createdAt,
               former.full_name AS fromName, fm.position AS fromPosition,
               assignedUser.full_name AS toName, tm.position AS toPosition
@@ -118,12 +124,7 @@ async function mapTickets(rows) {
        WHERE e.ticket_id IN (${placeholders}) AND e.event_type = 'ASSIGNEE_CHANGED'
        ORDER BY e.created_at, e.id`, ids,
     ),
-    pool.execute(
-      `SELECT id, ticket_id AS ticketId, new_value AS newValue, note, created_at AS createdAt
-       FROM ticket_events WHERE ticket_id IN (${placeholders}) AND event_type IN ('CREATED', 'STATUS_CHANGED')
-       ORDER BY created_at, id`,
-      ids,
-    ),
+    statusHistory,
   ]);
   const filesByTicket = Map.groupBy(attachments, row => Number(row.ticketId));
   const historyByTicket = Map.groupBy(history, row => Number(row.ticketId));
@@ -136,9 +137,8 @@ async function mapTickets(rows) {
   ));
 }
 
-const selectBase = `
-  SELECT
-    id, display_code AS code, title, description, category_id AS categoryId, requester_id AS requesterId,
+const ticketColumns = `
+    id, display_code AS code, title, category_id AS categoryId, requester_id AS requesterId,
     assignee_id AS assigneeId, priority, status, version, IF(manual_routing, NULL, ${assignmentDueAt}) AS autoAssignAt,
     handling_unit_id AS handlingUnitId,
     EXISTS(SELECT 1 FROM categories c WHERE c.id=tickets.category_id AND c.require_resolution_image=1) AS requireResolutionImage,
@@ -153,8 +153,9 @@ const selectBase = `
     (SELECT m.position FROM organization_members m WHERE m.user_id = tickets.assignee_id) AS assigneePosition,
     created_at AS createdAt, updated_at AS updatedAt, archived_at AS archivedAt, resolved_at AS resolvedAt, closed_at AS closedAt,
     ${slaColumns}
-  FROM tickets
 `;
+const selectBase = `SELECT description, ${ticketColumns} FROM tickets`;
+const selectSummary = `SELECT ${ticketColumns} FROM tickets`;
 
 const categoryBranch = predicate => `category_id IN (
   WITH RECURSIVE branch (id) AS (
@@ -165,6 +166,8 @@ const categoryBranch = predicate => `category_id IN (
 )`;
 
 const vietnamCreatedAt = "CONVERT_TZ(tickets.created_at, '+00:00', '+07:00')";
+const utcStart = "CONVERT_TZ(?, '+07:00', '+00:00')";
+const dateRange = unit => `created_at >= ${utcStart} AND created_at < CONVERT_TZ(DATE_ADD(?, INTERVAL 1 ${unit}), '+07:00', '+00:00')`;
 
 
 function ticketListConditions(q, account) {
@@ -247,10 +250,9 @@ function ticketListConditions(q, account) {
       values.push(q.catalogCategoryId);
     }
     if (q.createdMonth || q.createdYear) {
-      conditions.push(q.createdMonth
-        ? `DATE_FORMAT(${vietnamCreatedAt}, '%Y-%m') = ?`
-        : `DATE_FORMAT(${vietnamCreatedAt}, '%Y') = ?`);
-      values.push(q.createdMonth ?? q.createdYear);
+      const start = (q.createdMonth ?? q.createdYear + '-01') + '-01 00:00:00';
+      conditions.push(dateRange(q.createdMonth ? 'MONTH' : 'YEAR'));
+      values.push(start, start);
     }
   }
   if (q.requesterId) {
@@ -265,8 +267,9 @@ function ticketListConditions(q, account) {
     }
   }
   if (q.createdOn) {
-    conditions.push(`DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = ?`);
-    values.push(q.createdOn);
+    const start = q.createdOn + ' 00:00:00';
+    conditions.push(dateRange('DAY'));
+    values.push(start, start);
   }
 
   if (q.createdSince) {
@@ -478,7 +481,7 @@ export const ticketsMysql = {
         AND m.organization_id = ? AND COALESCE(m.unit_id, 0) = ?)`);
       values.push(account.organizationId, q.departmentId);
     }
-    const [rows] = await pool.execute(`${selectBase}${where}${conditions.map(sql => ' AND ' + sql).join('')}
+    const [rows] = await pool.execute(`${selectSummary}${where}${conditions.map(sql => ' AND ' + sql).join('')}
       ORDER BY tickets.id DESC`, values);
     return rows.map(row => {
       const { id, code, title, categoryId, status, assigneeId, assigneeName, requesterUnitId, requesterDepartment,
@@ -490,10 +493,7 @@ export const ticketsMysql = {
 
   async list(q, account) {
     const { where, values } = ticketListConditions(q, account);
-    const [countRows] = await pool.execute(
-      `SELECT COUNT(*) AS total FROM tickets${where}`,
-      values,
-    );
+    const summary = q.view === 'summary';
     const sortMap = {
       id: 'id',
       title: 'title',
@@ -504,16 +504,17 @@ export const ticketsMysql = {
     const detailSort = restrictQueueDetails && q.sortBy === 'description'
       ? ticketParticipantScope(account, 'tickets', false, false) : null;
     const sortCol = detailSort ? `CASE WHEN ${detailSort.sql} THEN description END` : sortMap[q.sortBy] || 'id';
-    const [rows] = await pool.execute(
-      `${selectBase}${where}
+    const [[countRows], [rows]] = await Promise.all([
+      pool.execute(`SELECT COUNT(*) AS total FROM tickets${where}`, values),
+      pool.execute(`${summary ? selectSummary : selectBase}${where}
        ORDER BY ${sortCol} ${q.sortOrder.toUpperCase()}, id ASC
        LIMIT ? OFFSET ?`,
-      [...values, ...(detailSort?.args ?? []), q.pageSize, (q.page - 1) * q.pageSize],
-    );
+        [...values, ...(detailSort?.args ?? []), q.pageSize, (q.page - 1) * q.pageSize]),
+    ]);
 
     const readable = restrictQueueDetails ? rows.filter(row =>
       Number(row.assigneeId) === account.id || Number(row.requesterId) === account.id) : rows;
-    const details = await mapTickets(readable);
+    const details = await mapTickets(readable, summary);
     const byTicket = new Map(details.map(ticket => [ticket.id, ticket]));
     const items = rows.map(row => byTicket.get(Number(row.id)) ?? mapTicket({ ...row, description: '' }, [], [], []));
     if (items.length && isTechnician(account)) {
@@ -531,7 +532,14 @@ export const ticketsMysql = {
         ticket.canProcess = Boolean(flags?.canProcess);
       }
     }
-    return { items, total: Number(countRows[0].total) };
+    return {
+      items: summary ? items.map(({ description: _description, attachments: _attachments, history, assignments: _assignments, ...item }) => ({
+        ...item,
+        pendingCustomerSince: item.status === 'PENDING_CUSTOMER'
+          ? history.findLast(event => event.status === 'PENDING_CUSTOMER')?.at ?? null : null,
+      })) : items,
+      total: Number(countRows[0].total),
+    };
   },
 
   async find(id, account, { allowClaim = false } = {}) {

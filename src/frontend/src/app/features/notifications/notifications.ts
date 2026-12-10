@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { catchError, EMPTY, fromEvent, merge, Subject, switchMap, timeout, timer } from 'rxjs';
+import { auditTime, catchError, EMPTY, filter, fromEvent, merge, Subject, switchMap, timeout, timer } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
 import { ticketStatuses } from '../../shared/data/workspace-labels';
 import { silentRequest } from '../../core/http/network-progress';
@@ -113,13 +113,15 @@ export class Notifications {
         };
       };
       const subscription = merge(
-        timer(0, 30000),
+        timer(0, 30000).pipe(filter(() => !stream || stream.readyState !== EventSource.OPEN)),
         streamChanges,
         fromEvent(window, 'focus'),
         fromEvent(document, 'visibilitychange'),
         this.refreshRequests,
       )
         .pipe(
+          filter(() => !document.hidden),
+          auditTime(100),
           switchMap(() => {
             return this.http
               .get<ApiResponse<NotificationRecord[]>>(inboxUrl, {

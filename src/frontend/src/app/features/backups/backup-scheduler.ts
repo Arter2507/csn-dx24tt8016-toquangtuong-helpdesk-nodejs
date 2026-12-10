@@ -25,11 +25,7 @@ export class BackupScheduler {
   private readonly check = new Subject<void>();
   readonly started = new Subject<void>();
   private readonly activeAccount = computed(() =>
-    this.session.mode() === 'demo'
-      ? 0
-      : this.session.hasRole('ADMIN')
-        ? this.session.account()?.id
-        : null,
+    this.session.hasRole('ADMIN') ? this.session.account()?.id : null,
   );
 
   constructor() {

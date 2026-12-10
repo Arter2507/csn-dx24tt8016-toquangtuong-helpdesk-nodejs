@@ -5,3 +5,10 @@ uploads
 backups
 .tmp
 coverage
+.git
+logs
+*.log
+*.tmp
+.tmp
+.playwright-cli
+output

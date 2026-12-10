@@ -5894,6 +5894,39 @@ html .summary-card.panel.dashboard-kpi.needs-dispatch {
 :root[data-theme='dark'] .record-detail-link:is(:hover,:focus-visible) { color:#adc8ff; }
 .custom-select-nowrap .dropdown-menu-option { white-space:nowrap; }
 .custom-select-nowrap .dropdown-menu-option > span { overflow:hidden; text-overflow:ellipsis; }
+.custom-select-group-title {
+  margin: 0;
+  padding: 0.5rem 0.55rem 0.3rem;
+  color: var(--ds-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.custom-select-group + .custom-select-group {
+  margin-block-start: 0.3rem;
+  border-block-start: 1px solid var(--ds-border);
+}
+.custom-select-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.report-period-select .field-trigger,
+:root .report-period-menu.custom-select-panel,
+:root .report-period-menu.custom-select-panel > input {
+  background: #fffdf9;
+}
+:root[data-theme='dark'] .report-period-select .field-trigger,
+:root[data-theme='dark'] .report-period-menu.custom-select-panel,
+:root[data-theme='dark'] .report-period-menu.custom-select-panel > input {
+  background: #0f172a;
+}
+.report-period-select .field-trigger {
+  border-color: var(--ds-border);
+  white-space: nowrap;
+}
+.report-period-select .field-trigger:is(:hover, :focus-visible, [aria-expanded='true']) {
+  border-color: #1e3a8a;
+}
 
 app-password-field {
   display: block;

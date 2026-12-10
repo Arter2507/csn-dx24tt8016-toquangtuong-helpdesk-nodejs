@@ -26,7 +26,7 @@ export const specialtyAncestors = category => `WITH RECURSIVE ancestor(id, paren
 export function technicianWorkScope(account, ticket = 'tickets') {
   const category = ticket + '.category_id';
   return {
-    sql: `EXISTS (SELECT 1 ${membership} WHERE m.user_id = ? AND m.organization_id = ?
+    sql: `EXISTS (SELECT 1 ${membership} WHERE m.user_id = ? AND m.organization_id = ? AND m.status = 'ACTIVE'
       AND ${unitAllows(category)}
       AND (
         ${category} IN (WITH RECURSIVE eligible(id) AS (
@@ -56,7 +56,7 @@ export function technicianQueueScope(account, ticket = 'tickets') {
   };
 }
 
-export function ticketParticipantScope(account, ticket = 'tickets', work = false) {
+export function ticketParticipantScope(account, ticket = 'tickets', work = false, includeQueue = true) {
   if (account.dataScope === 'ORGANIZATION') return { sql: 'TRUE', args: [] };
   if (account.dataScope) {
     const conditions = [`${ticket}.assignee_id = ?`, `${ticket}.requester_id = ?`];
@@ -74,7 +74,7 @@ export function ticketParticipantScope(account, ticket = 'tickets', work = false
     sql: `(${ticket}.status IN ${activeStatuses} OR ${ticket}.requester_id = ?)`, args: [account.id],
   };
   if (!isTechnician(account)) return { sql: `${ticket}.requester_id = ?`, args: [account.id] };
-  const queue = technicianQueueScope(account, ticket);
+  const queue = includeQueue ? technicianQueueScope(account, ticket) : { sql: 'FALSE', args: [] };
   return {
     sql: `(${ticket}.assignee_id = ? OR ${queue.sql}${work ? '' : ` OR ${ticket}.requester_id = ?`})`,
     args: [account.id, ...queue.args, ...(work ? [] : [account.id])],
@@ -85,7 +85,7 @@ export async function unitCanProcess(account, categoryId, conn = pool, handlingU
   if (!isTechnician(account)) return false;
   const [[row]] = await conn.execute(`SELECT (${unitAllows('?')} AND
     ${specialtyAllows('m.user_id', specialtyAncestors('?'))}) AS allowed ${membership}
-    WHERE m.user_id = ? AND m.organization_id = ? AND (? IS NULL OR m.unit_id = ?)`,
+    WHERE m.user_id = ? AND m.organization_id = ? AND m.status = 'ACTIVE' AND (? IS NULL OR m.unit_id = ?)`,
     [categoryId, categoryId, account.id, account.organizationId, handlingUnitId, handlingUnitId]);
   return Boolean(row?.allowed);
 }

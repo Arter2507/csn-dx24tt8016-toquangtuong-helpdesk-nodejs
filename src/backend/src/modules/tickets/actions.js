@@ -18,8 +18,8 @@ const id = z.number().int().positive().safe();
 const version = { version: id };
 const note = z.string().trim().max(2000).optional();
 
-async function visibleTicket(req) {
-  const ticket = await ticketsMysql.find(req.validated.params.id, req.account);
+async function visibleTicket(req, options) {
+  const ticket = await ticketsMysql.find(req.validated.params.id, req.account, options);
   if (!ticket) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy yêu cầu');
   return ticket;
 }
@@ -89,7 +89,7 @@ export function registerTicketActions(app) {
       LEFT JOIN tickets t ON t.assignee_id = u.id AND t.archived_at IS NULL
         AND t.status IN ('NEW', 'IN_PROGRESS')
         AND t.requester_id IN (SELECT user_id FROM organization_members WHERE organization_id = ?)
-      WHERE m.organization_id = ? AND m.role = 'TECHNICIAN' AND u.is_active = 1 AND u.password_hash IS NOT NULL
+      WHERE m.organization_id = ? AND m.role = 'TECHNICIAN' AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL
       GROUP BY u.id, u.full_name
       ORDER BY count DESC, name, u.id LIMIT 5`, [org, org]);
     res.json({ success: true, data: rows.map(row => ({ ...row, id: Number(row.id), count: Number(row.count) })), meta: null });
@@ -143,7 +143,7 @@ export function registerTicketActions(app) {
       async (req, res) => {
         const actor = req.account;
         if (action === 'routing' ? !canMonitorTickets(actor) : !isTechnician(actor)) throw new AppError(403, 'FORBIDDEN');
-        const current = await visibleTicket(req);
+        const current = await visibleTicket(req, { allowClaim: action === 'claim' });
         const data = await ticketsMysql.route(current, req.validated.body, actor, action);
         res.json({ success: true, data, meta: null });
       });

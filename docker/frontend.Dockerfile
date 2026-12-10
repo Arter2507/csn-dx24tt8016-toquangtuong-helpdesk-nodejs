@@ -15,8 +15,7 @@ RUN pnpm build
 
 FROM app-build AS development
 LABEL org.opencontainers.image.title="Trạm Hỗ Trợ"
-# Include newly added assets in Angular's watch, even before they enter the build graph.
-ENV NG_BUILD_WATCH_ROOT=true
+RUN mkdir -p .angular/cache
 EXPOSE 4200
 CMD ["node", "scripts/serve-docker.mjs"]
 

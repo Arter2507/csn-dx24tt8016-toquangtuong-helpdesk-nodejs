@@ -3,6 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "pnpm",
+    "cache": { "environment": "all" },
     "analytics": "7bd96151-7578-4c9c-8d89-fcbc7d12f1d0"
   },
   "newProjectRoot": "projects",
@@ -48,7 +49,7 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": false
             }
           },
           "defaultConfiguration": "production"

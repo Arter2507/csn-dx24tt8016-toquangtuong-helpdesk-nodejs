@@ -16,20 +16,21 @@ import { legacyTicketCode, restoreDemoNumberRules } from '../tickets/numbering.j
 import { users } from '../users/users.js';
 import { assertCategoryTree } from '../categories/hierarchy.js';
 import { policySchema, slaPlanSchema } from '../sla/policy.js';
+import { assertRestoreForeignKeys } from './restore-foreign-keys.js';
 
 const invalid = () => new AppError(422, 'RESTORE_INVALID', 'Bản sao thiếu dữ liệu, hỏng hoặc khác chế độ');
 const tables = ['categories', 'technician_categories', 'tickets', 'ticket_comments', 'ticket_events',
-  'ticket_attachments', 'notifications', 'user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
-  'knowledge_article_activity', 'knowledge_article_feedback', 'live_support_sessions', 'live_support_messages', 'team_messages'];
-const optional = new Set(['user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'knowledge_articles',
-  'knowledge_article_activity', 'knowledge_article_feedback', 'live_support_sessions', 'live_support_messages', 'team_messages']);
+  'ticket_attachments', 'notifications', 'user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'content_types', 'knowledge_articles',
+  'knowledge_article_activity', 'knowledge_article_feedback', 'live_support_sessions', 'live_support_messages', 'team_messages', 'team_chat_reads', 'bot_scenarios'];
+const optional = new Set(['user_profiles', 'task_items', 'task_ticket_links', 'ticket_number_rules', 'sla_settings', 'content_types', 'knowledge_articles',
+  'knowledge_article_activity', 'knowledge_article_feedback', 'live_support_sessions', 'live_support_messages', 'team_messages', 'team_chat_reads', 'bot_scenarios']);
 const versionedTables = new Set(['tickets', 'task_items']);
-const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy', 'images', 'sla_plan', 'checklist']);
+const jsonColumns = new Set(['details', 'old_value', 'new_value', 'policy', 'images', 'tags', 'attachments', 'keywords', 'quick_replies', 'sla_plan', 'checklist']);
 
 function value(column, input) {
   if (jsonColumns.has(column) && input !== null) return JSON.stringify(input);
   if (column === 'avatar' && input !== null) return Buffer.from(input, 'base64');
-  if (column.endsWith('_at') && input !== null) return new Date(input);
+  if ((column.endsWith('_at') || column === 'incident_until') && input !== null) return new Date(input);
   return input;
 }
 
@@ -66,9 +67,6 @@ async function mysqlRestore(data) {
     if (!data.users.every(user => ids.has(Number(user.id)))) {
       throw new AppError(409, 'RESTORE_ACCOUNTS', 'Bản sao có tài khoản chưa tồn tại trong hệ thống');
     }
-    for (const user of data.users) {
-      await conn.execute('UPDATE users SET full_name = ?, phone = ? WHERE id = ?', [user.full_name, user.phone, user.id]);
-    }
     const included = tables.filter(table => Array.isArray(data[table]));
     const [knowledgeCategories] = included.includes('knowledge_articles') ? [[]] : await conn.query(
       'SELECT a.id, c.code FROM knowledge_articles a JOIN categories c ON c.id = a.category_id',
@@ -86,6 +84,11 @@ async function mysqlRestore(data) {
       const [current] = await conn.query('SELECT id, version FROM ' + table);
       refreshVersions(current, data[table]);
     }
+    await assertRestoreForeignKeys(conn, data, included);
+    for (const user of data.users) {
+      await conn.execute('UPDATE users SET full_name = ?, phone = ? WHERE id = ?', [user.full_name, user.phone, user.id]);
+    }
+    await conn.query('UPDATE categories SET parent_id = NULL WHERE parent_id IS NOT NULL');
     for (const table of [...included].reverse()) await conn.query('DELETE FROM ' + table);
     for (const table of included) {
       const [columns] = await conn.query('SHOW COLUMNS FROM ' + table);
@@ -153,7 +156,9 @@ export async function restoreArchive(archive) {
     if (required.some(key => !Array.isArray(data[key]))) throw invalid();
     const keys = demo
       ? data.tickets.flatMap(ticket => [...(ticket.attachments ?? []), ...(ticket.archivedAttachments ?? [])].map(file => file.id))
-      : data.ticket_attachments.map(file => file.storage_key);
+            : [...data.ticket_attachments.map(file => file.storage_key),
+        ...[...(data.team_messages ?? []), ...(data.live_support_messages ?? [])].flatMap(message => Array.isArray(message.attachments)
+          ? message.attachments.map(file => file?.id) : [])];
     const expected = new Set(keys);
     if (expected.size !== staged.size || [...expected].some(key => !staged.has(key))) throw invalid();
     for (const { target, pending } of staged.values()) {

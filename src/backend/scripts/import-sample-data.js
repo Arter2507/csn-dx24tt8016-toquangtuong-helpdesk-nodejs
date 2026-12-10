@@ -10,7 +10,7 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const sqlPath = join(root, 'sql', 'helpdesk-sample-data.sql');
+const sqlPath = join(root, 'sql', 'tram-ho-tro-test-fixtures.sql');
 const sql = await readFile(sqlPath, 'utf8');
 
 const connection = await mysql.createConnection({
@@ -24,8 +24,7 @@ const connection = await mysql.createConnection({
 
 try {
   const [[{ hasData }]] = await connection.query(`SELECT
-    EXISTS(SELECT id FROM users) OR EXISTS(SELECT id FROM categories) OR
-    EXISTS(SELECT id FROM roles) AS hasData`);
+    EXISTS(SELECT id FROM users) OR EXISTS(SELECT id FROM categories) AS hasData`);
   if (hasData) throw new Error('Cần một cơ sở dữ liệu đã migrate và chưa có dữ liệu mẫu.');
   await connection.query(sql);
   await seedSampleFaq(connection);

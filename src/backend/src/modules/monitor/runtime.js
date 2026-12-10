@@ -73,7 +73,10 @@ export function observeApi(req, res, next) {
     const group = status >= 500 ? 'server' : status >= 400 ? 'client' : status >= 300 ? 'redirect' : 'ok';
     seconds[index][group]++;
     const level = { server: 'ERROR', client: 'WARN', redirect: 'INFO', ok: 'SUCCESS' }[group];
-    push({ at, level, method: req.method, endpoint: pathLabel(req, res), status,
+    const error = res.locals.monitorError;
+    const errorCode = /^[A-Z][A-Z0-9_]{0,79}$/.test(error?.code) ? error.code : undefined;
+    const fields = error?.fields.filter(field => typeof field === 'string' && /^[\w.]{1,64}$/.test(field)).slice(0, 8);
+    push({ at, level, method: req.method, endpoint: pathLabel(req, res), status, errorCode, fields,
       durationMs: Math.round((performance.now() - start) * 10) / 10, organizationId: req.account?.organizationId ?? null });
   });
   next();

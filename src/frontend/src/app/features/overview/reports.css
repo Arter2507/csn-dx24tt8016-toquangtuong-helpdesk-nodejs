@@ -206,15 +206,13 @@ progress {
     border: 0;
   }
 }
-.report-selected-days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+.report-filter .report-period-select {
+  flex: 1.8 1 18rem;
+  min-inline-size: min(230px, 100%);
 }
-
-.report-filter .report-date-filter {
-  flex: 1.5 1 235px;
-  min-inline-size: min(235px, 100%);
+.report-filter .report-date-boundary {
+  flex-basis: 9rem;
+  min-inline-size: min(8.5rem, 100%);
 }
 .report-compare {
   min-height: 40px;

@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18n, Translate } from '../../core/i18n/i18n';
-import { calendarDay } from './calendar-date';
+import { calendarDateAt as dateAt, calendarDay } from './calendar-date';
 
 export type DateMode = 'single' | 'multiple' | 'range';
 type Level = 'day' | 'month' | 'year';
@@ -17,11 +17,6 @@ const modes: DateMode[] = ['single', 'multiple', 'range'];
 const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 let nextId = 0;
 
-function dateAt(year: number, month: number, day = 1) {
-  const date = new Date('2000-01-01T12:00:00Z');
-  date.setUTCFullYear(year, month, day);
-  return date;
-}
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 const display = (day: string) => day.split('-').reverse().join('/');
 

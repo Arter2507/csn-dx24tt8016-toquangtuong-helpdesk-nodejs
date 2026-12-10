@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 const angular = spawn(process.execPath, [
   'node_modules/@angular/cli/bin/ng.js', 'serve', '--host', '0.0.0.0', '--port', '4200',
-  '--proxy-config', 'proxy.docker.conf.json', '--poll', '1000', '--live-reload', '--hmr',
+  '--proxy-config', 'proxy.docker.conf.json', '--live-reload', '--hmr', '--prebundle=false',
 ], { stdio: ['inherit', 'pipe', 'inherit'] });
 const port = process.env.DEV_PUBLIC_PORT || '4200';
 angular.on('error', (error) => { console.error(error.message); process.exitCode = 1; });

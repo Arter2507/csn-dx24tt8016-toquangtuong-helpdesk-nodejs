@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
+process.env.NODE_ENV = 'test';
 process.env.DATA_SOURCE = 'demo';
 const { app } = await import('../src/app.js');
 

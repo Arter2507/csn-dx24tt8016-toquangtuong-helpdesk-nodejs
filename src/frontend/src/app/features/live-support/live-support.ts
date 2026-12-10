@@ -18,7 +18,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { auditTime, catchError, exhaustMap, firstValueFrom, merge, of, timer } from 'rxjs';
+import { auditTime, catchError, exhaustMap, filter, firstValueFrom, fromEvent, merge, of, timer } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
 import { silentRequest } from '../../core/http/network-progress';
 import { I18n, Translate, errorKey } from '../../core/i18n/i18n';
@@ -31,6 +31,7 @@ import { QuickTicket } from '../workspace/quick-ticket';
 import { Notifications } from '../notifications/notifications';
 import { WorkspaceService } from '../../shared/data/workspace.service';
 import { RoutingOptions } from '../../shared/data/workspace.types';
+import { BaseDrawer } from '../../shared/ui/base-drawer';
 
 type ChatState = 'BOT' | 'WAITING_AGENT' | 'HUMAN' | 'CLOSED';
 interface Chat {
@@ -84,6 +85,7 @@ const normalize = (text: string) =>
     KnowledgeLinks,
     QuickTicket,
     EntityMark,
+    BaseDrawer,
   ],
   templateUrl: './live-support.html',
   styleUrl: './live-support.css',
@@ -110,6 +112,7 @@ export class LiveSupportPage implements OnInit {
   readonly query = signal('');
   readonly requesterHistory = signal<'active' | 'closed'>('active');
   private historyChosen = false;
+  private linkedChatId: number | null = null;
   readonly botTopics = ['network', 'account', 'software', 'hardware', 'printer'];
   chooseHistory(state: 'active' | 'closed') {
     this.historyChosen = true;
@@ -139,7 +142,6 @@ export class LiveSupportPage implements OnInit {
   readonly guidesOpen = signal(false);
   readonly names = new Map<number, string>();
   private readonly messages = viewChild<ElementRef<HTMLOListElement>>('messages');
-  private readonly conversion = viewChild<ElementRef<HTMLDetailsElement>>('conversion');
   private scrollToLatest = false;
   private lastTypingAt = 0;
   private typingTimer?: ReturnType<typeof setTimeout>;
@@ -164,6 +166,9 @@ export class LiveSupportPage implements OnInit {
   files: File[] = [];
   readonly initialQuestion = signal('');
   readonly title = signal('');
+  readonly description = signal('');
+  readonly draftLoading = signal(false);
+  readonly draftReady = signal(false);
   categoryId = 0;
   unitId: number | null = null;
   assigneeId: number | null = null;
@@ -229,7 +234,10 @@ export class LiveSupportPage implements OnInit {
       );
     if (this.dispatch()) {
       const id = Number(this.route.snapshot.queryParamMap.get('chat'));
-      if (Number.isSafeInteger(id) && id > 0) this.selected.set(id);
+      if (Number.isSafeInteger(id) && id > 0) {
+        this.linkedChatId = id;
+        this.selected.set(id);
+      }
       this.http
         .get<ApiResponse<{ id: number; name: string }[]>>('/api/v1/knowledge/categories')
         .pipe(takeUntilDestroyed(this.destroy))
@@ -241,8 +249,10 @@ export class LiveSupportPage implements OnInit {
     timer(0, 1000)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe(() => this.now.set(Date.now()));
-    merge(timer(0, 7000), this.notifications.liveSupportChanges.pipe(auditTime(120)))
+    merge(timer(0, 30000), fromEvent(document, 'visibilitychange'), this.notifications.liveSupportChanges)
       .pipe(
+        filter(() => !document.hidden),
+        auditTime(120),
         exhaustMap(() =>
           this.refresh().catch((error) => {
             this.error.set(errorKey(error));
@@ -270,6 +280,11 @@ export class LiveSupportPage implements OnInit {
     if (!this.transcript()) {
       const records = await this.get<Chat[]>(base + (this.dispatch() ? '/queue' : ''));
       const firstLoad = this.loading() && this.records().length === 0;
+      const linked = this.linkedChatId;
+      if (linked && this.selected() === linked && !records.some(chat => chat.id === linked)) {
+        const session = this.detail()?.session ?? (await this.get<ChatDetail>(base + '/' + linked)).session;
+        if (this.selected() === linked) records.push(session);
+      }
       this.records.set(records);
       const active = records.find((chat) => chat.id === this.selected());
       if (!active) {
@@ -347,8 +362,6 @@ export class LiveSupportPage implements OnInit {
     this.guidesOpen.set(false);
     this.earlier.set([]);
     this.before.set(null);
-    const conversion = this.conversion()?.nativeElement;
-    if (conversion) conversion.open = false;
     this.body = '';
     this.files = [];
     this.title.set('');
@@ -399,17 +412,44 @@ export class LiveSupportPage implements OnInit {
       .subscribe({ error: () => {} });
   }
 
-  prepareConversion() {
-    if (this.title().trim()) return;
-    const initial = this.earlier()
-      .concat(this.detail()?.messages ?? [])
-      .find((message) => message.sender === 'REQUESTER')
-      ?.body.split(/\r?\n/)[0]
-      ?.trim();
-    const fallback = this.i18n.text('live_support_default_title', {
-      name: this.current()?.requesterName ?? '',
+  async prepareConversion(drawer: HTMLDialogElement) {
+    const chat = this.current();
+    if (!chat || chat.state !== 'HUMAN' || chat.ticketId || this.draftLoading()) return;
+    const path = this.path();
+    this.error.set('');
+    this.title.set('');
+    this.description.set('');
+    this.routingCategory(0);
+    this.draftReady.set(false);
+    this.draftLoading.set(true);
+    drawer.showModal();
+    try {
+      const draft = await this.get<{ requesterName: string; title: string; description: string }>(path + '/conversion-draft');
+      if (this.path() !== path || !drawer.open) return;
+      this.title.set((draft.title || this.i18n.text('live_support_default_title', { name: draft.requesterName })).slice(0, 200));
+      this.description.set(draft.description);
+      this.draftReady.set(true);
+    } catch (error) {
+      if (this.path() === path && drawer.open) this.error.set(errorKey(error));
+    } finally {
+      this.draftLoading.set(false);
+    }
+  }
+
+  convert(drawer: HTMLDialogElement) {
+    if (!this.draftReady() || !this.title().trim() || !this.categoryId || this.routingBusy()) return;
+    const path = this.path();
+    void this.mutate(async () => {
+      await firstValueFrom(this.http.post(path + '/convert', {
+        title: this.title().trim(),
+        description: this.description().trim(),
+        categoryId: this.categoryId,
+        unitId: this.unitId,
+        assigneeId: this.assigneeId,
+      }));
+      drawer.close();
+      this.scrollToLatest = true;
     });
-    this.title.set((initial || fallback).slice(0, 200));
   }
 
   insertGuide(article: Article) {
@@ -490,7 +530,6 @@ export class LiveSupportPage implements OnInit {
       | 'close'
       | 'messages'
       | 'rate'
-      | 'convert'
       | 'resolve-bot'
       | 'quick-reply'
       | 'end',

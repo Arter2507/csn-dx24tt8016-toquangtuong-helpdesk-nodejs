@@ -7,8 +7,39 @@ x-logging: &rotated-logs
     max-file: "3"
 
 services:
-  db:
+  runtime-logs:
+    image: node:26.13.0-bookworm-slim
+    restart: unless-stopped
     logging: *rotated-logs
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 64M
+    tmpfs:
+      - /tmp:size=1m,mode=1777
+    command: ["node", "/collector.mjs"]
+    ports:
+      - "127.0.0.1:${RUNTIME_LOG_PORT:-15515}:5514/udp"
+    volumes:
+      - ./collect-runtime-logs.mjs:/collector.mjs:ro
+      - runtime_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/log-collector-ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 8
+
+  db:
+    logging:
+      driver: syslog
+      options: &syslog-options
+        syslog-address: "udp://127.0.0.1:${RUNTIME_LOG_PORT:-15515}"
+        syslog-format: rfc5424micro
+        tag: tram-mysql
+        cache-max-size: "10m"
+        cache-max-file: "3"
+    depends_on:
+      runtime-logs:
+        condition: service_healthy
     tmpfs:
       - /tmp:size=64m,mode=1777
     deploy:
@@ -40,7 +71,11 @@ services:
       retries: 24
 
   backend:
-    logging: *rotated-logs
+    logging:
+      driver: syslog
+      options:
+        <<: *syslog-options
+        tag: tram-backend
     tmpfs:
       - /tmp:size=64m,mode=1777
     deploy:
@@ -74,6 +109,7 @@ services:
       MYSQL_IMPORT_BLOG: "${MYSQL_IMPORT_BLOG:-true}"
       UPLOAD_DIR: /data/uploads
       BACKUP_DIR: /data/backups
+      CONTAINER_LOG_FILE: /run/helpdesk-logs/runtime.json
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USER: "${SMTP_USER:-}"
@@ -85,6 +121,7 @@ services:
     volumes:
       - uploads:/data/uploads
       - backups:/data/backups
+      - runtime_logs:/run/helpdesk-logs:ro
     depends_on:
       db:
         condition: service_healthy
@@ -95,14 +132,18 @@ services:
       retries: 24
 
   frontend:
-    logging: *rotated-logs
+    logging:
+      driver: syslog
+      options:
+        <<: *syslog-options
+        tag: tram-frontend
     tmpfs:
       - /tmp:size=64m,mode=1777
     deploy:
       resources:
         limits:
           cpus: "0.5"
-          memory: 256M
+          memory: 128M
         reservations:
           cpus: "0.1"
           memory: 64M
@@ -131,6 +172,7 @@ services:
       retries: 6
 
 volumes:
+  runtime_logs:
   mysql_data:
   uploads:
   backups:

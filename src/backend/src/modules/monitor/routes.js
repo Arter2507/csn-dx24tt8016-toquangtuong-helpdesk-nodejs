@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { currentAccount } from '../auth/auth.routes.js';
 import { isAdmin } from '../organizations/permissions.js';
 import { monitorFrame } from './runtime.js';
+import { containerLogs } from './container-logs.js';
 
 export const monitorRoutes = Router();
 const connectionLimit = 16;
@@ -18,6 +19,7 @@ monitorRoutes.get('/stream', (req, res) => {
   res.flushHeaders();
 
   let after = 0;
+  let afterContainer = 0;
   let sending = false;
   const emit = async () => {
     if (sending || res.destroyed || res.writableEnded) return;
@@ -35,6 +37,8 @@ monitorRoutes.get('/stream', (req, res) => {
       if (res.destroyed || res.writableEnded) return;
       const data = monitorFrame(after, account.organizationId);
       after = data.cursor;
+      data.containerLogs = containerLogs(afterContainer);
+      afterContainer = data.containerLogs.at(-1)?.id ?? afterContainer;
       res.write('data: ' + JSON.stringify(data) + '\n\n');
     } catch {
       res.end();

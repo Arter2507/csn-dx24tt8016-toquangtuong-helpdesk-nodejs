@@ -1,13 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { pool } from '../../database/pool.js';
 import { AppError } from '../../shared/errors.js';
-import { hasPermission, isDispatcher } from '../organizations/permissions.js';
+import { hasPermission, isAdmin, isDispatcher } from '../organizations/permissions.js';
 import {
   discardNotifications, notify, publishLiveSupport, publishNotifications, publishTickets,
 } from '../notifications/inbox.js';
-import { articleExcerpt } from '../knowledge/article-excerpt.js';
+import { ensureScenarios, scenarioAnswer, scripts } from './bot-scenarios.js';
+import { technicianOnline } from '../notifications/inbox.js';
 import { ticketsMysql } from '../tickets/mysql.repository.js';
-const scripts = JSON.parse(readFileSync(new URL('./scenarios.json', import.meta.url), 'utf8'));
 
 const expires = 'DATE_ADD(s.last_activity_at, INTERVAL 10 MINUTE)';
 const columns = 's.id, s.organization_id AS organizationId, s.requester_id AS requesterId, ' +
@@ -15,7 +14,7 @@ const columns = 's.id, s.organization_id AS organizationId, s.requester_id AS re
   's.created_at AS createdAt, s.last_activity_at AS lastActivityAt, s.closed_at AS closedAt, s.close_reason AS closeReason, ' +
   expires + ' AS expiresAt';
 const summary = 'SELECT ' + columns + ', requester.full_name AS requesterName, ' +
-  'dispatcher.full_name AS dispatcherName, t.display_code AS ticketCode FROM live_support_sessions s ' +
+  'dispatcher.full_name AS dispatcherName, EXISTS(SELECT 1 FROM user_profiles p WHERE p.user_id=s.dispatcher_id AND p.avatar_mime IS NOT NULL) AS dispatcherHasAvatar, t.display_code AS ticketCode FROM live_support_sessions s ' +
   'JOIN users requester ON requester.id = s.requester_id LEFT JOIN users dispatcher ON dispatcher.id = s.dispatcher_id ' +
   'LEFT JOIN tickets t ON t.id = s.ticket_id';
 const missing = () => new AppError(404, 'NOT_FOUND');
@@ -24,6 +23,7 @@ const conflict = () => new AppError(409, 'LIVE_SUPPORT_UNAVAILABLE');
 const typing = new Map();
 const typingKey = (session, user) => session + ':' + user;
 const typingLifetime = 6500;
+export const canCoordinateChat = account => isAdmin(account) || isDispatcher(account);
 
 function typingUntil(session, viewer) {
   const other = session.requesterId === viewer ? session.dispatcherId : session.requesterId;
@@ -57,10 +57,11 @@ async function transaction(operation) {
   }
 }
 
-function addMessage(conn, id, sender, body, articleId = null) {
+function addMessage(conn, id, sender, body, { articleId = null, attachments = [], quickReplies = [] } = {}) {
   return conn.execute(
-    'INSERT INTO live_support_messages (session_id, sender, body, article_id, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3))',
-    [id, sender, body, articleId],
+    'INSERT INTO live_support_messages (session_id, sender, body, article_id, attachments, quick_replies, created_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))',
+    [id, sender, body, articleId, attachments.length ? JSON.stringify(attachments) : null,
+      quickReplies?.length ? JSON.stringify(quickReplies) : null],
   );
 }
 
@@ -77,7 +78,7 @@ async function lockSession(conn, actor, id, allowWaiting = false) {
     [id, actor.organizationId],
   );
   if (!row || (row.requesterId !== actor.id &&
-    !(isDispatcher(actor) && (row.dispatcherId === actor.id || (allowWaiting && row.state === 'WAITING_AGENT'))))) {
+    !(canCoordinateChat(actor) && (row.dispatcherId === actor.id || (allowWaiting && row.state === 'WAITING_AGENT'))))) {
     throw missing();
   }
   if (isExpired(row)) {
@@ -92,7 +93,7 @@ function requireOwn(session, actor) {
 }
 
 function requireAssigned(session, actor) {
-  if (!isDispatcher(actor) || session.dispatcherId !== actor.id) throw missing();
+  if (!canCoordinateChat(actor) || session.dispatcherId !== actor.id) throw missing();
 }
 
 async function handoff(conn, session) {
@@ -100,38 +101,18 @@ async function handoff(conn, session) {
   await addMessage(conn, session.id, 'SYSTEM', scripts.handoff[session.language]);
   const [staff] = await conn.execute(`SELECT u.id, requester.full_name AS requesterName
     FROM organization_members m JOIN users u ON u.id = m.user_id JOIN users requester ON requester.id = ?
-    WHERE m.organization_id = ? AND m.role = 'DISPATCHER' AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
+    WHERE m.organization_id = ? AND m.role IN ('ADMIN','DISPATCHER') AND m.status = 'ACTIVE' AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
   [session.requesterId, session.organizationId]);
   for (const member of staff) await notify(conn, {
     userId: member.id, ticketId: null, type: 'LIVE_SUPPORT_QUEUED', title: member.requesterName,
   });
 }
 
-async function replyTo(conn, text, row) {
-  const normalized = ' ' + text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
-  const scenario = scripts.scenarios.find(item => item.patterns.some(pattern => normalized.includes(' ' + pattern + ' ')));
-  const terms = text.match(/[\p{L}\p{N}]+/gu)?.filter(term => term.length > 2).slice(0, 10).join(' ') ?? '';
-  const [articles] = await conn.execute(`SELECT a.id, a.body FROM knowledge_articles a
-    JOIN categories c ON c.id = a.category_id
-    WHERE a.organization_id=? AND a.visibility='PUBLIC' AND a.status='PUBLISHED' AND a.archived_at IS NULL
-      AND ((? IS NOT NULL AND c.code=?) OR MATCH(a.title,a.body) AGAINST (? IN NATURAL LANGUAGE MODE)>0)
-    ORDER BY (c.code <=> ?) DESC, MATCH(a.title,a.body) AGAINST (? IN NATURAL LANGUAGE MODE) DESC,
-      a.updated_at DESC LIMIT 1`,
-  [row.organizationId, scenario?.category ?? null, scenario?.category ?? null, terms, scenario?.category ?? null, terms]);
-  const article = articles[0];
-  if (scenario) return { text: scenario.responses[row.language], articleId: article?.id };
-  if (!article) return null;
-  const steps = articleExcerpt(article.body, 650).match(/[^.!?]+[.!?]?/gu)?.map(step => step.trim()).filter(Boolean).slice(0, 3) ?? [];
-  if (!steps.length) return null;
-  return { text: scripts.articleIntro[row.language] + '\n' +
-    steps.map((step, index) => (index + 1) + '. ' + step).join('\n'), articleId: article.id };
-}
-
 async function messagesFor(session, before) {
   const conditions = before ? ' AND m.id < ?' : '';
   const [messages] = await pool.execute(
-    `SELECT m.id, m.sender, m.body, m.created_at AS createdAt, a.id AS articleId, a.title AS articleTitle
+    `SELECT m.id, m.sender, m.body, m.created_at AS createdAt, a.id AS articleId, a.title AS articleTitle, a.content_type AS articleType,
+      m.attachments, m.quick_reply_used AS quickReplyUsed, m.quick_replies AS quickReplies
      FROM live_support_messages m
      LEFT JOIN knowledge_articles a ON a.id=m.article_id AND a.organization_id=?
        AND a.visibility='PUBLIC' AND a.status='PUBLISHED' AND a.archived_at IS NULL
@@ -139,7 +120,27 @@ async function messagesFor(session, before) {
     before ? [session.organizationId, session.id, before] : [session.organizationId, session.id],
   );
   const next = messages.length > 50 ? messages[49].id : null;
-  return { messages: messages.slice(0, 50).reverse(), before: next };
+  return { messages: messages.slice(0, 50).reverse().map(({ quickReplyUsed, quickReplies, ...message }) => ({
+    ...message, quickReplies: quickReplyUsed ? [] : (quickReplies ?? []).map(({ label }) => ({ label })),
+  })), before: next };
+}
+
+async function conversionContent(conn, id, language) {
+  const [messages] = await conn.execute(
+    "SELECT sender, body FROM live_support_messages WHERE session_id=? AND sender IN ('REQUESTER','DISPATCHER') " +
+    "AND TRIM(body)<>'' ORDER BY id DESC LIMIT 8", [id],
+  );
+  const title = messages.find(message => message.sender === 'REQUESTER')?.body.trim().split(/\r?\n/, 1)[0].slice(0, 200) ?? '';
+  const excerpts = [];
+  let remaining = 9800;
+  for (const message of messages) {
+    const excerpt = scripts.conversion[language][message.sender] + ' — ' + message.body.trim();
+    if (excerpt.length > remaining) break;
+    excerpts.unshift(excerpt);
+    remaining -= excerpt.length + 2;
+  }
+  const description = excerpts.join('\n\n');
+  return { title, description };
 }
 
 export const liveSupport = {
@@ -160,12 +161,12 @@ export const liveSupport = {
     const [[row]] = await pool.execute(
       summary + ` WHERE s.id=? AND s.organization_id=? AND (s.requester_id=? OR (? AND s.dispatcher_id=?) OR
         (? AND s.state='WAITING_AGENT' AND ${expires}>UTC_TIMESTAMP(3)))`,
-      [id, account.organizationId, account.id, isDispatcher(account), account.id,
-        isDispatcher(account) && hasPermission(account, 'chat:queue')],
+      [id, account.organizationId, account.id, canCoordinateChat(account), account.id,
+        canCoordinateChat(account) && hasPermission(account, 'chat:queue')],
     );
     if (!row) throw missing();
     const session = stateOf(row);
-    return { session, ...(await messagesFor(session, before)), typingUntil: typingUntil(session, account.id) };
+    return { session: { ...session, dispatcherOnline: technicianOnline(session.dispatcherId) }, ...(await messagesFor(session, before)), typingUntil: typingUntil(session, account.id) };
   },
 
   async context(account, id) {
@@ -191,7 +192,7 @@ export const liveSupport = {
     const [[row]] = await pool.execute(
       'SELECT ' + columns + ' FROM live_support_sessions s WHERE s.id = ? AND s.organization_id = ?' +
       ' AND (s.requester_id = ? OR (? AND s.dispatcher_id = ?))',
-      [id, account.organizationId, account.id, isDispatcher(account), account.id],
+      [id, account.organizationId, account.id, canCoordinateChat(account), account.id],
     );
     if (!row) throw missing();
     if (row.state !== 'HUMAN' || isExpired(row)) return;
@@ -229,20 +230,21 @@ export const liveSupport = {
     return session;
   },
 
-  async send(account, id, body) {
+  async send(account, id, body, attachments, files) {
+    await ensureScenarios(account.organizationId);
     const { row, queued } = await transaction(async conn => {
       const row = await lockSession(conn, account, id);
       if (row.state === 'CLOSED') throw closed();
       const requester = row.requesterId === account.id;
       const now = new Date();
-      await addMessage(conn, id, requester ? 'REQUESTER' : 'DISPATCHER', body);
+      await addMessage(conn, id, requester ? 'REQUESTER' : 'DISPATCHER', body, { attachments });
       await conn.execute('UPDATE live_support_sessions SET last_activity_at = ? WHERE id = ?', [now, id]);
       let queued = false;
       if (requester && row.state === 'BOT') {
-        const answer = await replyTo(conn, body, row);
+        const answer = await scenarioAnswer(conn, row, body);
         const misses = answer ? 0 : Math.min(2, row.botMisses + 1);
         await conn.execute('UPDATE live_support_sessions SET bot_misses=? WHERE id=?', [misses, id]);
-        if (answer) await addMessage(conn, id, 'BOT', answer.text, answer.articleId);
+        if (answer) await addMessage(conn, id, 'BOT', answer.text, answer);
         else if (misses === 1) await addMessage(conn, id, 'BOT', scripts.clarify[row.language]);
         else {
           await handoff(conn, row);
@@ -251,7 +253,67 @@ export const liveSupport = {
       }
       return { row, queued };
     });
+    for (const file of files) file.committed = true;
     notifyChat(row, queued);
+  },
+
+  async quickReply(account, id, messageId, option) {
+    const { row, queued } = await transaction(async conn => {
+      const row = await lockSession(conn, account, id);
+      requireOwn(row, account);
+      if (row.state !== 'BOT') throw conflict();
+      const [[message]] = await conn.execute(
+        'SELECT id, sender, quick_replies AS replies, quick_reply_used AS used FROM live_support_messages WHERE session_id=? ORDER BY id DESC LIMIT 1',
+        [id],
+      );
+      const reply = message?.id === messageId && message.sender === 'BOT' && !message.used && message.replies?.[option];
+      if (!reply) throw conflict();
+      await conn.execute('UPDATE live_support_messages SET quick_reply_used=1 WHERE id=?', [messageId]);
+      await conn.execute('UPDATE live_support_sessions SET bot_misses=0, last_activity_at=UTC_TIMESTAMP(3) WHERE id=?', [id]);
+      await addMessage(conn, id, 'REQUESTER', reply.label);
+      if (reply.action === 'HANDOFF') await handoff(conn, row);
+      else if (reply.action === 'RESOLVE') {
+        await closeSession(conn, row, 'BOT_RESOLVED');
+        await addMessage(conn, id, 'SYSTEM', scripts.resolved[row.language]);
+      } else await addMessage(conn, id, 'BOT', reply.body);
+      return { row, queued: reply.action === 'HANDOFF' };
+    });
+    notifyChat(row, queued);
+  },
+
+  async end(account, id) {
+    const row = await transaction(async conn => {
+      const row = await lockSession(conn, account, id);
+      requireOwn(row, account);
+      if (row.state === 'CLOSED') throw closed();
+      await closeSession(conn, row, 'REQUESTER');
+      return row;
+    });
+    notifyChat(row, row.state === 'WAITING_AGENT' || row.state === 'HUMAN');
+  },
+
+  async attachment(account, sessionId, messageId, fileId, transcriptTicket = null) {
+    const ticket = transcriptTicket ? await ticketsMysql.find(transcriptTicket, account) : null;
+    if (transcriptTicket && !ticket) throw missing();
+    if (ticket) {
+      const [[session]] = await pool.execute('SELECT id FROM live_support_sessions WHERE ticket_id=? AND organization_id=?',
+        [ticket.id, account.organizationId]);
+      sessionId = session?.id;
+    } else {
+      await this.detail(account, sessionId);
+    }
+    const [[message]] = await pool.execute('SELECT attachments FROM live_support_messages WHERE session_id=? AND id=?',
+      [sessionId ?? null, messageId]);
+    return message?.attachments?.find(file => file.id === fileId);
+  },
+
+  async avatar(account, id) {
+    const { session } = await this.detail(account, id);
+    if (!session.dispatcherHasAvatar) throw missing();
+    const [[profile]] = await pool.execute('SELECT avatar, avatar_mime AS mime FROM user_profiles WHERE user_id=?',
+      [session.dispatcherId]);
+    if (!profile?.avatar) throw missing();
+    return profile;
   },
 
   async handoff(account, id) {
@@ -316,7 +378,15 @@ export const liveSupport = {
     notifyChat(row);
   },
 
-  async convert(account, id, { title, categoryId, unitId, assigneeId }) {
+  async conversionDraft(account, id) {
+    const [[row]] = await pool.execute(summary + ' WHERE s.id = ? AND s.organization_id = ? AND s.dispatcher_id = ?',
+      [id, account.organizationId, account.id]);
+    if (!row) throw missing();
+    if (stateOf(row).state !== 'HUMAN' || row.ticketId) throw closed();
+    return { requesterName: row.requesterName, ...await conversionContent(pool, id, row.language) };
+  },
+
+  async convert(account, id, { title, description, categoryId, unitId, assigneeId }) {
     const result = await transaction(async conn => {
       if (unitId || assigneeId) {
         if (!hasPermission(account, 'ticket:assign')) throw new AppError(403, 'FORBIDDEN');
@@ -326,19 +396,19 @@ export const liveSupport = {
       requireAssigned(row, account);
       if (row.ticketId) return { row, ticketId: row.ticketId, created: false };
       if (row.state !== 'HUMAN') throw closed();
-      const [initial] = await conn.execute(
-        "SELECT body FROM live_support_messages WHERE session_id = ? AND sender IN ('REQUESTER','DISPATCHER') " +
-        'ORDER BY id ASC LIMIT 4', [id],
-      );
+      const copy = scripts.conversion[row.language];
+      const content = description || (await conversionContent(conn, id, row.language)).description || title;
       const ticketId = await ticketsMysql.createInTransaction(conn, {
         requesterId: row.requesterId, categoryId, title,
-        description: initial.map(item => item.body).join('\n\n') || title,
+        description: content + '\n\n' + copy.reference + ' /admin-management/live-support?chat=' + id,
       });
       if (unitId || assigneeId) await ticketsMysql.routeInTransaction(conn, {
         id: ticketId, categoryId, status: 'NEW', assigneeId: null, handlingUnitId: null,
         requesterId: row.requesterId, title,
       }, { version: 1, unitId, assigneeId }, account, 'routing');
       await conn.execute('UPDATE live_support_sessions SET ticket_id = ? WHERE id = ?', [ticketId, id]);
+      const [[ticket]] = await conn.execute('SELECT display_code AS code FROM tickets WHERE id = ?', [ticketId]);
+      await addMessage(conn, id, 'SYSTEM', copy.created.replace('{code}', ticket.code));
       await closeSession(conn, row, 'CONVERTED');
       return { row, ticketId, created: true };
     });

@@ -7,7 +7,6 @@ app-root:has(.management-layout) {
   --management-rail-width: 212px;
   --management-rail-fill: color-mix(in srgb, var(--ds-primary-soft) 78%, var(--ds-surface));
   --management-curve: 1.25rem;
-  --management-active-fill: var(--ds-bg);
 }
 app-root:has(.management-layout.collapsed) {
   --management-rail-width: 66px;
@@ -43,7 +42,7 @@ app-root:has(.management-layout) > .topbar::after {
 }
 .management-layout #sidebar {
   position: relative;
-  padding: 1rem 0 0.75rem 0.65rem;
+  padding: 1rem 0.65rem 0.75rem;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -54,37 +53,20 @@ app-root:has(.management-layout) > .topbar::after {
   padding-inline: 0.35rem 0.6rem;
 }
 .management-layout #sidebar nav a {
-  position: relative;
   padding-inline: 0.75rem;
-  border-radius: 1rem 0 0 1rem;
+  border-radius: 12px;
 }
-.management-layout #sidebar nav a.active {
-  background: var(--management-active-fill);
-  box-shadow: inset 3px 0 0 var(--ds-primary);
+.management-layout #sidebar nav a > i {
+  flex-shrink: 0;
 }
-.management-layout #sidebar nav a.active::before,
-.management-layout #sidebar nav a.active::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  width: 0.7rem;
-  height: 0.7rem;
-  pointer-events: none;
-}
-.management-layout #sidebar nav a.active::before {
-  bottom: 100%;
-  border-end-end-radius: 100%;
-  box-shadow: 3px 3px 0 2px var(--management-active-fill);
-  clip-path: inset(0 0 0 0);
-}
-.management-layout #sidebar nav a.active::after {
-  top: 100%;
-  border-start-end-radius: 100%;
-  box-shadow: 3px -3px 0 2px var(--management-active-fill);
-  clip-path: inset(0 0 0 0);
+.management-layout #sidebar nav a > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .management-layout.collapsed #sidebar {
-  padding-inline: 0.35rem 0;
+  padding-inline: 0.35rem;
 }
 .management-layout.collapsed #sidebar nav a {
   padding-inline: 0.35rem;

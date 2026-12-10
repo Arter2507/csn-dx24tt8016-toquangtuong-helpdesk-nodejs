@@ -36,6 +36,11 @@
   <section class="panel portal-card">
     <h2><i class="bi bi-database-add" aria-hidden="true"></i> {{ 'backup_manual' | t }}</h2>
     <p>{{ 'backup_archive_scope' | t }}</p>
+    <details>
+      <summary>{{ 'backup_disaster_recovery' | t }}</summary>
+      <p>{{ 'backup_disaster_recovery_note' | t }}</p>
+      <p><code>node setup/disaster-recovery.mjs</code></p>
+    </details>
     <button
       type="button"
       class="primary"
@@ -118,12 +123,20 @@
 </div>
 
 <section class="panel portal-card backup-history" aria-labelledby="backup-history-title">
+  <header appTableToolbar>
   <h2 id="backup-history-title">
     <i class="bi bi-archive" aria-hidden="true"></i> {{ 'backup_history' | t }}
   </h2>
+    <div class="toolbar-actions" #tableTools>
+      <button type="button" class="icon-button refresh-icon" (click)="refresh()"
+        [attr.aria-label]="'refresh_data' | t" [title]="'refresh_data' | t">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
   @if (index()?.jobs?.length) {
     <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="'backup_history' | t">
-      <table appDataTable="backup-history" [customPreview]="true">
+      <table appDataTable="backup-history" [columnToolbarTarget]="tableTools" [customPreview]="true">
         <thead>
           <tr>
             <th scope="col">{{ 'backup_created_at' | t }}</th>

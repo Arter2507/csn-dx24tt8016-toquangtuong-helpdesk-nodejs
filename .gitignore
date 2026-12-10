@@ -6,3 +6,14 @@ node_modules/
 !/docker/.env.production.example
 dist/
 .angular/
+*.local
+*.local.*
+.tmp/
+.playwright-mcp/
+.codex-attachments/
+uploads/
+/src/backend/backups/
+*.tht
+*.tmp
+~$*
+* (AutoRecovered).docx

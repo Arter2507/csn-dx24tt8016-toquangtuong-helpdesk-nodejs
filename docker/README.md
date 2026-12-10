@@ -28,7 +28,7 @@ Network: http://127.0.0.1:4200/
 
 ### Cập nhật khi lưu file
 
-Giữ terminal `pnpm dev` và tab ở địa chỉ web local mở. Khi sửa tệp trong `src/backend/prisma`, `src/backend/scripts` hoặc `src/backend/sql`, Compose đồng bộ và khởi động lại API để chạy các migration mới và tác vụ nạp dữ liệu theo cấu hình. Viết migration mới cho mọi thay đổi schema hoặc dữ liệu đã triển khai. Compose đồng bộ file vào container. Angular kiểm tra thay đổi mỗi giây, cập nhật CSS và template ngay khi có thể, hoặc tự tải lại trang sau khi biên dịch. [Angular CLI](https://angular.dev/cli/serve) · [Docker Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
+Giữ terminal `pnpm dev` và tab ở địa chỉ web local mở. Compose Watch chép mã nguồn vào hệ thống tệp của container. Angular nhận sự kiện thay đổi trực tiếp và cập nhật CSS, template hoặc tải lại trang tùy loại tệp. Bộ nhớ đệm Angular được lưu trong volume `frontend_cache`. Khi sửa tệp trong `src/backend/prisma`, `src/backend/scripts` hoặc `src/backend/sql`, Compose đồng bộ và khởi động lại API để áp dụng migration và tác vụ nạp dữ liệu theo cấu hình. [Angular CLI](https://angular.dev/cli/serve) · [Docker Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
 
 | Thay đổi | Xử lý trong phiên dev đang mở |
 | --- | --- |
@@ -45,7 +45,7 @@ Khởi động lại `pnpm dev` một lần khi cập nhật chính file Compose
 - Lần đầu chạy MySQL, script tạo mật khẩu và khóa JWT ngẫu nhiên vào `docker/.env` nếu file chưa có. File này hợp nhất cấu hình Compose. [Các biến hỗ trợ](.env.example)
 - `MYSQL_IMPORT_FAQ=true` nhập 60 bài FAQ. Lần nhập sau giữ bài đã sửa hoặc lưu trữ dựa theo mã nguồn của bài.
 - `MYSQL_IMPORT_BLOG=true` nhập 30 bài Tin tức & Hướng dẫn. Chạy lại bỏ qua mã nguồn đã có, kể cả bài đã lưu trữ.
-- Giới hạn mặc định MySQL 1 CPU/768 MB, Express 1 CPU/512 MB, frontend dev 0,5 CPU/2560 MB và Caddy production 0,5 CPU/256 MB.
+- Giới hạn mặc định MySQL 1 CPU/768 MiB, Express 1 CPU/512 MiB, frontend dev 3 CPU/2048 MiB và Caddy production 0,5 CPU/128 MiB.
 - Dự án Compose local mang tên `tram-ho-tro`. MySQL dùng volume `tram-ho-tro_mysql_data`.
 - Named volumes `mysql_data`, `uploads` và `backups` lần lượt giữ database, tệp của API MySQL và bản sao ZIP. `pnpm stop` giữ các volume này.
 - MySQL trong Docker khởi tạo volume riêng. Nếu đang có dữ liệu trên MySQL cài trực tiếp, dùng quy trình chuyển dữ liệu riêng trước khi chuyển sang volume Docker.
@@ -169,19 +169,27 @@ Mật khẩu SMTP lưu trong MySQL được mã hóa AES-256-GCM. Giữ `SMTP_EN
 
 ### Giới hạn tài nguyên
 
-MySQL giới hạn 768 MB, backend 512 MB, frontend Caddy 256 MB. Mỗi container giữ tối đa ba file log 10 MB và có `/tmp` trong RAM tối đa 64 MB. MySQL dùng buffer pool 256 MB và giữ binary log trong ba ngày. Dữ liệu MySQL, upload và sao lưu nằm trên volume riêng.
+MySQL giới hạn 768 MiB, backend 512 MiB, frontend Caddy 128 MiB. Các container ứng dụng giữ tối đa ba file log 10 MB và có `/tmp` trong RAM tối đa 64 MiB. MySQL dùng buffer pool 256 MiB và giữ binary log trong ba ngày. Dữ liệu MySQL, upload và sao lưu nằm trên volume riêng.
 
-Frontend phát triển biên dịch Angular và theo dõi mã nguồn, nên dùng giới hạn riêng `DEV_FRONTEND_MEMORY` và `DEV_FRONTEND_HEAP_MB`. Mặc định 2560 MB cho container và 1536 MB heap Node.
+Frontend phát triển dự trữ 256 MiB, dùng heap Node 1024 MiB và 1 worker. Docker dev chạy bộ biên dịch TypeScript trong tiến trình Angular, vẫn kiểm tra kiểu và giữ cache biên dịch trên volume. Các biến `DEV_FRONTEND_MEMORY`, `DEV_FRONTEND_HEAP_MB`, `DEV_FRONTEND_CPUS` và `DEV_FRONTEND_WORKERS` trong `docker/.env` ghi đè mặc định.
+
+Trước khi khởi động API, script kiểm tra tên và checksum của các migration đã hoàn tất trong MySQL. Prisma chạy khi cơ sở dữ liệu mới hoặc trạng thái migration cần xác minh. [Báo cáo hiệu năng](../thesis/refs/docs/testing/PERFORMANCE_REPORT.md)
+
+Docker gửi nhật ký của Backend, MySQL và Frontend tới dịch vụ `runtime-logs` qua syslog UDP trên loopback của máy chạy Docker daemon. Cổng mặc định là `15514` cho phát triển và `15515` cho production. Đặt `RUNTIME_LOG_PORT` riêng khi chạy nhiều dự án trên cùng máy. Dịch vụ giữ tối đa 300 dòng chẩn đoán đã lọc cho trang Giám sát hệ thống. Nhật ký gốc vẫn có trong `docker compose logs`.
 
 
 ### Dữ liệu vận hành giả lập năm 2026
 
 Trong môi trường phát triển, chạy pnpm dev để áp dụng migration và khởi tạo tiền tố mã phiếu mặc định theo danh mục. Quy tắc đã lưu và mã các phiếu hiện có được giữ theo giá trị đang dùng.
 
-Chạy lệnh dưới đây từ thư mục gốc dự án để nạp bộ dữ liệu vận hành cho tổ chức có ID 1. Có thể thay 1 bằng ID tổ chức khác. Tổ chức cần Quản trị viên, Nhân viên, Điều phối viên và ít nhất hai kỹ thuật viên đang hoạt động, có phạm vi chuyên môn phù hợp.
+Chạy lệnh dưới đây từ gốc dự án để nạp bộ dữ liệu vận hành cho tổ chức có ID 1. Có thể thay 1 bằng ID tổ chức khác. Tổ chức cần Quản trị viên, Nhân viên, Điều phối viên và ít nhất hai kỹ thuật viên đang hoạt động, có phạm vi chuyên môn phù hợp.
 
 ```powershell
 docker compose --env-file docker/.env -f docker/compose.yaml exec backend pnpm db:operations-2026 1
 ```
 
 Bộ seed tạo 50 phiếu từ tháng 1 đến ngày 05/12/2026, gồm 30 phiếu đã đóng, 6 đang chờ phản hồi, 8 đang xử lý và 6 mới chưa phân công. Tháng 1–10 có 3–4 phiếu/tháng. Tháng 11 và tháng 12 có 8 phiếu mỗi tháng để tập trung các tình huống đang xử lý và chưa phân công. Bộ dữ liệu gồm 12 chuyển tuyến, 30 đánh giá, mốc SLA và 18 nhiệm vụ liên kết. Dữ liệu tham chiếu nhân sự hiện có. Chạy lại bỏ qua phiếu đã nhập, kể cả phiếu đã lưu trữ. Các phiếu giả lập giữ cảnh báo ở trạng thái đã ghi nhận để tránh phát thông báo lịch sử.
+
+## Phục hồi sau sự cố
+
+Người vận hành Docker có thể tạo và phục hồi gói toàn hệ thống trong một dự án mới. [Hướng dẫn sao lưu và phục hồi](disaster-recovery.md)

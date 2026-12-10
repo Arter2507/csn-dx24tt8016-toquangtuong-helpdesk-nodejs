@@ -16,3 +16,4 @@ ALTER TABLE knowledge_articles
   ADD COLUMN faq_pinned_at DATETIME(3) NULL,
   ADD COLUMN incident_until DATETIME(3) NULL,
   ADD CONSTRAINT fk_kb_dynamic_type FOREIGN KEY (content_type_id) REFERENCES content_types(id);
+

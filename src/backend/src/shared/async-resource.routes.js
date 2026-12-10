@@ -19,6 +19,10 @@ export function asyncResourceRoutes({
   listOnly = false,
 }) {
   const router = Router();
+  router.use((req, res, next) => {
+    res.locals.monitorResourceMount = req.baseUrl;
+    next();
+  });
   const querySchema = listSchema
     .extend({
       sortBy: z.enum(['id', ...searchable]).default('id'),

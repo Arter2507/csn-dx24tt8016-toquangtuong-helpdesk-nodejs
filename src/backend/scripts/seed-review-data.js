@@ -21,12 +21,12 @@ const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }
 const dayMs = 86_400_000;
 
 // Repair installations that imported the original sample accounts before units existed.
-async function seedLegacySampleUnits(conn, ownerId) {
+async function seedLegacySampleUnits(conn, adminId) {
   const [[workspace]] = await conn.execute(`
     SELECT o.id FROM organizations o JOIN organization_members m ON m.organization_id = o.id
     WHERE m.user_id = ? AND o.code = 'TRAM-MEO'
       AND NOT EXISTS (SELECT 1 FROM organization_units unit WHERE unit.organization_id = o.id)
-  `, [ownerId]);
+  `, [adminId]);
   if (!workspace) return;
   const units = [
     ['DIEU-HANH', 'Điều hành', null],
@@ -43,7 +43,7 @@ async function seedLegacySampleUnits(conn, ownerId) {
     ids.set(code, row.insertId);
   }
   const groups = [
-    ['admin@example.test', 'DIEU-HANH', 'OWNER'],
+    ['admin@example.test', 'DIEU-HANH', 'ADMIN'],
     ['user@example.test', 'VAN-PHONG', 'USER'],
     ['lan.nguyen@example.test', 'VAN-PHONG', 'USER'],
     ['tech@example.test', 'HO-TRO', 'TECHNICIAN'],

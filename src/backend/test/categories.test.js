@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+process.env.NODE_ENV = 'test';
 process.env.DATA_SOURCE = 'demo';
 const { app } = await import('../src/app.js');
 test('category API validates, creates, filters, updates and reports errors', async () => {

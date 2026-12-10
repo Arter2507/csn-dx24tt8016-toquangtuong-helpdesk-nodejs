@@ -6,6 +6,7 @@ import { Session } from '../../core/auth/session';
 
 type Level = 'INFO' | 'SUCCESS' | 'WARN' | 'ERROR';
 type Filter = 'ALL' | 'INFO' | 'WARN' | 'ERROR';
+type Source = 'backend' | 'mysql' | 'frontend';
 interface Entry {
   id: number;
   at: number;
@@ -15,7 +16,11 @@ interface Entry {
   status?: number;
   durationMs?: number;
   event?: string;
+  source?: Source;
+  errorCode?: string;
+  fields?: string[];
 }
+interface ServerEntry extends Entry { source: Source }
 interface Frame {
   uptimeSeconds: number;
   rssBytes: number;
@@ -23,6 +28,7 @@ interface Frame {
   series: { at: number; count: number }[];
   distribution: Record<'ok' | 'redirect' | 'client' | 'server', number>;
   logs: Entry[];
+  containerLogs: ServerEntry[];
 }
 
 @Component({
@@ -41,12 +47,19 @@ export class SystemMonitor {
   readonly frame = signal<Frame | null>(null);
   readonly rows = signal<Entry[]>([]);
   readonly logRows = signal<Entry[]>([]);
+  readonly serverRows = signal<ServerEntry[]>([]);
+  readonly tab = signal<'trace' | 'server'>('trace');
+  readonly sources = ['backend', 'mysql', 'frontend'] as const;
+  readonly source = signal<'all' | Source>('all');
   readonly connected = signal(false);
   readonly paused = signal(false);
-  readonly filter = signal<Filter>('ALL');
+  private readonly traceFilter = signal<Filter>('ALL');
+  private readonly serverFilter = signal<Filter>('ALL');
+  readonly filter = computed(() => this.tab() === 'trace' ? this.traceFilter() : this.serverFilter());
   readonly filters: Filter[] = ['ALL', 'INFO', 'WARN', 'ERROR'];
   readonly groups = ['ok', 'redirect', 'client', 'server'] as const;
-  readonly lines = computed(() => this.logRows().filter(row =>
+  readonly lines = computed(() => (this.tab() === 'trace' ? this.logRows() : this.serverRows().filter(row =>
+    this.source() === 'all' || this.source() === row.source)).filter(row =>
     this.filter() === 'ALL' || row.level === this.filter() || this.filter() === 'INFO' && row.level === 'SUCCESS'));
   readonly requestCount = computed(() => Object.values(this.frame()?.distribution ?? {}).reduce((a, b) => a + b, 0));
   readonly peak = computed(() => Math.max(1, ...(this.frame()?.series.map(row => row.count) ?? [])));
@@ -74,9 +87,16 @@ export class SystemMonitor {
       const frame = JSON.parse(data) as Frame;
       this.frame.set(frame);
       const requests = frame.logs.filter(row => row.status !== undefined);
-      if (requests.length) this.rows.update(rows => [...requests.reverse(), ...rows].slice(0, 12));
-      if (frame.logs.length) {
-        this.logRows.update(rows => [...rows, ...frame.logs].slice(-300));
+      if (requests.length) {
+        this.rows.update(rows => [...requests.slice().reverse(), ...rows].slice(0, 12));
+        this.logRows.update(rows => [...rows, ...requests].slice(-300));
+      }
+      const runtime: ServerEntry[] = frame.logs.filter(row => row.event).map(row =>
+        ({ ...row, id: -row.id, source: 'backend' }));
+      const logs = [...runtime, ...(frame.containerLogs ?? [])];
+      if (logs.length) this.serverRows.update(rows =>
+        [...rows, ...logs].sort((a, b) => a.at - b.at).slice(-300));
+      if (requests.length || logs.length) {
         this.follow();
       }
     };
@@ -90,6 +110,7 @@ export class SystemMonitor {
             if (account.role !== 'ADMIN' || account.mustChangePassword) return;
             this.rows.set([]);
             this.logRows.set([]);
+            this.serverRows.set([]);
             this.connect();
           },
           error: error => {
@@ -104,6 +125,20 @@ export class SystemMonitor {
   togglePause() {
     this.paused.update(value => !value);
     this.follow();
+  }
+
+  selectTab(tab: 'trace' | 'server') {
+    this.tab.set(tab);
+    this.follow();
+  }
+
+  selectFilter(level: Filter) {
+    (this.tab() === 'trace' ? this.traceFilter : this.serverFilter).set(level);
+    this.follow();
+  }
+
+  clear() {
+    (this.tab() === 'trace' ? this.logRows : this.serverRows).set([]);
   }
 
   private follow() {

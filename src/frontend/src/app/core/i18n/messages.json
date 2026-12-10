@@ -1,4 +1,27 @@
 {
+  "bot_scenarios_nav": {
+    "vi": "Kịch bản tự động",
+    "en": "Automation scripts"
+  },
+  "live_support_nav": {
+    "vi": "Hỗ trợ trực tuyến",
+    "en": "Live support"
+  },
+  "monitor_api_trace": {
+    "vi": "API & HTTP Trace",
+    "en": "API & HTTP Trace"
+  },
+  "monitor_server_logs": {
+    "vi": "Nhật ký Backend & Docker",
+    "en": "Backend & Docker Logs"
+  },
+  "monitor_log_source": {
+    "vi": "Nguồn nhật ký",
+    "en": "Log source"
+  },
+  "monitor_source_backend": { "vi": "Backend", "en": "Backend" },
+  "monitor_source_mysql": { "vi": "MySQL", "en": "MySQL" },
+  "monitor_source_frontend": { "vi": "Frontend", "en": "Frontend" },
 "my_organizations": { "vi": "Tổ chức của tôi", "en": "My organizations" },
 "my_organizations_description": { "vi": "Xem tổ chức đang tham gia và lịch sử công tác của bạn.", "en": "View your current workspace and employment history." },
 "membership_organization": { "vi": "Tổ chức", "en": "Organization" },
@@ -664,6 +687,58 @@
     "vi": "Ngày thống kê",
     "en": "Reporting dates"
   },
+  "report_date_start": {
+    "vi": "Từ ngày",
+    "en": "From date"
+  },
+  "report_date_end": {
+    "vi": "Đến ngày",
+    "en": "To date"
+  },
+  "report_specific_days": {
+    "vi": "Ngày lẻ",
+    "en": "Specific dates"
+  },
+  "report_period_current": {
+    "vi": "Nhanh & hiện tại",
+    "en": "Quick & current"
+  },
+  "report_period_previous": {
+    "vi": "Kỳ trước",
+    "en": "Previous periods"
+  },
+  "report_period_quarters": {
+    "vi": "Theo quý",
+    "en": "Quarters"
+  },
+  "report_period_months": {
+    "vi": "Từng tháng trong năm",
+    "en": "Months this year"
+  },
+  "report_period_quarter_months": {
+    "vi": "Quý {quarter} (Tháng {first} – {last})",
+    "en": "Q{quarter} (Months {first}–{last})"
+  },
+  "report_period_quarter": {
+    "vi": "Quý {quarter}",
+    "en": "Q{quarter}"
+  },
+  "report_period_month": {
+    "vi": "Tháng {month}",
+    "en": "Month {month}"
+  },
+  "report_year_to_date": {
+    "vi": "Từ đầu năm đến hiện tại",
+    "en": "Year to date"
+  },
+  "report_last_week": {
+    "vi": "Tuần trước",
+    "en": "Last week"
+  },
+  "report_custom_period": {
+    "vi": "Tùy chỉnh",
+    "en": "Custom"
+  },
   "date_picker_month_index": {
     "vi": "Thg {month}",
     "en": "Month {month}"
@@ -1085,8 +1160,8 @@
     "en": "Talk to an agent"
   },
   "live_support_convert": {
-    "vi": "Chuyển thành phiếu hỗ trợ",
-    "en": "Convert to support ticket"
+    "vi": "Tạo phiếu từ hội thoại",
+    "en": "Create ticket from conversation"
   },
   "live_support_close": {
     "vi": "Kết thúc cuộc trò chuyện",
@@ -3700,6 +3775,14 @@
     "vi": "Sao lưu tự động",
     "en": "Automatic backup"
   },
+  "backup_disaster_recovery": {
+    "vi": "Sao lưu và phục hồi toàn hệ thống",
+    "en": "Full system disaster recovery"
+  },
+  "backup_disaster_recovery_note": {
+    "vi": "Người vận hành máy chủ dùng lệnh Docker để sao lưu cơ sở dữ liệu, tài khoản, cấu hình và các tệp lưu trữ vào gói mã hóa.",
+    "en": "Server operators use the Docker recovery command to archive the database, accounts, configuration and stored files in an encrypted package."
+  },
   "backup_archive_scope": {
     "vi": "Bản sao ZIP gồm dữ liệu nghiệp vụ, lịch sử và các tệp đính kèm. Mật khẩu và phiên đăng nhập được loại khỏi bản sao.",
     "en": "The ZIP includes workspace data, history, and attachments. Passwords and sign-in sessions are excluded."
@@ -3999,6 +4082,10 @@
   "api_RESTORE_BUSY": {
     "vi": "Đợi thao tác sao lưu hoặc khôi phục đang chạy hoàn tất.",
     "en": "Wait for the current backup or restore to finish."
+  },
+  "api_RESTORE_FOREIGN_KEY": {
+    "vi": "Không thể khôi phục vì gói sao lưu chứa tham chiếu đến dữ liệu không tồn tại hoặc đang được sử dụng.",
+    "en": "The backup contains a missing or currently referenced record and could not be restored."
   },
   "api_RESTORE_INVALID": {
     "vi": "Bản sao thiếu dữ liệu, bị hỏng hoặc khác chế độ.",
@@ -5433,7 +5520,7 @@
     "en": "Ticket details"
   },
   "report_custom_range": {
-    "vi": "Tùy chọn",
+    "vi": "Tùy chỉnh khoảng ngày",
     "en": "Custom range"
   },
   "report_this_month": {

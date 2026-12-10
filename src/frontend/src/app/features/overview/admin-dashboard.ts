@@ -146,10 +146,9 @@ export class AdminDashboard {
     const tracked = processing.filter((row) => row.sla?.resolution);
     const waiting = rows.filter((row) => row['status'] === 'PENDING_CUSTOMER');
     const old = waiting.filter((row) => {
-      const entered = (row.history ?? [])
-        .filter((event) => event.status === 'PENDING_CUSTOMER')
-        .at(-1);
-      return !!entered && Date.now() - Date.parse(entered.at) >= 86_400_000;
+      const entered = row['pendingCustomerSince'] ??
+        row.history?.filter(event => event.status === 'PENDING_CUSTOMER').at(-1)?.at;
+      return typeof entered === 'string' && Date.now() - Date.parse(entered) >= 86_400_000;
     }).length;
     const today = daysBack(0);
     const newToday = rows.filter((row) => localDay(row['createdAt']) === today).length;
@@ -209,7 +208,7 @@ export class AdminDashboard {
           const days = this.days();
           return forkJoin({
             period: of(days),
-            tickets: this.service.listAll('tickets', { createdSince: daysBack(days - 1) }),
+            tickets: this.service.listAll('tickets', { createdSince: daysBack(days - 1), view: 'summary' }),
             categories: this.categoryService.listAll(),
             workload:
               this.session.mode() === 'mysql'

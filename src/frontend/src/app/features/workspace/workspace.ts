@@ -569,7 +569,6 @@ export class Workspace implements OnInit {
       .subscribe(() => {
         if (!this.secured || !this.editing || !this.isTicket || document.hidden) return;
         this.chatNow = Date.now();
-        void this.loadComments(this.editing.id);
         this.view.markForCheck();
       });
     const result = this.router.lastSuccessfulNavigation()?.extras.info as

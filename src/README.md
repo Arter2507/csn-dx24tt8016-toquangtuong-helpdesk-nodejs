@@ -21,6 +21,8 @@ docker compose --env-file docker/.env -f docker/compose.yaml run --rm --no-deps 
 docker compose --env-file docker/.env -f docker/compose.yaml run --rm --no-deps frontend pnpm test --watch=false
 ```
 
-Bộ kiểm thử nhanh API dùng fixture trong bộ nhớ. Ca tích hợp MySQL tạo schema thử riêng với tài khoản có quyền tạo và xóa schema thử. Kết quả kiểm thử theo mốc được ghi trong [các báo cáo tiến độ](../progress-report/).
+Bộ kiểm thử nhanh API dùng fixture trong bộ nhớ. Ca tích hợp MySQL tạo schema thử riêng với tài khoản có quyền tạo và xóa schema thử. [Kiểm thử nghiệm thu](../thesis/refs/docs/testing/README.md)
 
 [Bản đồ frontend](frontend/readme.map) · [Bản đồ backend](backend/readme.map)
+
+[Quy trình phục hồi toàn hệ thống](../docker/disaster-recovery.md)

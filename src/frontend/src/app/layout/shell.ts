@@ -90,7 +90,7 @@ export class Shell {
           icon: 'bi-ticket-perforated',
         },
         { path: '/admin-management/tasks', label: 'agent_desk', icon: 'bi-kanban' },
-        { path: '/admin-management/live-support', label: 'live_support', icon: 'bi-chat-dots' },
+        { path: '/admin-management/live-support', label: 'live_support_nav', icon: 'bi-chat-dots' },
         { path: '/admin-management/knowledge', label: 'knowledge', icon: 'bi-book' },
         { path: '/admin-management/notifications', label: 'notifications', icon: 'bi-bell' },
       ],
@@ -98,8 +98,8 @@ export class Shell {
     {
       label: 'administration',
       links: [
-        { path: '/admin-management/bot-scenarios', label: 'bot_scenarios', icon: 'bi-robot' },
         { path: '/admin-management/categories', label: 'categories', icon: 'bi-tags' },
+        { path: '/admin-management/bot-scenarios', label: 'bot_scenarios_nav', icon: 'bi-robot' },
         { path: '/admin-management/reports', label: 'reports', icon: 'bi-bar-chart' },
         { path: '/admin-management/backup', label: 'backups_2', icon: 'bi-database' },
         { path: '/admin-management/system-monitor', label: 'system_monitor', icon: 'bi-terminal' },

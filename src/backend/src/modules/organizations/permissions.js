@@ -41,7 +41,7 @@ const coordination = ['ticket:assign', 'ticket:priority', 'chat:queue', 'chat:cl
 const readGuides = ['knowledge:list'];
 const work = ['task:list', 'task:edit', 'knowledge:contribute'];
 const scenarioPermissions = ['scenario:list', 'scenario:write', 'scenario:manage'];
-const adminExtras = ['ticket:assign', 'ticket:priority', 'knowledge:review', ...scenarioPermissions];
+const adminExtras = [...coordination, 'knowledge:review', ...scenarioPermissions];
 
 export const permissionsByRole = {
   ADMIN: [...common, ...management, ...readGuides, ...work, ...adminExtras],

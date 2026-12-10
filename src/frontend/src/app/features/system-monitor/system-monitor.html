@@ -1,115 +1,142 @@
-<header class="page-heading summary-card">
-  <h1>{{ 'system_monitor' | t }}</h1>
-</header>
-
-<div class="runtime-metrics">
-  <section class="panel">
-    <h2>{{ 'monitor_uptime' | t }}</h2>
-    <strong>{{ uptime() }}</strong>
-  </section>
-  <section class="panel">
-    <h2>{{ 'monitor_resources' | t }}</h2>
-    @if (frame(); as metrics) {
-      <strong>{{ metrics.rssBytes / 1048576 | number: '1.0-1' }} MB</strong>
-      <small>CPU {{ metrics.cpuPercent | number: '1.0-1' }}%</small>
-    } @else { <strong>—</strong> }
-  </section>
-  <section class="panel">
-    <h2>{{ 'monitor_requests' | t }}</h2>
-    <strong>{{ frame() ? (requestCount() | number) : '—' }}</strong>
-  </section>
-  <section class="panel">
-    <h2>{{ 'monitor_errors' | t }}</h2>
-    @if (frame(); as metrics) {
-      <strong>{{ requestCount() ? ((metrics.distribution.client + metrics.distribution.server) * 100 / requestCount() | number: '1.0-1') : '0' }}%</strong>
-      <small>{{ metrics.distribution.client }} × 4xx · {{ metrics.distribution.server }} × 5xx</small>
-    } @else { <strong>—</strong> }
-  </section>
-</div>
-
-<div class="monitor-charts">
-  <section class="panel">
-    <h2>{{ 'monitor_traffic' | t }}</h2>
-    @if (frame(); as metrics) {
-      <div class="traffic" role="list" [attr.aria-label]="'monitor_traffic' | t">
-        @for (bar of metrics.series; track bar.at) {
-          <span role="listitem" [attr.aria-label]="(bar.at | date: 'HH:mm:ss') + ' · ' + bar.count"
-            [title]="(bar.at | date: 'HH:mm:ss') + ' · ' + bar.count"
-            [style.--bar]="bar.count / peak()"></span>
-        }
-      </div>
-      <div class="chart-axis"><span>{{ metrics.series[0].at | date: 'HH:mm' }}</span><span>{{ metrics.series[29].at | date: 'HH:mm' }}</span></div>
-    }
-  </section>
-  <section class="panel">
-    <h2>{{ 'monitor_distribution' | t }}</h2>
-    @if (frame(); as metrics) {
-      <div class="status-meter" aria-hidden="true">
-        @for (group of groups; track group) {
-          <span [class]="group" [style.flex-grow]="metrics.distribution[group]"></span>
-        }
-      </div>
-      <ul class="status-legend">
-        @for (group of groups; track group; let index = $index) {
-          <li><i [class]="group"></i>{{ index + 2 }}xx <strong>{{ metrics.distribution[group] }}</strong></li>
-        }
-      </ul>
-    }
-  </section>
-</div>
-
-<section class="panel monitor-inspector">
-  <h2>{{ 'monitor_api' | t }}</h2>
-  <div class="table-scroll">
-    <table>
-      <thead><tr>
-        <th>{{ 'monitor_method' | t }}</th><th>{{ 'monitor_endpoint' | t }}</th><th>{{ 'status' | t }}</th>
-        <th>{{ 'monitor_latency' | t }}</th><th>{{ 'monitor_time' | t }}</th>
-      </tr></thead>
-      <tbody>
-        @for (row of rows(); track row.id) {
-          <tr>
-            <td><code>{{ row.method }}</code></td><td><code>{{ row.endpoint }}</code></td>
-            <td><span class="status-code" [attr.data-level]="row.level">{{ row.status }}</span></td>
-            <td>{{ row.durationMs | number: '1.0-1' }}</td><td>{{ row.at | date: 'HH:mm:ss' }}</td>
-          </tr>
-        } @empty {
-          <tr><td colspan="5">{{ 'monitor_no_requests' | t }}</td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="runtime-terminal">
-  <header>
-    <h2><i class="bi bi-terminal" aria-hidden="true"></i> PowerShell / server-runtime.log</h2>
+<div class="monitor-dashboard">
+  <header class="page-heading summary-card">
+    <h1>{{ 'system_monitor' | t }}</h1>
     <span class="connection" [class.live]="connected()" role="status">{{ (connected() ? 'monitor_live' : 'monitor_disconnected') | t }}</span>
   </header>
-  <div class="terminal-actions">
-    <div role="group" [attr.aria-label]="'monitor_filter' | t">
-      @for (level of filters; track level) {
-        <button type="button" (click)="filter.set(level)" [attr.aria-pressed]="filter() === level">{{ level }}</button>
+
+  <div class="runtime-metrics">
+    <section class="panel">
+      <h2>{{ 'monitor_uptime' | t }}</h2>
+      <strong>{{ uptime() }}</strong>
+    </section>
+    <section class="panel">
+      <h2>{{ 'monitor_resources' | t }}</h2>
+      @if (frame(); as metrics) {
+        <strong>{{ metrics.rssBytes / 1048576 | number: '1.0-1' }} MB</strong>
+        <small>CPU {{ metrics.cpuPercent | number: '1.0-1' }}%</small>
+      } @else { <strong>—</strong> }
+    </section>
+    <section class="panel">
+      <h2>{{ 'monitor_requests' | t }}</h2>
+      <strong>{{ frame() ? (requestCount() | number) : '—' }}</strong>
+    </section>
+    <section class="panel">
+      <h2>{{ 'monitor_errors' | t }}</h2>
+      @if (frame(); as metrics) {
+        <strong>{{ requestCount() ? ((metrics.distribution.client + metrics.distribution.server) * 100 / requestCount() | number: '1.0-1') : '0' }}%</strong>
+        <small>{{ metrics.distribution.client }} × 4xx · {{ metrics.distribution.server }} × 5xx</small>
+      } @else { <strong>—</strong> }
+    </section>
+  </div>
+
+  <div class="monitor-charts">
+    <section class="panel">
+      <h2>{{ 'monitor_traffic' | t }}</h2>
+      @if (frame(); as metrics) {
+        <div class="traffic" role="list" [attr.aria-label]="'monitor_traffic' | t">
+          @for (bar of metrics.series; track bar.at) {
+            <span role="listitem" [attr.aria-label]="(bar.at | date: 'HH:mm:ss') + ' · ' + bar.count"
+              [title]="(bar.at | date: 'HH:mm:ss') + ' · ' + bar.count"
+              [style.--bar]="bar.count / peak()"></span>
+          }
+        </div>
+        <div class="chart-axis"><span>{{ metrics.series[0].at | date: 'HH:mm' }}</span><span>{{ metrics.series[29].at | date: 'HH:mm' }}</span></div>
       }
-    </div>
-    <div>
-      <button type="button" (click)="togglePause()" [attr.aria-pressed]="paused()">{{ (paused() ? 'monitor_resume' : 'monitor_pause') | t }}</button>
-      <button type="button" (click)="logRows.set([])">{{ 'monitor_clear' | t }}</button>
-    </div>
+    </section>
+    <section class="panel">
+      <h2>{{ 'monitor_distribution' | t }}</h2>
+      @if (frame(); as metrics) {
+        <div class="status-meter" aria-hidden="true">
+          @for (group of groups; track group) {
+            <span [class]="group" [style.flex-grow]="metrics.distribution[group]"></span>
+          }
+        </div>
+        <ul class="status-legend">
+          @for (group of groups; track group; let index = $index) {
+            <li><i [class]="group"></i>{{ index + 2 }}xx <strong>{{ metrics.distribution[group] }}</strong></li>
+          }
+        </ul>
+      }
+    </section>
   </div>
-  <div #output class="terminal-output" role="region" tabindex="0" [attr.aria-label]="'monitor_log' | t">
-    @for (row of lines(); track row.id) {
-      <div class="terminal-line">
-        <time>{{ row.at | date: 'HH:mm:ss' }}</time>
-        <strong [attr.data-level]="row.level">[{{ row.level }}]</strong>
-        @if (row.status !== undefined) {
-          <span>{{ row.method }} {{ row.endpoint }}</span>
-          <span class="status-code" [attr.data-level]="row.level">{{ row.status }}</span>
-          <span>{{ row.durationMs }} ms</span>
-        } @else {
-          <span>{{ row.event }}</span>
-        }
+
+  <div class="monitor-streams">
+    <section class="panel monitor-inspector">
+      <h2 id="monitor-api-heading">{{ 'monitor_api' | t }}</h2>
+      <div class="table-scroll" role="region" tabindex="0" aria-labelledby="monitor-api-heading">
+        <table>
+          <thead><tr>
+            <th scope="col">{{ 'monitor_method' | t }}</th>
+            <th scope="col">{{ 'monitor_endpoint' | t }}</th>
+            <th scope="col">{{ 'status' | t }}</th>
+            <th scope="col">{{ 'monitor_latency' | t }}</th>
+          </tr></thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td><code class="method-badge" [attr.data-method]="row.method">{{ row.method }}</code></td>
+                <td><code class="api-endpoint" [title]="row.endpoint + '\n' + ('monitor_time' | t) + ' ' + (row.at | date: 'HH:mm:ss')">{{ row.endpoint }}</code></td>
+                <td><span class="status-code" [attr.data-level]="row.level">{{ row.status }}</span></td>
+                <td class="api-latency">{{ row.durationMs | number: '1.0-1' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4">{{ 'monitor_no_requests' | t }}</td></tr>
+            }
+          </tbody>
+        </table>
       </div>
-    } @empty { <p>{{ 'monitor_no_logs' | t }}</p> }
+    </section>
+
+    <section class="runtime-terminal">
+      <header>
+        <div class="terminal-tabs" role="group" [attr.aria-label]="'monitor_log' | t">
+          <button type="button" [attr.aria-pressed]="tab() === 'trace'" aria-controls="monitor-terminal-output"
+            (click)="selectTab('trace')">{{ 'monitor_api_trace' | t }}</button>
+          <button type="button" [attr.aria-pressed]="tab() === 'server'" aria-controls="monitor-terminal-output"
+            (click)="selectTab('server')">{{ 'monitor_server_logs' | t }}</button>
+        </div>
+      </header>
+      <div class="terminal-actions">
+        <div role="group" [attr.aria-label]="'monitor_filter' | t">
+          @for (level of filters; track level) {
+            <button type="button" (click)="selectFilter(level)" [attr.aria-pressed]="filter() === level">{{ level }}</button>
+          }
+        </div>
+        <div>
+          <button type="button" (click)="togglePause()" [attr.aria-pressed]="paused()">{{ (paused() ? 'monitor_resume' : 'monitor_pause') | t }}</button>
+          <button type="button" (click)="clear()">{{ 'monitor_clear' | t }}</button>
+        </div>
+      </div>
+      @if (tab() === 'server') {
+        <div class="terminal-actions" role="group" [attr.aria-label]="'monitor_log_source' | t">
+          <div>
+            <button type="button" [attr.aria-pressed]="source() === 'all'" (click)="source.set('all')">{{ 'all' | t }}</button>
+            @for (item of sources; track item) {
+              <button type="button" [attr.aria-pressed]="source() === item"
+                (click)="source.set(item)">{{ ('monitor_source_' + item) | t }}</button>
+            }
+          </div>
+        </div>
+      }
+      <div #output id="monitor-terminal-output" class="terminal-output" role="region" tabindex="0" [attr.aria-label]="'monitor_log' | t">
+        @for (row of lines(); track row.id) {
+          <div class="terminal-line">
+            <time>{{ row.at | date: 'HH:mm:ss' }}</time>
+            <strong [attr.data-level]="row.level">[{{ row.level }}]</strong>
+            @if (row.status !== undefined) {
+              <span>{{ row.method }} {{ row.endpoint }}</span>
+              <span class="status-code" [attr.data-level]="row.level">{{ row.status }}</span>
+              <span>{{ row.durationMs }} ms</span>
+              @if (row.errorCode) {
+                <span>{{ row.errorCode }}{{ row.fields?.length ? ' · ' + row.fields?.join(', ') : '' }}</span>
+              }
+            } @else {
+              @if (row.source; as from) { <span>{{ ('monitor_source_' + from) | t }}</span> }
+              <span>{{ row.event }}</span>
+            }
+          </div>
+        } @empty { <p>{{ 'monitor_no_logs' | t }}</p> }
+      </div>
+    </section>
   </div>
-</section>
+</div>

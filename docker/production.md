@@ -45,3 +45,7 @@ Liên kết kích hoạt dùng tên miền hiện tại và có hạn 24 giờ. 
 ## Nghiệm thu trên máy chủ đích
 
 Kiểm tra DNS và chứng chỉ công khai, tải lại một URL chi tiết, đăng nhập từng vai trò, thử truy cập phiếu/tệp ngoài phạm vi, upload và tải lại sau khi restart. Xác nhận tạo và khôi phục bản sao trên CSDL kiểm thử rồi mới đưa tài khoản thật vào. [Kế hoạch IAM và phạm vi quyền theo phòng ban](../thesis/refs/markdown/ke-hoach-iam-rbac.md)
+
+## Phục hồi sau sự cố
+
+Người vận hành Docker có thể tạo và phục hồi gói toàn hệ thống trong một dự án mới. [Hướng dẫn sao lưu và phục hồi](disaster-recovery.md)

@@ -1,3 +1,4 @@
+import { TableToolbar } from '../../shared/ui/work-surfaces';
 import { CustomSelect } from '../../shared/ui/custom-select';
 import { ConfirmDialogs } from '../../shared/ui/confirm-modal';
 import { BackupDetailModal } from './backup-detail-modal';
@@ -17,7 +18,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { catchError, EMPTY, exhaustMap, finalize, merge, Subject, timer } from 'rxjs';
+import { catchError, EMPTY, exhaustMap, filter, finalize, fromEvent, merge, Subject, timer } from 'rxjs';
 import { ApiResponse } from '../../core/http/api-response';
 import { Translate, errorKey } from '../../core/i18n/i18n';
 import { silentRequest } from '../../core/http/network-progress';
@@ -39,6 +40,7 @@ interface BackupIndex {
 
 @Component({
   imports: [
+    TableToolbar,
     CustomSelect,
     DataTable,
     DatePipe,
@@ -118,10 +120,15 @@ export class BackupPage {
   readonly intervals = [30, 60, 180, 360, 1440];
 
   constructor() {
-    merge(timer(0, 2000), this.refreshRequests, this.scheduler.started)
+    let lastCheck = 0;
+    const poll = timer(0, 2000).pipe(filter(() =>
+      !document.hidden && (!!this.working() || Date.now() - lastCheck >= 30000)));
+    const foreground = fromEvent(document, 'visibilitychange').pipe(filter(() => !document.hidden));
+    merge(poll, foreground, this.refreshRequests, this.scheduler.started)
       .pipe(
-        exhaustMap(() =>
-          this.http
+        exhaustMap(() => {
+          lastCheck = Date.now();
+          return this.http
             .get<ApiResponse<BackupIndex>>(url, {
               context: new HttpContext().set(silentRequest, true),
             })
@@ -130,8 +137,8 @@ export class BackupPage {
                 this.systemError.set(true);
                 return EMPTY;
               }),
-            ),
-        ),
+            );
+        }),
         takeUntilDestroyed(this.destroy),
       )
       .subscribe(({ data }) => {

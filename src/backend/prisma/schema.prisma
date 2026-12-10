@@ -454,6 +454,7 @@ model Ticket {
   @@index([requesterId, createdAt, id], map: "idx_tickets_requester_created")
   @@index([assigneeId, status, createdAt, id], map: "idx_tickets_assignee_status_created")
   @@index([status, createdAt, id], map: "idx_tickets_status_created")
+  @@index([archivedAt, createdAt, id], map: "idx_tickets_live_created")
   @@index([responseDueAt], map: "idx_tickets_response_due")
   @@index([resolutionDueAt], map: "idx_tickets_resolution_due")
   @@index([categoryId, createdAt, id], map: "idx_tickets_category_created")

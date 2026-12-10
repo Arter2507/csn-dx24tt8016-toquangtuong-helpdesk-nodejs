@@ -87,7 +87,7 @@ notificationRoutes.get('/stream', (req, res) => {
     if (!res.writableEnded) res.write('event: live-support\ndata: refresh\n\n');
   };
   const chatKeys = ['live-support:user:' + key];
-  if (req.account.role === 'DISPATCHER') chatKeys.push('live-support:queue:' + req.account.organizationId);
+  if (hasPermission(req.account, 'chat:queue')) chatKeys.push('live-support:queue:' + req.account.organizationId);
   for (const chatKey of chatKeys) changes.on(chatKey, refreshLiveSupport);
   changes.on(key, send);
   const ticketsKey = 'tickets:' + req.account.organizationId;

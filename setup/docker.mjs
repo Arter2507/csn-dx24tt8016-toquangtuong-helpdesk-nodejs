@@ -98,7 +98,7 @@ try {
     if (action === 'dev') {
       // Keep Compose's interactive shortcuts from toggling watch or detaching.
       process.env.COMPOSE_MENU = 'false';
-      run([...compose, 'up', '--build', '--force-recreate', '--remove-orphans', '--watch']);
+      run([...compose, 'up', '--build', '--remove-orphans', '--watch']);
     } else if (action === 'build') {
       run([...compose, 'build']);
       run([...compose, 'run', '--rm', '--no-deps', 'frontend', 'pnpm', 'build']);

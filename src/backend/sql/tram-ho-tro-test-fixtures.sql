@@ -5,18 +5,13 @@
 -- Tài khoản mẫu (mật khẩu: password):
 --   user@example.test  — Người gửi
 --   tech@example.test  — Kỹ thuật viên
---   admin@example.test — Chủ sở hữu
+--   admin@example.test — Quản trị viên
 
 SET NAMES utf8mb4;
 START TRANSACTION;
 
 SET @now = UTC_TIMESTAMP(3);
 SET @password_hash = '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
-
-INSERT INTO roles (id, code, name) VALUES
-  (1, 'USER', 'Người dùng'),
-  (2, 'TECHNICIAN', 'Chuyên viên kỹ thuật'),
-  (3, 'ADMIN', 'Quản trị viên');
 
 INSERT INTO categories (id, code, name, is_active, created_at, updated_at) VALUES
   (1, 'SOFTWARE', 'Phần mềm', 1, @now, @now),
@@ -35,24 +30,23 @@ UPDATE users SET username = CASE id WHEN 1 THEN 'user' WHEN 2 THEN 'technical' W
 WHERE id IN (1, 2, 3);
 
 INSERT INTO user_roles (user_id, role_id, created_at) VALUES
-  (1, 1, @now),
-  (2, 1, @now),
-  (2, 2, @now),
-  (3, 1, @now),
-  (3, 3, @now),
-  (4, 1, @now),
-  (5, 1, @now),
-  (5, 2, @now);
+  (1, (SELECT id FROM roles WHERE code='USER'), @now),
+  (2, (SELECT id FROM roles WHERE code='USER'), @now),
+  (2, (SELECT id FROM roles WHERE code='TECHNICIAN'), @now),
+  (3, (SELECT id FROM roles WHERE code='USER'), @now),
+  (3, (SELECT id FROM roles WHERE code='ADMIN'), @now),
+  (4, (SELECT id FROM roles WHERE code='USER'), @now),
+  (5, (SELECT id FROM roles WHERE code='USER'), @now),
+  (5, (SELECT id FROM roles WHERE code='TECHNICIAN'), @now);
 
 INSERT INTO technician_categories (user_id, category_id, created_at) VALUES
   (2, 1, @now),
-  (2, 2, @now),
+  (2, (SELECT id FROM roles WHERE code='TECHNICIAN'), @now),
   (2, 3, @now),
   (2, 4, @now),
   (5, 1, @now),
   (5, 3, @now);
 
-UPDATE organizations SET owner_id = 3 WHERE id = 1 AND owner_id IS NULL;
 INSERT INTO organization_units (id, organization_id, parent_id, code, name) VALUES
   (1, 1, NULL, 'DIEU-HANH', 'Điều hành');
 INSERT INTO organization_units (id, organization_id, parent_id, code, name) VALUES
@@ -63,7 +57,7 @@ INSERT INTO organization_units (id, organization_id, parent_id, code, name) VALU
 INSERT INTO organization_members (user_id, organization_id, employee_code, department, position, role, joined_at) VALUES
   (1, 1, 'NV001', 'Văn phòng', 'Nhân viên', 'USER', @now),
   (2, 1, 'NV002', 'Hỗ trợ kỹ thuật', 'Chuyên viên', 'TECHNICIAN', @now),
-  (3, 1, 'NV003', 'Điều hành', 'Chủ sở hữu', 'OWNER', @now),
+  (3, 1, 'NV003', 'Điều hành', 'Quản trị viên', 'ADMIN', @now),
   (4, 1, 'NV004', 'Văn phòng', 'Nhân viên', 'USER', @now),
   (5, 1, 'NV005', 'Mạng & Hạ tầng', 'Chuyên viên', 'TECHNICIAN', @now);
 UPDATE organization_members m JOIN organization_units unit

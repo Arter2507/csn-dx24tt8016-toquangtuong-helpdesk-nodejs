@@ -8,7 +8,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of, Subscription } from 'rxjs';
 import { silentRequest } from '../../core/http/network-progress';
 import { ApiResponse } from '../../core/http/api-response';
-import { DateMode, UnifiedDatePicker } from '../../shared/date/unified-date-picker';
+import { UnifiedDatePicker } from '../../shared/date/unified-date-picker';
+import { DateRangePreset, resolveDateRangePreset } from '../../shared/date/date-range-preset';
 import { I18n, Translate } from '../../core/i18n/i18n';
 import { DataTable } from '../../shared/ui/data-table';
 import { Loading } from '../../shared/ui/loading';
@@ -18,7 +19,7 @@ import { ticketReference, ticketStatus } from '../../shared/data/workspace-label
 import { Row, TicketDetails } from '../../shared/data/workspace.types';
 import { CategoryService } from '../categories/services/category.service';
 import { Category } from '../categories/interfaces/category';
-import { daysBack, localDay } from './pages';
+import { localDay } from './pages';
 import { csv, ExportRows, spreadsheet } from './report-spreadsheet';
 
 type Ticket = Row & TicketDetails;
@@ -73,16 +74,57 @@ const assessed = (row: Ticket) => {
 };
 const durationOf = (row: Ticket) => completionTime(row) - createdTime(row);
 
-function defaultFilters(quarter = false) {
-  const today = daysBack(0);
-  const year = Number(today.slice(0, 4));
-  const month = Number(today.slice(5, 7)) - 1;
-  const first = quarter ? Math.floor(month / 3) * 3 : month;
-  const start = localDay(new Date(Date.UTC(year, first, 1, 12)).toISOString());
-  const end = localDay(new Date(Date.UTC(year, first + (quarter ? 3 : 1), 0, 12)).toISOString());
+const defaultPeriod: DateRangePreset = 'this-month';
+type PeriodOption = {
+  key: DateRangePreset;
+  label: string;
+  params?: Record<string, number>;
+  compactLabel?: string;
+};
+const periodGroups: { label: string; options: PeriodOption[]; grid?: boolean }[] = [
+  {
+    label: 'report_period_current',
+    options: [
+      { key: 'today', label: 'today' },
+      { key: 'last-7-days', label: 'last_7_days' },
+      { key: 'last-30-days', label: 'last_30_days' },
+      { key: 'this-week', label: 'this_week' },
+      { key: 'this-month', label: 'date_this_month' },
+      { key: 'year-to-date', label: 'report_year_to_date' },
+      { key: 'this-year', label: 'date_this_year' },
+    ],
+  },
+  {
+    label: 'report_period_previous',
+    options: [
+      { key: 'last-week', label: 'report_last_week' },
+      { key: 'last-month', label: 'date_prev_month' },
+      { key: 'last-year', label: 'date_prev_year' },
+    ],
+  },
+  {
+    label: 'report_period_quarters',
+    options: [1, 2, 3, 4].map<PeriodOption>(quarter => ({
+      key: `quarter-${quarter}`,
+      label: 'report_period_quarter_months',
+      compactLabel: 'report_period_quarter',
+      params: { quarter, first: quarter * 3 - 2, last: quarter * 3 },
+    })),
+  },
+  {
+    label: 'report_period_months',
+    grid: true,
+    options: Array.from({ length: 12 }, (_, index): PeriodOption => ({
+      key: `month-${index + 1}`,
+      label: 'report_period_month',
+      params: { month: index + 1 },
+    })),
+  },
+];
+
+function defaultFilters() {
   return {
-    start,
-    end,
+    ...resolveDateRangePreset(defaultPeriod),
     dates: [] as string[],
     compare: false,
     category: '',
@@ -142,15 +184,16 @@ export class Reports {
   readonly tabs = tabs;
   readonly columns = columns;
   readonly kpis: Measure[] = ['received', 'completion', 'duration', 'sla'];
+  readonly periodGroups = periodGroups;
+  private readonly periodOptions = periodGroups.flatMap(group => group.options);
   form = defaultFilters();
-  mode: DateMode = 'range';
   private readonly summary = signal<Summary | null>(null);
   private readonly lookup = signal<{ department: Option[]; technician: Option[] } | null>(null);
-  preset = 'month';
+  preset: DateRangePreset | 'custom' = defaultPeriod;
+  pickedDays: string[] = [];
   readonly loading = signal(false);
   private request?: Subscription;
   private filterTimer?: ReturnType<typeof setTimeout>;
-  private committedDates = { mode: this.mode, days: [this.form.start, this.form.end] };
   readonly applied = signal<Filters>(this.form);
   readonly exportScope = signal<'summary' | 'details'>('summary');
   readonly drill = signal<{ name: string; key: Measure; rows: Ticket[] } | null>(null);
@@ -339,40 +382,45 @@ export class Reports {
     return { id, label: this.i18n.text('report_sla_' + id) };
   }
 
-  setPeriod(value: string, removed = false) {
-    this.preset = value;
-    if (value === 'custom') return;
-    const month = defaultFilters(value === 'quarter');
-    const end = value === 'today' || value === 'week' ? daysBack(0) : month.end;
-    const start = value === 'today' ? end : value === 'week' ? daysBack(6) : month.start;
-    this.form = { ...this.form, start, end, dates: [] };
-    this.mode = value === 'today' ? 'single' : 'range';
-    this.committedDates = {
-      mode: this.mode,
-      days: this.mode === 'single' ? [start] : [start, end],
-    };
-    this.pickedDays = this.committedDates.days;
-    this.refresh(removed);
+  periodText() {
+    const option = this.periodOptions.find(({ key }) => key === this.preset);
+    const label = option
+      ? this.i18n.text(option.compactLabel ?? option.label, option.params)
+      : this.i18n.text('report_custom_period');
+    const { start, end } = this.form;
+    const crossYear = start.slice(0, 4) !== end.slice(0, 4);
+    const date = (value: string) => (crossYear ? value : value.slice(5)).split('-').reverse().join('/');
+    return label + ' (' + (start === end ? date(start) : date(start) + ' – ' + date(end)) + ')';
   }
 
-  pickedDays = this.committedDates.days;
+  setPeriod(value: DateRangePreset | 'custom') {
+    this.preset = value;
+    if (value === 'custom') return;
+    this.pickedDays = [];
+    this.form = { ...this.form, ...resolveDateRangePreset(value), dates: [] };
+    this.load();
+  }
 
-  commitDates(changed: boolean, removed = false) {
-    if (!changed || (this.mode === 'range' && this.pickedDays.length === 1)) {
-      this.mode = this.committedDates.mode;
-      this.pickedDays = this.committedDates.days;
-      return;
-    }
-    const start = this.pickedDays[0];
-    const end = this.pickedDays.at(-1);
-    if (!start || !end) {
-      this.setPeriod('month', removed);
-      return;
-    }
-    const days = [...this.pickedDays];
+  setBoundary(boundary: 'start' | 'end', value: string | undefined) {
+    if (!value) return;
+    const start = boundary === 'start' || value < this.form.start ? value : this.form.start;
+    const end = boundary === 'end' || value > this.form.end ? value : this.form.end;
     this.preset = 'custom';
-    this.committedDates = { mode: this.mode, days };
-    this.form = { ...this.form, start, end, dates: this.mode === 'multiple' ? days : [] };
+    this.pickedDays = [];
+    this.form = { ...this.form, start, end, dates: [] };
+    this.load();
+  }
+
+  commitPickedDays(changed: boolean, removed = false) {
+    if (!changed) return;
+    const dates = [...this.pickedDays];
+    this.preset = 'custom';
+    this.form = {
+      ...this.form,
+      start: dates[0] ?? this.form.start,
+      end: dates.at(-1) ?? this.form.end,
+      dates,
+    };
     this.refresh(removed);
   }
 
@@ -389,7 +437,9 @@ export class Reports {
 
   reset() {
     this.form = defaultFilters();
-    this.setPeriod('month');
+    this.preset = defaultPeriod;
+    this.pickedDays = [];
+    this.load();
   }
 
   number(value: number) {

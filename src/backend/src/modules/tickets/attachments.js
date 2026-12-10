@@ -112,13 +112,16 @@ export async function prepareAttachments(existing, files, removed = [], allowLog
 
 export function sendAttachment(tickets, req, res, next) {
   const ticket = tickets.find(item => item.id === Number(req.params.ticketId) && !item.archivedAt);
-  const file = ticket?.attachments?.find(item => item.id === req.params.attachmentId);
+  return sendStoredAttachment(ticket?.attachments?.find(item => item.id === req.params.attachmentId), req, res, next);
+}
+
+export function sendStoredAttachment(file, req, res, next) {
   const path = getAttachmentPath(file?.id);
   if (!path) return next(new AppError(404, 'NOT_FOUND', 'Không tìm thấy tệp đính kèm.'));
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Type': file.type });
   const sendError = error => {
     if (error) next(error.status === 404 ? new AppError(404, 'NOT_FOUND', 'Không tìm thấy tệp đính kèm.') : error);
   };
-  if (req.query.preview === '1' && file.type.startsWith('image/')) return res.sendFile(path, sendError);
+  if (req.query.preview === '1' && ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) return res.sendFile(path, sendError);
   res.download(path, file.name, sendError);
 }

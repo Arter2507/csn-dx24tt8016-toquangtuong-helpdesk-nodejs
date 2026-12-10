@@ -14,7 +14,9 @@ const fields = {
 };
 export const priorities = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 export const ticketListFields = {
+  view: z.literal('summary').optional(),
   sortBy: z.enum(['id', 'title', 'description', 'updatedAt']).default('id'),
+  ticketCode: z.string().trim().min(1).max(100).optional(),
   priority: z.enum(priorities).optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   catalogCategoryId: z.coerce.number().int().positive().safe().optional(),

@@ -18,6 +18,8 @@ let nextId = 0;
 @Directive({ selector: 'select[appCustomSelect]' })
 export class CustomSelect implements AfterViewInit {
   readonly menuMinWidth = input(170);
+  readonly menuClass = input('');
+  readonly selectedLabel = input('');
   readonly remoteSearch = input(false);
   readonly selectSearch = output<string>();
   private readonly select = inject(ElementRef<HTMLSelectElement>).nativeElement;
@@ -48,6 +50,7 @@ export class CustomSelect implements AfterViewInit {
     trigger.append(value, arrow);
     panel.id = 'custom-select-' + ++nextId;
     panel.className = 'dropdown-menu-surface custom-select-panel';
+    if (this.menuClass()) panel.classList.add(this.menuClass());
     if (this.menuMinWidth() > 170) panel.classList.add('custom-select-nowrap');
     panel.popover = 'auto';
     panel.setAttribute('role', 'dialog');
@@ -73,8 +76,9 @@ export class CustomSelect implements AfterViewInit {
         .join(' ')
         .trim();
     const sync = () => {
-      const selected = select.selectedOptions[0]?.label ?? '—';
+      const selected = this.selectedLabel() || (select.selectedOptions[0]?.label ?? '—');
       if (value.textContent !== selected) value.textContent = selected;
+      if (this.selectedLabel()) trigger.title = selected;
       trigger.disabled = select.matches(':disabled');
       const name = label();
       trigger.setAttribute('aria-label', [name, value.textContent].filter(Boolean).join(' · '));
@@ -85,15 +89,37 @@ export class CustomSelect implements AfterViewInit {
     const render = () => {
       const term = normalize(search.value.trim());
       options.replaceChildren();
+      const groups = new Map<HTMLOptGroupElement, HTMLDivElement>();
       for (const option of select.options) {
         if (option.hidden || (!this.remoteSearch() && !normalize(option.label).includes(term)))
           continue;
+        const group = option.closest('optgroup');
+        let target = options;
+        if (group) {
+          let body = groups.get(group);
+          if (!body) {
+            const section = document.createElement('div');
+            const heading = document.createElement('p');
+            section.className = 'custom-select-group';
+            section.setAttribute('role', 'group');
+            section.setAttribute('aria-label', group.label);
+            heading.className = 'custom-select-group-title';
+            heading.textContent = group.label;
+            heading.setAttribute('aria-hidden', 'true');
+            body = document.createElement('div');
+            if (group.hasAttribute('data-option-grid')) body.className = 'custom-select-option-grid';
+            section.append(heading, body);
+            options.append(section);
+            groups.set(group, body);
+          }
+          target = body;
+        }
         const button = document.createElement('button');
         button.type = 'button';
         if (option.index === 0 && option.value.endsWith('null')) button.dataset['empty'] = '';
         button.className = 'dropdown-menu-option';
         button.textContent = option.label;
-        button.disabled = option.disabled || !!option.closest('optgroup:disabled');
+        button.disabled = option.disabled || (group?.disabled ?? false);
         button.setAttribute('aria-pressed', String(option.selected));
         button.onclick = () => {
           select.selectedIndex = option.index;
@@ -102,7 +128,7 @@ export class CustomSelect implements AfterViewInit {
           sync();
           trigger.focus();
         };
-        options.append(button);
+        target.append(button);
       }
       empty.hidden = options.childElementCount !== 0;
       empty.textContent = this.i18n.text('no_matching_results');

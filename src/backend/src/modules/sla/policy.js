@@ -31,7 +31,7 @@ const metricPlan = z.object({
 }).strict().nullable();
 export const slaPlanSchema = z.object({ response: metricPlan, resolution: metricPlan }).strict();
 
-const defaultPolicy = {
+export const defaultPolicy = {
   enabled: false,
   week: Array.from({ length: 7 }, (_, index) => index < 5 ? [{ start: '08:00', end: '12:00' }, { start: '13:00', end: '17:00' }] : []),
   holidays: [],
@@ -116,8 +116,11 @@ export async function ticketDeadlines(connection, requesterId, priority, started
   );
   if (!member) return null;
   const policy = await readPolicy(connection, member.organizationId);
-  if (!policy.enabled) return null;
-  const targets = (policy.rules[member.tier] ?? policy.rules.STANDARD)[priority];
+  return policy.enabled ? deadlinesForPolicy(policy, member.tier, priority, startedAt) : null;
+}
+
+export function deadlinesForPolicy(policy, tier, priority, startedAt) {
+  const targets = (policy.rules[tier] ?? policy.rules.STANDARD)[priority];
   const schedule = coverage(targets, policy);
   return {
     plan: { response: { target: targets.response, schedule }, resolution: { target: targets.resolution, schedule } },

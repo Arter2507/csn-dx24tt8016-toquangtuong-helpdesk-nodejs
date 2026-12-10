@@ -15,7 +15,10 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "prisma:seed": "node prisma/seed.js",
-    "db:sample": "node scripts/import-sample-data.js"
+    "db:faq": "node scripts/import-faq.js",
+    "db:blog": "node scripts/import-blog.js",
+    "db:sample": "node scripts/import-sample-data.js",
+    "db:operations-2026": "node scripts/seed-operations-2026.js"
   },
   "keywords": [],
   "author": "",

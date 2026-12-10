@@ -1,6 +1,6 @@
 {
-  "name": "tram-meo",
-  "version": "0.3.0",
+  "name": "tram-ho-tro",
+  "version": "1.3.0",
   "private": true,
   "description": "Trạm Hỗ Trợ — môi trường phát triển Docker Compose",
   "packageManager": "pnpm@12.16.1",
@@ -9,6 +9,11 @@
     "dev:mysql": "node setup/docker.mjs dev",
     "build": "node setup/docker.mjs build",
     "check": "node setup/docker.mjs check",
-    "stop": "node setup/docker.mjs stop"
+    "stop": "node setup/docker.mjs stop",
+    "test:e2e": "npm --prefix thesis/refs/docs/testing/automation run test",
+    "test:validation": "npm --prefix thesis/refs/docs/testing/automation run validation",
+    "test:api": "npm --prefix thesis/refs/docs/testing/automation run api",
+    "test:performance": "node thesis/refs/docs/testing/automation/performance.mjs",
+    "test:report": "node thesis/refs/docs/testing/automation/write-report.mjs"
   }
 }

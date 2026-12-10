@@ -1,10 +1,14 @@
 import 'dotenv/config';
 
+const dataSource = process.env.DATA_SOURCE || 'mysql';
+if (dataSource !== 'mysql' && !(dataSource === 'demo' && process.env.NODE_ENV === 'test'))
+  throw new Error('DATA_SOURCE phải là mysql.');
+
 const refreshDays = Number(process.env.REFRESH_TOKEN_DAYS || 7);
 export const config = {
   host: process.env.HOST || '127.0.0.1',
   port: Number(process.env.PORT || 3000),
-  dataSource: process.env.DATA_SOURCE || 'mysql',
+  dataSource,
   auth: {
     secret: process.env.JWT_SECRET || '',
     origin: process.env.CORS_ORIGIN || 'http://127.0.0.1:4200',

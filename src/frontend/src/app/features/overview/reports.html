@@ -44,28 +44,48 @@
   </div>
 }
 <div class="panel report-filter" appFilterToolbar appTableToolbar>
-  <label class="field"
-    >{{ 'time_period' | t }}
-    <select appCustomSelect name="preset" [ngModel]="preset" (ngModelChange)="setPeriod($event)">
+  <label class="field report-period-select">
+    {{ 'time_period' | t }}
+    <select appCustomSelect name="preset" data-searchable menuClass="report-period-menu"
+      [menuMinWidth]="350" [selectedLabel]="periodText()" [ngModel]="preset"
+      (ngModelChange)="setPeriod($event)">
+      @for (group of periodGroups; track group.label) {
+        <optgroup [label]="group.label | t" [attr.data-option-grid]="group.grid ? '' : null">
+          @for (option of group.options; track option.key) {
+            <option [value]="option.key">{{ option.label | t: option.params }}</option>
+          }
+        </optgroup>
+      }
       <option value="custom">{{ 'report_custom_range' | t }}</option>
-      <option value="today">{{ 'today' | t }}</option>
-      <option value="week">{{ 'last_7_days' | t }}</option>
-      <option value="month">{{ 'report_this_month' | t }}</option>
-      <option value="quarter">{{ 'report_this_quarter' | t }}</option>
     </select>
   </label>
-  <div class="field report-date-filter">
-    <span>{{ 'report_date_filter_label' | t }}</span>
+  <div class="field report-date-boundary">
+    <span>{{ 'report_date_start' | t }}</span>
     <app-unified-date-picker
-      [label]="'report_date_filter_label' | t"
-      [includeModes]="true"
-      [clearable]="mode === 'multiple'"
-      [mode]="mode"
+      [label]="'report_date_start' | t"
+      [clearable]="false"
+      [days]="[form.start]"
+      (daysChange)="setBoundary('start', $event[0])"
+    />
+  </div>
+  <div class="field report-date-boundary">
+    <span>{{ 'report_date_end' | t }}</span>
+    <app-unified-date-picker
+      [label]="'report_date_end' | t"
+      [clearable]="false"
+      [days]="[form.end]"
+      (daysChange)="setBoundary('end', $event[0])"
+    />
+  </div>
+  <div class="field report-date-boundary">
+    <span>{{ 'report_specific_days' | t }}</span>
+    <app-unified-date-picker
+      [label]="'report_specific_days' | t"
+      mode="multiple"
       [days]="pickedDays"
-      (modeChange)="mode = $event"
       (daysChange)="pickedDays = $event"
-      (selectionClosed)="commitDates($event.changed, $event.removed)"
-      (dateRemoved)="commitDates(true, true)"
+      (selectionClosed)="commitPickedDays($event.changed, $event.removed)"
+      (dateRemoved)="commitPickedDays(true, true)"
     />
   </div>
   <label class="report-compare"

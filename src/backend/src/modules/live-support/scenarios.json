@@ -1,4 +1,18 @@
 {
+  "conversion": {
+    "vi": {
+      "REQUESTER": "Người yêu cầu",
+      "DISPATCHER": "Nhân viên hỗ trợ",
+      "reference": "Hội thoại hỗ trợ",
+      "created": "Phiếu {code} đã được tạo. Bạn có thể mở phiếu từ đầu hội thoại để theo dõi tiến độ."
+    },
+    "en": {
+      "REQUESTER": "Requester",
+      "DISPATCHER": "Support agent",
+      "reference": "Support conversation",
+      "created": "Ticket {code} has been created. Open the ticket from the conversation header to follow its progress."
+    }
+  },
   "faqSuggestion": {
     "vi": "Mình tìm thấy một hướng dẫn phù hợp. Bạn có thể mở bài bên dưới để xem cách xử lý.",
     "en": "I found a relevant guide. Open the article below for the steps."
