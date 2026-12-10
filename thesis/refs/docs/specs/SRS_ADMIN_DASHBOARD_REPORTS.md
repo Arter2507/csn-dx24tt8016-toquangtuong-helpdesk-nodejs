@@ -2,7 +2,7 @@
 
 ## Phạm vi
 
-Đặc tả bao gồm dashboard điều phối dành cho Owner/Admin và báo cáo thống kê theo quyền `report:list`. Frontend triển khai tại `src/frontend/src/app/features/overview/`; API dữ liệu dashboard và báo cáo nằm trong `src/backend/src/modules/tickets/`.
+Đặc tả bao gồm dashboard điều phối dành cho quản trị viên và báo cáo thống kê theo quyền `report:list`. Frontend triển khai tại `src/frontend/src/app/features/overview/`; API dữ liệu dashboard và báo cáo nằm trong `src/backend/src/modules/tickets/`.
 
 ## Dashboard quản trị
 

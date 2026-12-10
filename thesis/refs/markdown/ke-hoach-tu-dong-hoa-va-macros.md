@@ -8,8 +8,8 @@
 
 ## 1. Mục tiêu & Phạm vi
 
-1. **Mẫu câu trả lời nhanh (Canned Responses / Macros):** Cho phép `ADMIN` / `OWNER` và `TECHNICIAN` lưu sẵn các kịch bản trả lời mẫu kèm biến động (`{{customer_name}}`, `{{ticket_id}}`, `{{ticket_code}}`, `{{category_name}}`, `{{agent_name}}`, `{{sla_resolution_due}}`) để chèn nhanh 1-click vào khung Live Chat của phiếu, tương tự trải nghiệm `KnowledgeLinks` hiện có.
-2. **Quy tắc tự động hóa (Trigger / Dispatch Rules):** Cho phép `ADMIN` / `OWNER` cấu hình tập luật tự động đánh giá khi phiếu được tạo (`ON_TICKET_CREATE`) hoặc cập nhật (`ON_TICKET_UPDATE`), ví dụ: *"Nếu tiêu đề chứa từ khóa `Thanh toán` → Tự động gán cho đơn vị `Kế toán` (`unit_id`) / kỹ thuật viên phụ trách và đặt mức ưu tiên `HIGH`."*
+1. **Mẫu câu trả lời nhanh (Canned Responses / Macros):** Cho phép `ADMIN` và `TECHNICIAN` lưu sẵn các kịch bản trả lời mẫu kèm biến động (`{{customer_name}}`, `{{ticket_id}}`, `{{ticket_code}}`, `{{category_name}}`, `{{agent_name}}`, `{{sla_resolution_due}}`) để chèn nhanh 1-click vào khung Live Chat của phiếu, tương tự trải nghiệm `KnowledgeLinks` hiện có.
+2. **Quy tắc tự động hóa (Trigger / Dispatch Rules):** Cho phép `ADMIN` cấu hình tập luật tự động đánh giá khi phiếu được tạo (`ON_TICKET_CREATE`) hoặc cập nhật (`ON_TICKET_UPDATE`), ví dụ: *"Nếu tiêu đề chứa từ khóa `Thanh toán` → Tự động gán cho đơn vị `Kế toán` (`unit_id`) / kỹ thuật viên phụ trách và đặt mức ưu tiên `HIGH`."*
 
 ---
 
@@ -85,8 +85,8 @@ flowchart TD
 | Method | Endpoint | Role tối thiểu | Mô tả |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/macros` | `TECHNICIAN` | Lấy danh sách mẫu dùng chung + mẫu cá nhân của actor (lọc `q`, `categoryId`) |
-| `POST` | `/api/v1/macros` | `TECHNICIAN` | Tạo mẫu (`TECHNICIAN` chỉ tạo `PERSONAL`; `ADMIN`/`OWNER` tạo được `SHARED`) |
-| `PATCH` / `DELETE` | `/api/v1/macros/:id` | `TECHNICIAN` / `ADMIN` | Sửa / xóa mẫu (chỉ chủ sở hữu hoặc `ADMIN`/`OWNER`) |
+| `POST` | `/api/v1/macros` | `TECHNICIAN` | Tạo mẫu (`TECHNICIAN` chỉ tạo `PERSONAL`; `ADMIN` tạo được `SHARED`) |
+| `PATCH` / `DELETE` | `/api/v1/macros/:id` | `TECHNICIAN` / `ADMIN` | Sửa / xóa mẫu (chỉ quản trị viên hoặc `ADMIN`) |
 | `GET` | `/api/v1/settings/automations` | `ADMIN` | Danh sách quy tắc tự động hóa |
 | `POST` / `PUT` / `PATCH` | `/api/v1/settings/automations/:id` | `ADMIN` | Tạo, cập nhật điều kiện/hành động, đổi thứ tự hoặc bật/tắt rule |
 | `DELETE` | `/api/v1/settings/automations/:id` | `ADMIN` | Xóa quy tắc |

@@ -41,9 +41,13 @@ Mở **Tổ chức của tôi** từ menu tài khoản hoặc màn hình **Chờ
 
 Admin mở **Giám sát hệ thống** trong nhóm **Quản trị**. Phần trên hiển thị thời gian chạy, RAM và CPU của backend, lưu lượng API trong 5 phút và tỷ lệ lỗi. Bảng **Theo dõi API trực tiếp** cho biết đường dẫn, mã HTTP và thời gian phản hồi.
 
-Ở cuối trang, khung nhật ký có thể lọc theo mức độ, tạm dừng cuộn hoặc xóa các dòng đang hiển thị. Hệ thống ngắt kết nối nhật ký khi rời trang.
+Tab **API & HTTP Trace** cho thấy mã lỗi và tên trường chưa hợp lệ. Tab **Nhật ký Backend & Docker** cho phép chọn Backend, MySQL hoặc Frontend và xem các dòng chẩn đoán từ Docker. Mỗi tab có bộ lọc mức độ. Dùng **Tạm dừng cuộn** để đọc một dòng và **Xóa màn hình** để dọn khung đang mở. Hệ thống ngắt kết nối nhật ký khi rời trang.
 
 [Ảnh giám sát hệ thống](../testing/evidence/retest/MON-01-giam-sat-navy-sang.png) · [Ảnh terminal ở chế độ tối](../testing/evidence/retest/MON-02-terminal-che-do-toi.png)
+
+## Tạo phiếu từ hội thoại
+
+Quản trị viên hoặc điều phối viên mở **Hỗ trợ trực tuyến** và tiếp nhận phiên. Chọn **Tạo phiếu từ hội thoại** ở đầu khung chat. Biểu mẫu điền người gửi, tiêu đề và các tin nhắn gần nhất. Có thể sửa tiêu đề, mô tả, chọn loại yêu cầu rồi tạo phiếu. Hệ thống lưu liên kết với hội thoại, kết thúc phiên và gửi mã phiếu ngay trong chat để người gửi theo dõi.
 
 ## Quyền xem hàng đợi và giao diện
 

@@ -1,6 +1,6 @@
 # Thiết kế Cơ sở Dữ liệu (Database Design) — Trạm Hỗ Trợ
 
-> **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `src/backend/prisma/schema.prisma` và các bản migration trong `src/backend/prisma/migrations/`.
+> **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `local/src/backend/prisma/schema.prisma` và các bản migration trong `local/src/backend/prisma/migrations/`.
 > Schema Prisma hiện có **37 model**. ERD dưới đây thể hiện các bảng chính của các luồng nghiệp vụ.
 
 ---

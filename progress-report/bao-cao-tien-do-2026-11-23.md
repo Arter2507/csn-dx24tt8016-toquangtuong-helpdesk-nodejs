@@ -3,7 +3,7 @@
 | Thông tin | Nội dung |
 | --- | --- |
 | Đề tài | Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật |
-| Tên ứng dụng | Trạm Mèo, phiên bản giao diện 0.2.0 |
+| Tên ứng dụng | Trạm Hỗ Trợ, giao diện tại mốc 0.2.0 |
 | Học phần | Thực tập đồ án cơ sở ngành |
 | Sinh viên thực hiện duy nhất | Tô Quang Tường, MSSV 170124299, lớp DX24TT8016 |
 | Giảng viên hướng dẫn | TS. Nguyễn Nhứt Lam |
@@ -34,7 +34,7 @@
 Bố cục màn hình nhỏ được kiểm tra trên trình duyệt mô phỏng. [Ảnh tổng quan ở kích thước mobile](minh-chung/2026-11-23-tong-quan-mobile.png)
 
 - Có thể trình diễn bằng chế độ demo theo [hướng dẫn chạy](../src/README.md), rồi tạo một yêu cầu, phân công kỹ thuật viên, cập nhật trạng thái và kiểm tra lại trên trang tổng quan.
-- Có thể đối chiếu [định nghĩa dữ liệu MySQL](../src/backend/prisma/schema.prisma), [migration](../src/backend/prisma/migrations/20261116060000_init/migration.sql) và [dữ liệu mẫu](../src/backend/sql/helpdesk-sample-data.sql).
+- Có thể đối chiếu [định nghĩa dữ liệu MySQL](../src/backend/prisma/schema.prisma), [migration](../src/backend/prisma/migrations/20261116060000_init/migration.sql) và [dữ liệu mẫu](../src/backend/sql/tram-ho-tro-test-fixtures.sql).
 
 ## 3. Công việc tiếp theo
 

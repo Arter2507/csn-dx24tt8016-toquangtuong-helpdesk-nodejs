@@ -1,6 +1,6 @@
 # Đặc tả REST API (`/api/v1`) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `src/backend/src/app.js` và toàn bộ route files trong `src/backend/src/modules/*`.
+> **Nguồn đối chiếu:** `local/src/backend/src/app.js` và toàn bộ route files trong `local/src/backend/src/modules/*`.
 
 ---
 

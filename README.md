@@ -33,7 +33,7 @@ Website hỗ trợ phân loại yêu cầu hỗ trợ, quản lý mức độ ư
 - Nhận thông báo và cập nhật danh sách phiếu theo thời gian thực. Theo dõi thời hạn hỗ trợ trên bảng điều phối.
 - Tra cứu Kho hướng dẫn, quản lý cơ cấu tổ chức, danh mục, nhiệm vụ nhóm, báo cáo và sao lưu.
 
-Help Center mở tại `/` với kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1.3.0.md) · [Báo cáo tiến độ ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
+Help Center mở tại `/` và yêu cầu đăng nhập để truy cập kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1.3.0.md) · [Báo cáo tiến độ ngày 10/12/2026](progress-report/bao-cao-tien-do-2026-12-10.md) · [Báo cáo ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
 
 Ứng dụng hỗ trợ đăng nhập bằng email hoặc tên đăng nhập và phân quyền theo vai trò. Phạm vi mở rộng theo phòng ban được lưu tại [Kế hoạch IAM/RBAC](thesis/refs/markdown/ke-hoach-iam-rbac.md).
 
@@ -70,6 +70,8 @@ Chạy `pnpm dev` từ thư mục gốc khi đã cài Docker Compose, Node và p
 
 Docker áp dụng Prisma migration và nhập FAQ/Tin tức & Hướng dẫn theo cấu hình. Ở môi trường mới, tạo tài khoản quản trị viên theo [hướng dẫn Docker](docker/production.md); hệ thống không dùng mật khẩu mẫu cố định.
 
+[Hướng dẫn phục hồi toàn hệ thống](docker/disaster-recovery.md) · [Quyển báo cáo Word](thesis/doc/Bao_cao_thuc_tap_do_an_co_so_nganh_Tran_Ho_Tro_2026.docx)
+
 ## 7. Tiến độ và kết quả
 ### Tuần 1: 04/11/2026 – 10/11/2026
 
@@ -81,7 +83,7 @@ Docker áp dụng Prisma migration và nhập FAQ/Tin tức & Hướng dẫn the
 **Theo dõi tiến độ**
 
 - Báo cáo tiến độ hằng tuần được lưu tại thư mục `progress-report/`.
-- [Báo cáo tiến độ ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
+- [Báo cáo tiến độ ngày 10/12/2026](progress-report/bao-cao-tien-do-2026-12-10.md) · [Báo cáo ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
 - [Báo cáo ngày 30/11/2026](progress-report/bao-cao-tien-do-2026-11-30.md)
 - [Báo cáo ngày 29/11/2026](progress-report/bao-cao-tien-do-2026-11-29.md)
 - [Báo cáo ngày 28/11/2026](progress-report/bao-cao-tien-do-2026-11-28.md)

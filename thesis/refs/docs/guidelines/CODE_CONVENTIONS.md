@@ -1,6 +1,6 @@
 # Quy chuẩn Mã nguồn & Vận hành (Code Conventions) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `src/backend/eslint.config.js`, `src/frontend/.prettierrc` và các quy định trong repository đồ án.
+> **Nguồn đối chiếu:** `local/.ai/rules/source-code.md`, `local/.ai/rules/working-rules.md`, `local/src/backend/eslint.config.js`, `local/src/frontend/.prettierrc`.
 
 ---
 
@@ -23,7 +23,7 @@
 ### 2.2. Tên Biến, Hàm, Class & Component
 * **Biến & Hàm:** `camelCase` (VD: `estimatePriority`, `allocateMysqlCode`, `chatLocked`).
 * **Class / Component / Interface / Type:** `PascalCase` (VD: `WorkspaceService`, `QuickTicket`, `TicketDetails`, `AppError`).
-* **Enum & Hằng số nghiệp vụ:** `UPPER_SNAKE_CASE` cho giá trị enum (`OWNER`, `IN_PROGRESS`, `PENDING_CUSTOMER`, `PUBLIC`, `INTERNAL`).
+* **Enum & Hằng số nghiệp vụ:** `UPPER_SNAKE_CASE` cho giá trị enum (`ADMIN`, `IN_PROGRESS`, `PENDING_CUSTOMER`, `PUBLIC`, `INTERNAL`).
 * **Lint & Format:**
   * **Backend (ESLint 9, `ecmaVersion: 2024`, ESM):** Cấm biến không dùng (`no-unused-vars`, trừ tham số bắt đầu bằng `_`).
   * **Frontend (Prettier 3.8 + TypeScript strict):** `printWidth: 100`, `singleQuote: true`, parser `angular` cho `*.html`. Kiểm tra trước khi commit bằng `pnpm check`.
@@ -44,11 +44,13 @@
 
 ---
 
-## 4. Quy tắc Bảo mật Cấu hình & Quản lý Mã nguồn
+## 4. Quy tắc Bảo mật Cấu hình & Git Workflow (`local/`)
 
 * **Bảo mật cấu hình:** Không hard-code mật khẩu, `JWT_SECRET` hoặc chuỗi kết nối DB; chỉ đọc qua `src/configs/env.js` và khai báo mẫu trong `.env.example`. Không commit `.env`, `node_modules/`, `dist/`, `.angular/`.
-* **Phạm vi thực hiện:** Đồ án do một sinh viên, Tô Quang Tường (MSSV 170124299), thực hiện. Mã nguồn, báo cáo và lịch sử cập nhật được quản lý trong repository đồ án duy nhất.
-* **Quy trình kiểm tra:** Kiểm tra `git status` và chạy `pnpm check` trước khi commit/push.
+* **Phạm vi làm việc (`local/.ai/rules/working-rules.md`):**
+  * Công việc phát triển hằng ngày chỉ thực hiện trong thư mục `local/` trên nhánh `local`.
+  * Repository gốc và nhánh `master` chỉ dành cho báo cáo tiến độ/nộp bài khi được chủ dự án duyệt.
+  * Kiểm tra `git status` và chạy `pnpm check` trước khi commit/push.
 * **Quy ước Commit Message (khuyến nghị):** Sử dụng Conventional Commits ngắn gọn, rõ ràng theo phân hệ:
   * `feat(tickets): ...` — Thêm tính năng mới
   * `fix(auth): ...` — Sửa lỗi

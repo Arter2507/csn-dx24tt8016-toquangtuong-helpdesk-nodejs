@@ -8,7 +8,7 @@ export const roles = ['ADMIN', 'DISPATCHER', 'TECHNICIAN', 'USER'];
 export function accounts() {
   const localRows = new Map();
   try {
-    for (const line of readFileSync(new URL('../../README.accounts.local.md', import.meta.url), 'utf8').split(/\r?\n/)) {
+    for (const line of readFileSync(new URL('../../../../../README.accounts.local.md', import.meta.url), 'utf8').split(/\r?\n/)) {
       const [role, , login, , password] = line.split('|').slice(1, -1)
         .map(field => field.trim().replace(/^`|`$/g, ''));
       const key = role?.split(' ')[0];

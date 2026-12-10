@@ -1,6 +1,6 @@
 # Trạm Hỗ Trợ — đặc tả hệ thống theo mã nguồn ngày 04/12/2026
 
-**Phạm vi và thời điểm.** Tài liệu đối chiếu trạng thái mã nguồn ngày 06/12/2026. Nội dung mô tả hành vi được triển khai trong backend, frontend, Prisma schema và migrations; không hàm ý mọi môi trường đã áp dụng cùng phiên bản schema. API được thống kê từ các router Express; cấu trúc dữ liệu dựa trên Prisma schema và migrations.
+**Phạm vi và thời điểm.** Đối chiếu mã nguồn đang có trong thư mục `local/` tại ngày 04/12/2026, gồm thay đổi chưa commit. Đây là mô tả cách ứng dụng được lập trình để hoạt động, không khẳng định mọi môi trường đã triển khai cùng phiên bản schema. API được thống kê từ router Express hiện tại; cấu trúc dữ liệu dựa trên Prisma schema và migrations đang có.
 
 **Tổng quan hiện tại.** Hệ thống có hai giao diện Angular là cổng trợ giúp và không gian tác nghiệp. Backend Express phục vụ API cho ticket, điều phối, IAM/tổ chức, danh mục, SLA, tri thức, live support, chat nội bộ, task, thông báo/email, báo cáo và sao lưu. MySQL là nguồn dữ liệu vận hành; Node.js còn chạy các job định kỳ phục vụ SLA, phân công, email và phiên live support. Các mục dưới đây mô tả luồng đang được đăng ký trong mã nguồn hiện tại.
 
@@ -1000,7 +1000,7 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 
 ## 7. Đối chiếu mã nguồn và kịch bản kiểm chứng
 
-Các đường dẫn dưới đây tính từ . Test được liệt kê theo khai báo để truy dấu hành vi; danh sách không chứng nhận kết quả chạy.
+Các đường dẫn dưới đây tính từ local/. Test được liệt kê theo khai báo để truy dấu hành vi; danh sách không chứng nhận kết quả chạy.
 
 ### categories.test.js
 
@@ -1042,7 +1042,7 @@ Các đường dẫn dưới đây tính từ . Test được liệt kê theo kh
 
 - **accounts** — `accounts.routes.js`, `profile.routes.js`.
 - **auth** — `auth.repository.js`, `auth.routes.js`, `username.js`.
-- **backups** — `backup-data.js`, `backup.routes.js`, `backup.service.js`, `maintenance.js`, `restore.js`.
+- **backups** — `backup-data.js`, `backup.routes.js`, `backup.service.js`, `maintenance.js`, `restore.js`, `restore-foreign-keys.js`.
 - **categories** — `category.controller.js`, `category.routes.js`, `category.service.js`, `category.validator.js`, `demo.repository.js`, `hierarchy.js`, `mysql.repository.js`.
 - **knowledge** — `article-excerpt.js`, `content-types.js`, `routes.js`, `search.js`.
 - **live-support** — `bot-scenarios.js`, `live-support.routes.js`, `live-support.service.js`, `scenario.routes.js`, `scenarios.json`.
@@ -1185,7 +1185,7 @@ Bảng này đọc từ cả CREATE TABLE và ALTER TABLE trong tram-ho-tro-sche
 
 ### Dữ liệu kho tri thức khởi tạo
 
-Docker nhập 60 bài vào MySQL từ [dataset FAQ](../../src/backend/data/it-helpdesk-faq.json). Bộ Tin tức & Hướng dẫn nhập thêm 30 bài, giữ ngày xuất bản, tác giả, từ khóa, nguồn và ghim bài khẩn cấp. Hai bộ giữ mã bài gốc làm khóa nhập lại. Help Center tìm theo mã lỗi và từ khóa. Bot dùng cùng chỉ mục để gợi ý bài đã xuất bản. Tìm hiểu thêm về [cấu trúc dữ liệu](DATABASE_DESIGN.md).
+Docker nhập 60 bài vào MySQL từ [dataset FAQ](../../../../src/backend/data/it-helpdesk-faq.json). Bộ Tin tức & Hướng dẫn nhập thêm 30 bài, giữ ngày xuất bản, tác giả, từ khóa, nguồn và ghim bài khẩn cấp. Hai bộ giữ mã bài gốc làm khóa nhập lại. Help Center tìm theo mã lỗi và từ khóa. Bot dùng cùng chỉ mục để gợi ý bài đã xuất bản. Tìm hiểu thêm về [cấu trúc dữ liệu](DATABASE_DESIGN.md).
 
 
 ## 10. Ghi chú cập nhật so với bản mô tả cũ
@@ -1195,3 +1195,7 @@ Docker nhập 60 bài vào MySQL từ [dataset FAQ](../../src/backend/data/it-he
 - Nghiệp vụ ticket có endpoint riêng cho phân công, chuyển tuyến, triage, phân loại, chuyển trạng thái, tạm dừng SLA và phản hồi. PATCH tổng quát ticket bị chặn ở chế độ MySQL.
 - Task, live support, chat nội bộ, vai trò truy cập tùy chỉnh, loại nội dung tri thức, báo cáo và job phân công tự động đều có mã backend và giao diện riêng trong snapshot hiện tại.
 - Các màn hình, API và mô hình DB trong tài liệu này phản ánh mã nguồn trên đĩa. Cần áp dụng migration tương ứng trên môi trường triển khai trước khi dùng làm sơ đồ mô tả một database cụ thể.
+
+## Phục hồi toàn hệ thống
+
+Người vận hành dùng `setup/disaster-recovery.mjs` để lưu toàn bộ schema MySQL, tài khoản, phiên, cấu hình Compose và các volume tệp vào gói mã hóa. Luồng phục hồi kiểm tra tất cả khóa ngoại trên schema thử trước khi ghi vào schema ứng dụng trống. Gói ZIP trên web vẫn dùng cho dữ liệu nghiệp vụ tại chỗ.

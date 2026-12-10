@@ -2,7 +2,7 @@
 
 ## 1. Đồng hồ cam kết trên Trạm Hỗ Trợ
 
-SLA nội bộ đặt hai cam kết cho mỗi phiếu. **FRT** là hạn phản hồi đầu tiên của con người. **RT** là hạn xử lý. Chủ sở hữu hoặc quản trị viên vào **Cài đặt → Thời hạn hỗ trợ (SLA)** để chọn lịch, ngày nghỉ và thời lượng cho mỗi mức ưu tiên. Có thể đặt bộ mục tiêu riêng cho nhóm Ưu tiên phục vụ. Bật SLA sau khi đơn vị đã bố trí được ca trực tương ứng. Cấu hình đã lưu được giữ nguyên khi nâng cấp. Các mục tiêu trong phần 2 là bộ mặc định cho tổ chức chưa có cấu hình.
+SLA nội bộ đặt hai cam kết cho mỗi phiếu. **FRT** là hạn phản hồi đầu tiên của con người. **RT** là hạn xử lý. Quản trị viên vào **Cài đặt → Thời hạn hỗ trợ (SLA)** để chọn lịch, ngày nghỉ và thời lượng cho mỗi mức ưu tiên. Có thể đặt bộ mục tiêu riêng cho nhóm Ưu tiên phục vụ. Bật SLA sau khi đơn vị đã bố trí được ca trực tương ứng. Cấu hình đã lưu được giữ nguyên khi nâng cấp. Các mục tiêu trong phần 2 là bộ mặc định cho tổ chức chưa có cấu hình.
 
 | Tình huống | Cách tính | Hiển thị |
 | --- | --- | --- |
@@ -62,8 +62,8 @@ Các mục tiêu RTO và RPO cần được đơn vị phê duyệt trước khi
 
 ## 4. Cảnh báo, tăng cấp và xử lý vi phạm
 
-1. **Cảnh báo gần hạn.** Khi còn 25% thời lượng, hệ thống gửi thông báo trong ứng dụng tới chuyên viên phụ trách. Với P1/P2, Owner và Admin cùng nhận để điều phối nguồn lực. Mỗi hạn chỉ sinh một cảnh báo cùng loại.
-2. **Tăng cấp chức năng và quản lý.** P1 chưa tiến triển sau 30 phút hoặc P2 sau 60 phút cần được điều phối viên xem lại và bàn giao đội chuyên môn cấp cao hơn. Hệ thống tự cảnh báo Owner, Admin và chuyên viên khi quá hạn. Việc tự chuyển Tier 2/Tier 3 cần tổ chức cấu hình đội trực và quyền nhận phiếu trước khi bật tự động.
+1. **Cảnh báo gần hạn.** Khi còn 25% thời lượng, hệ thống gửi thông báo trong ứng dụng tới chuyên viên phụ trách. Với P1/P2, Admin cùng nhận để điều phối nguồn lực. Mỗi hạn chỉ sinh một cảnh báo cùng loại.
+2. **Tăng cấp chức năng và quản lý.** P1 chưa tiến triển sau 30 phút hoặc P2 sau 60 phút cần được điều phối viên xem lại và bàn giao đội chuyên môn cấp cao hơn. Hệ thống tự cảnh báo Admin và chuyên viên khi quá hạn. Việc tự chuyển Tier 2/Tier 3 cần tổ chức cấu hình đội trực và quyền nhận phiếu trước khi bật tự động.
 3. **Xác minh ngoại lệ.** Đối soát lịch hỗ trợ, ngày nghỉ và nhật ký tạm dừng. Kiểm tra lý do, thời điểm bắt đầu, kết thúc và người ghi nhận. Giữ nguyên vi phạm đã xảy ra trước mốc tạm dừng.
 4. **Phân tích nguyên nhân gốc.** Với vi phạm P1/P2, tập hợp dòng thời gian, ảnh hưởng, biện pháp khôi phục và nguyên nhân bằng 5-Whys. Hoàn tất RCA trong 24 giờ với P1 và 48 giờ với P2. Chỉ định người phụ trách và ngày kiểm tra hiệu lực của từng biện pháp.
 5. **Biện pháp khắc phục.** Với SLA nội bộ, lập biên bản, đánh giá KPI theo quy định nhân sự sau xác minh và cân nhắc sửa quy trình, đào tạo hoặc bổ sung hạ tầng. Với hợp đồng bên ngoài, tín dụng dịch vụ, giờ hỗ trợ bổ sung hoặc quyền chấm dứt chỉ áp dụng theo điều khoản đã ký. Trạm Hỗ Trợ dùng các bước tăng cấp chức năng và RCA như quy trình vận hành có người chịu trách nhiệm.

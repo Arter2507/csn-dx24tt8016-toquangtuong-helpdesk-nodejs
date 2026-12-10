@@ -4,16 +4,16 @@
 ## 1. Thông tin phiên kiểm thử
 
 
-Ứng dụng Trạm Hỗ Trợ v1.3.0, mã nguồn dự án. Phiên trình duyệt chạy ngày 5 tháng 12, 2026 (múi giờ Việt Nam). Frontend Angular và API Express chạy qua Docker Compose, dữ liệu nghiệp vụ nằm trong bản sao MySQL 8.4 riêng. Các vai trò Admin, Điều phối, Kỹ thuật và Nhân viên đều dùng tài khoản đã tồn tại trong bản sao. Máy chủ SMTP loopback không chuyển tiếp thư ra Internet.
+Ứng dụng Trạm Hỗ Trợ v1.3.0. Phiên trình duyệt chạy ngày 5 tháng 12, 2026 (múi giờ Việt Nam). Frontend Angular và API Express chạy qua Docker Compose, dữ liệu nghiệp vụ nằm trong bản sao MySQL 8.4 riêng. Các vai trò Admin, Điều phối, Kỹ thuật và Nhân viên đều dùng tài khoản đã tồn tại trong bản sao. Máy chủ SMTP loopback không chuyển tiếp thư ra Internet.
 
-Môi trường quan sát được gồm Edge 158.0.4370.61, Docker Engine 29.10.1, MySQL 8.4.13 và Node v26.13.1. Máy chủ QA chạy tại http://127.0.0.1:4301. Bộ kết quả này phản ánh phiên kiểm thử ngày 05/12/2026 trên bản dựng Docker QA riêng. Kết quả mô tả đúng phiên chạy đó; chưa chạy lại bộ kiểm thử cho các thay đổi được ghi nhận ngày 06/12/2026. [Thông tin môi trường](evidence/integration/runtime.json).
+Môi trường quan sát được gồm Edge 158.0.4370.61, Docker Engine 29.10.1, MySQL 8.4.13 và Node v26.13.1. Máy chủ QA chạy tại http://127.0.0.1:4301. Bản kiểm thử được dựng từ working tree local trên commit nền ff13b85 cùng các thay đổi đang có trong workspace. [Thông tin môi trường](evidence/integration/runtime.json).
 
 | Vai trò | Tài khoản đại diện | Ca đăng nhập | Kết quả |
 | --- | --- | --- | --- |
-| ADMIN | Tài khoản QA riêng | TC_UI_AUTH_04 | Pass |
-| DISPATCHER | Tài khoản QA riêng | TC_UI_AUTH_05 | Pass |
-| TECHNICIAN | Tài khoản QA riêng | TC_UI_AUTH_06 | Pass |
-| USER | Tài khoản QA riêng | TC_UI_AUTH_07 | Pass |
+| ADMIN | Hà Minh Phương | TC_UI_AUTH_04 | Pass |
+| DISPATCHER | Nguyễn Thị Ngọc Mai | TC_UI_AUTH_05 | Pass |
+| TECHNICIAN | Trần Minh Khang | TC_UI_AUTH_06 | Pass |
+| USER | Phạm Hoàng Anh Duy | TC_UI_AUTH_07 | Pass |
 
 Phương pháp và điều kiện tái lập xem tại [hướng dẫn chạy](README.md). Đối chiếu từng ca tại [Test Cases](TEST_CASES.md) hoặc [CSV](test_cases.csv).
 
@@ -280,7 +280,7 @@ Ca TC_UI_VIEW_10 · 1440×900. [21-bao-cao-va-thong-ke.png](evidence/ui_passed/2
 
 ### DEF-01 · Phạm vi xem phiếu trong SRS lệch với hàng đợi hiện hành
 
-API /api/v1/tickets/61 trả HTTP 200 cho chuyên viên. Phiếu chưa có người xử lý và do người khác tạo. Giao diện đã hiển thị tiêu đề phiếu. SRS ghi chỉ xem phiếu được giao hoặc do chính mình gửi, trong khi README.md mô tả hàng đợi hợp lệ theo đơn vị và chuyên môn. Đây là sai lệch ghi nhận trong lần chạy đầu. [SRS](../specs/SRS_FUNCTIONAL_SPECS.md) · [Log](evidence/error_logs/DEF-01-quyen-xem-hang-doi.json)
+API /api/v1/tickets/61 trả HTTP 200 cho chuyên viên. Phiếu chưa có người xử lý và do người khác tạo. Giao diện đã hiển thị tiêu đề phiếu. SRS ghi chỉ xem phiếu được giao hoặc do chính mình gửi, trong khi README.local.md mô tả hàng đợi hợp lệ theo đơn vị và chuyên môn. Đây là sai lệch ghi nhận trong lần chạy đầu. [SRS](../specs/SRS_FUNCTIONAL_SPECS.md) · [Log](evidence/error_logs/DEF-01-quyen-xem-hang-doi.json)
 
 ![Sai lệch đặc tả quyền xem phiếu trong hàng đợi](evidence/annotated/DEF-01-quyen-xem-hang-doi.png)
 

@@ -2,12 +2,12 @@
 
 Ngày cập nhật **26/11/2026**
 
-| Hạng mục | Công việc thực hiện | Kết quả trong đợt này |
-| --- | --- | --- | --- |
-| Danh mục | Xây dựng form danh mục cha-con và cây dịch vụ; bổ sung migration, kiểm tra vòng lặp và trạng thái cây. | Admin và Owner tạo hoặc chuyển danh mục con; hệ thống giữ nguyên ID và dữ liệu phiếu. |
-| Lịch làm việc | Xây dựng giao diện ca theo ngày, ngày nghỉ và tính thời gian làm việc, bao gồm kiểm tra ca giao nhau. | Lịch dùng giờ Việt Nam, hỗ trợ nhiều ca mỗi ngày và bỏ qua ngày nghỉ đã nhập. |
-| Quy tắc SLA | Xây dựng giao diện mục tiêu, nhóm trong hồ sơ và lưu chính sách gắn thời hạn vào phiếu. | Hỗ trợ bốn mức ưu tiên và hai nhóm thời hạn. |
-| Kiểm thử | Kiểm tra đăng nhập, cây tổ chức, phiếu mới, SLA, MySQL, quyền, sao lưu và khôi phục. | Dùng dữ liệu thử cục bộ cho các thao tác ghi. |
+| Mốc | Hạng mục thực hiện | Kết quả trong đợt này |
+| --- | --- | --- |
+| Danh mục | Form danh mục cha và cây dịch vụ, đường dẫn trên phiếu / Migration, kiểm tra vòng lặp và trạng thái cây | Admin tự tạo hoặc chuyển danh mục con, hệ thống giữ nguyên ID và dữ liệu phiếu. |
+| Lịch làm việc | Giao diện ca theo ngày và ngày nghỉ / Kiểm tra ca giao nhau và tính thời gian làm việc | Lịch dùng giờ Việt Nam. Có nhiều ca một ngày và bỏ qua ngày nghỉ đã nhập. |
+| Quy tắc SLA | Giao diện mục tiêu và nhóm trong hồ sơ nhân sự / Lưu chính sách và gắn hai thời hạn trên phiếu | Hỗ trợ bốn mức ưu tiên và hai nhóm thời hạn. |
+| Nghiệm thu | Đăng nhập, cây tổ chức, phiếu mới và khung SLA / MySQL, quyền, sao lưu và khôi phục | Dùng dữ liệu riêng khi kiểm tra các thao tác ghi. |
 
 ## Cách dùng
 

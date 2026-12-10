@@ -1,6 +1,6 @@
 # Kiến trúc Hệ thống (System Architecture) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `src/backend/src/app.js`, `src/backend/src/server.js`, `src/frontend/src/app/app.config.ts`, `docker/compose.prod.yaml`, `docker/Caddyfile`.
+> **Nguồn đối chiếu:** `local/src/backend/src/app.js`, `local/src/backend/src/server.js`, `local/src/frontend/src/app/app.config.ts`, `local/docker/compose.prod.yaml`, `local/docker/Caddyfile`.
 
 ---
 
@@ -8,7 +8,7 @@
 
 Hệ thống áp dụng kiến trúc **Client–Server tách biệt** (Angular SPA + Express REST API) giao tiếp qua cùng origin (Proxy trong Dev, Caddy Reverse Proxy trong Production) để đảm bảo cookie `SameSite=Strict` hoạt động an toàn.
 
-Angular có hai cổng điều hướng từ v1.3.0. Help Center (`/`) phục vụ tra cứu nội bộ và yêu cầu cá nhân sau đăng nhập. Management Portal (`/admin-management`) phục vụ điều phối và xử lý nghiệp vụ theo quyền. Hai cổng dùng chung phiên, API, MySQL và các biểu mẫu phiếu. [Sitemap và luồng người dùng](../../documents/markdown/giao-dien-v1.3.0.md)
+Angular có hai cổng điều hướng từ v1.3.0. Help Center (`/`) phục vụ tra cứu nội bộ và yêu cầu cá nhân sau đăng nhập. Management Portal (`/admin-management`) phục vụ điều phối và xử lý nghiệp vụ theo quyền. Hai cổng dùng chung phiên, API, MySQL và các biểu mẫu phiếu. [Sitemap và luồng người dùng](../../markdown/giao-dien-v1.3.0.md)
 
 MySQL khởi tạo bằng migration Prisma. Bảng knowledge_articles chứa FAQ và bài hướng dẫn có ngày xuất bản, hai SQL view phục vụ tra cứu theo loại. API kiểm tra thành viên và quyền khi đọc, ghi hoặc mở ảnh theo bài. Cấu hình SMTP theo tổ chức được dùng cho lời mời kích hoạt và gửi thông báo qua hàng đợi. Bốn vai trò chính là ADMIN, DISPATCHER, TECHNICIAN và USER. [Cấu trúc dữ liệu](DATABASE_DESIGN.md) · [Vai trò và phạm vi](../guidelines/SECURITY_AND_RBAC_MATRIX.md)
 

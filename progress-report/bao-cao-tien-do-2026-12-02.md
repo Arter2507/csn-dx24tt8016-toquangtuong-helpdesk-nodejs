@@ -15,7 +15,7 @@
 - Quản lý phiếu bổ sung nhóm thư mục theo danh mục, đơn vị hoặc thời gian; hỗ trợ ghim, bí danh và màu tùy chỉnh theo tài khoản.
 - Báo cáo quản trị hỗ trợ bộ lọc thời gian và nghiệp vụ, nhóm theo danh mục/chuyên viên/SLA/đơn vị, xem chi tiết, xuất CSV/bảng tính và in.
 - Drawer phiếu tích hợp hội thoại, ghi chú nội bộ theo quyền, trạng thái hết hạn, thao tác nhanh và tạo hướng dẫn từ phiếu đã hoàn tất.
-- Phân quyền bổ sung quyền phân công cho Owner/Admin và áp dụng phạm vi chuyên môn cùng đơn vị khi truy vấn, phân công và xử lý phiếu.
+- Phân quyền bổ sung quyền phân công cho quản trị viên và áp dụng phạm vi chuyên môn cùng đơn vị khi truy vấn, phân công và xử lý phiếu.
 - Bàn làm việc tác vụ bổ sung checklist, hạn xử lý, nhắc hạn cá nhân, phân trang cho bảng/Kanban và vùng mở rộng sự kiện lịch.
 - Kho tri thức bổ sung cấu trúc quy trình nội dung và liên kết tạo hướng dẫn từ phiếu.
 - Cơ cấu tổ chức, danh mục và thiết lập đánh số được cập nhật; schema SQL/Prisma và các migration đi kèm phản ánh thay đổi tác vụ, nhắc hạn và quy trình tri thức.

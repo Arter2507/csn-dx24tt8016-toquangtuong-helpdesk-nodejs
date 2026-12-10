@@ -12,7 +12,7 @@
 
 ## Chạy lại
 
-Chạy các lệnh từ thư mục gốc của mã nguồn dự án. Bộ kiểm thử ghi bản ghi nghiệp vụ, vì vậy hãy dùng một bản sao MySQL riêng cho QA. Không trỏ biến QA_BASE_URL vào cơ sở dữ liệu đang dùng. Bộ test mặc định trỏ vào Docker QA trên http://127.0.0.1:4301. Các vai trò là ADMIN, DISPATCHER, TECHNICIAN và USER. Chương trình đọc tệp biến môi trường QA_*_LOGIN và QA_*_PASSWORD đang bỏ qua trong Git hoặc nhận cặp biến QA_<ROLE>_LOGIN và QA_<ROLE>_PASSWORD. Không lưu bí mật vào Postman Environment phát hành.
+Chạy các lệnh từ thư mục gốc dự án. Bộ kiểm thử ghi bản ghi nghiệp vụ, vì vậy hãy dùng một bản sao MySQL riêng cho QA. Không trỏ biến QA_BASE_URL vào cơ sở dữ liệu đang dùng. Bộ test mặc định trỏ vào Docker QA trên http://127.0.0.1:4301. Các vai trò là ADMIN, DISPATCHER, TECHNICIAN và USER. Chương trình đọc tệp README.accounts.local.md đang bỏ qua trong Git hoặc nhận cặp biến QA_<ROLE>_LOGIN và QA_<ROLE>_PASSWORD. Không lưu bí mật vào Postman Environment phát hành.
 
 Ví dụ tạo bản sao trên PowerShell 7.4 trở lên. Các container MySQL gốc và QA cần cùng phiên bản tương thích. Bước xóa cấu hình SMTP chỉ chạy trong container QA để kiểm thử không gửi thư ra địa chỉ thật. Nếu dự án gốc có cấu hình SMTP qua biến môi trường, cung cấp tệp cấu hình riêng cho QA với các biến SMTP để trống. Giữ bản sao này trên máy cục bộ.
 
@@ -38,16 +38,16 @@ Chạy các bộ test. Microsoft Edge là trình duyệt mặc định. Có th�
     $env:QA_BASE_URL = 'http://127.0.0.1:4301'
     $env:QA_ALLOW_WRITES = '1'
     $env:QA_SMTP_LOOPBACK = '1'
-    npm --prefix thesis/refs/docs/testing/automation run test
-    npm --prefix thesis/refs/docs/testing/automation run api
-    npm --prefix thesis/refs/docs/testing/automation run validation
+    npm run test:e2e
+    npm run test:api
+    npm run test:validation
     node thesis/refs/docs/testing/automation/capture-report.mjs
     node thesis/refs/docs/testing/automation/annotate-evidence.mjs
-    node thesis/refs/docs/testing/automation/write-report.mjs
+    npm run test:report
 
 Newman tự dùng kho cookie của Postman Runtime sau khi đăng nhập. Máy chủ cấp cookie HttpOnly cho phiên. Báo cáo lưu mã trạng thái, thời gian phản hồi, mã truy vết yêu cầu và tên các điều kiện kiểm tra. Tệp tạm của Newman chứa dữ liệu chạy đầy đủ và được dọn khi lệnh kết thúc. Khi chạy trực tiếp trong Postman, nhập collection và environment, bổ sung biến đăng nhập và một runId duy nhất gồm chữ hoặc số, sau đó chạy collection theo thứ tự.
 
-Bộ tích hợp backend dùng schema kiểm thử tự tạo riêng và SMTP loopback nhận thư thật qua TCP. [Cách chạy bộ test của repo](../../src/README.md#kiểm-thử-thông-qua-docker).
+Bộ tích hợp backend dùng schema kiểm thử tự tạo riêng và SMTP loopback nhận thư thật qua TCP. [Cách chạy bộ test của repo](../../../../src/README.md#kiểm-thử-thông-qua-docker).
 
 Muốn chạy một nhóm ca, dùng npm --prefix thesis/refs/docs/testing/automation run test -- --grep 'TC_UI_KB'. Lượt chạy mới thay thế bộ kết quả UI trước đó. Chạy đủ các nhóm một lần trước khi xuất báo cáo chính thức.
 

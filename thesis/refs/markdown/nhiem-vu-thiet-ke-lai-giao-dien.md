@@ -1,6 +1,6 @@
 # Nhiệm vụ thiết kế lại giao diện quản trị Trạm Hỗ Trợ
 
-Ngày cập nhật **26/11/2026** · Trạng thái **Đã triển khai và kiểm thử trên môi trường phát triển** · Bản đối chiếu `f205d9d`.
+Ngày cập nhật **26/11/2026** · Trạng thái **Đã triển khai và kiểm thử trên local** · Bản đối chiếu `f205d9d`.
 
 Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc đánh số phiếu. Ba ảnh kế tiếp gợi ý cách thay đổi thanh thao tác của bảng khi chọn dòng. Ảnh cuối tham chiếu bảng cây cho cơ cấu tổ chức. Áp dụng các luồng thao tác này với màu sắc, kiểu chữ, biểu tượng, bố cục và nội dung của Trạm Hỗ Trợ.
 
@@ -9,24 +9,24 @@ Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc
 | Mã | Kết quả kiểm tra |
 | --- | --- |
 | UI-01 | Bốn nhóm Cài đặt chung xếp hai cột cân hàng khi đủ chỗ và một cột ở vùng nội dung hẹp. Edge kiểm tra ở 1440, 1280, 1024, 768 và 390 px, có thu gọn thanh bên và tải lại tùy chọn giao diện. |
-| UI-02 | Chủ sở hữu lưu và đọc lại cả bốn quy tắc trong form từng dòng ở 390 và 1024 px. Form báo lỗi giá trị không hợp lệ và giữ bản nháp khi mô phỏng API từ chối lưu. Mốc 1024 px mô phỏng chiều rộng CSS của màn hình 1280 px khi zoom 125%. |
+| UI-02 | Quản trị viên lưu và đọc lại cả bốn quy tắc trong form từng dòng ở 390 và 1024 px. Form báo lỗi giá trị không hợp lệ và giữ bản nháp khi mô phỏng API từ chối lưu. Mốc 1024 px mô phỏng chiều rộng CSS của màn hình 1280 px khi zoom 125%. |
 | UI-03 | Edge kiểm tra tìm trực tiếp theo mã một phần, lọc loại, cỡ trang, chọn 0/1/nhiều dòng, chặn gộp khác loại, đổi người phụ trách, gộp và xóa mềm qua menu. MySQL kiểm tra xung đột phiên bản. |
-| UI-04 | Edge kiểm tra hủy xác nhận ở Danh mục, khóa và mở khóa Nhân sự, chặn Quản trị viên chọn Chủ sở hữu. API kiểm tra cả lô trước khi thay đổi và giữ tham chiếu phiếu sau khi ngưng sử dụng. |
-| UI-05 | Bảng cây mở và thu gọn được bằng bàn phím. Tìm theo mã giữ các nhánh tổ tiên. Chủ sở hữu thêm đơn vị con và Quản trị viên xem cơ cấu. Giao diện ở 390 px giữ tên, mã và trạng thái. |
+| UI-04 | Edge kiểm tra hủy xác nhận ở Danh mục, khóa và mở khóa Nhân sự, chặn Quản trị viên sửa, khóa tài khoản ngang cấp. API kiểm tra cả lô trước khi thay đổi và giữ tham chiếu phiếu sau khi ngưng sử dụng. |
+| UI-05 | Bảng cây mở và thu gọn được bằng bàn phím. Tìm theo mã giữ các nhánh tổ tiên. Quản trị viên thêm đơn vị con và xem cơ cấu. Giao diện ở 390 px giữ tên, mã và trạng thái. |
 | IAM-02 | MySQL xác nhận phòng ban cũ trùng tên được gắn chung đơn vị và hồ sơ trống giữ trạng thái chưa gán. API chặn mã trùng, vòng lặp và việc gán mới vào đơn vị đã ngưng sử dụng. |
 | UI-06 | Edge chạy bốn vai trò và lưu ảnh Cài đặt sáng/tối, form đánh số, cơ cấu và trạng thái chọn phiếu. Build, kiểm tra định dạng và kiểm thử MySQL đã qua. Bundle đầu khoảng 519 kB so với ngưỡng cảnh báo 500 kB. |
 
-## Kế hoạch thực hiện cá nhân
+## Phân công
 
-| Mã | Nhiệm vụ do sinh viên thực hiện | Ưu tiên và phụ thuộc |
+| Mã | Nhiệm vụ | Ưu tiên và phụ thuộc |
 | --- | --- | --- |
 | UI-01 | Cân lại bố cục Cài đặt chung | Cao |
-| UI-02 | Sửa bảng Quy tắc đánh số phiếu bị che nút lưu và kiểm tra API | Cao |
-| UI-03 | Thiết kế trạng thái chọn dòng, thanh thao tác và kiểm tra quyền | Cao |
-| UI-04 | Áp dụng mẫu bảng cho Nhân sự và Danh mục loại phiếu, bổ sung API cần thiết | Sau UI-03 |
+| UI-02 | Sửa bảng Quy tắc đánh số phiếu bị che nút lưu | Cao |
+| UI-03 | Thiết kế trạng thái chọn dòng và thanh thao tác bảng phiếu | Cao |
+| UI-04 | Áp dụng mẫu bảng cho Nhân sự và Danh mục loại phiếu | Sau UI-03 |
 | UI-05 | Thiết kế bảng cây cho Cơ cấu tổ chức | Sau UI-01 |
-| IAM-02 | Mô hình đơn vị trực thuộc và dữ liệu cây phòng ban | Sau UI-05 |
-| UI-06 | Kiểm thử hồi quy, nghiệm thu hai chủ đề màu và các vai trò | Sau UI-01 đến UI-05 |
+| IAM-02 | Mô hình đơn vị trực thuộc và dữ liệu cây phòng ban | Sau khi chốt phạm vi đơn vị, song song UI-05 |
+| UI-06 | Kiểm thử hồi quy và nghiệm thu hai chủ đề màu | Sau UI-01 đến UI-05 |
 
 ## UI-01 · Cài đặt chung
 
@@ -38,7 +38,7 @@ Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc
 
 - Ưu tiên nhìn thấy loại phiếu, bản xem trước và thao tác lưu. Dùng cột ngắn cho số bắt đầu và độ dài mã. Khi không đủ chỗ, mở trình sửa theo dòng hoặc chuyển dòng đang sửa thành form xếp dọc.
 - Giữ xem trước mã khi nhập. Báo lỗi cạnh trường tương ứng và giữ dữ liệu đã nhập khi API từ chối lưu. Sau khi lưu, tải lại và đối chiếu mã xem trước với quy tắc từ API.
-- Nghiệm thu khi Owner có thể lưu từng loại ở 390 px và 1280 px với zoom 125%. Admin và các vai trò khác giữ đúng quyền hiện hành.
+- Nghiệm thu khi Admin có thể lưu từng loại ở 390 px và 1280 px với zoom 125%. Admin và các vai trò khác giữ đúng quyền hiện hành.
 
 ## UI-03 · Thanh công cụ và trạng thái chọn phiếu
 
@@ -56,7 +56,7 @@ Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc
 ## UI-04 · Nhân sự và Danh mục
 
 - Dùng mẫu thanh công cụ và cột thao tác chung. Khi chọn hợp lệ, hiển thị **Sử dụng** hoặc **Ngưng sử dụng** cho danh mục, **Mở khóa** hoặc **Khóa tài khoản** cho nhân sự. Giữ tham chiếu tới bản ghi đã ngưng sử dụng trong lịch sử phiếu.
-- API cần kiểm tra toàn bộ lựa chọn trước khi cập nhật. Owner quản lý từ Admin trở xuống. Admin chỉ quản lý Technician và User. Khi chọn lẫn tài khoản cấp trên hoặc ngang cấp, hiển thị lý do và giữ nguyên cả lô.
+- API cần kiểm tra toàn bộ lựa chọn trước khi cập nhật. Quản trị viên quản lý hồ sơ cấp dưới. Khi chọn lẫn tài khoản cấp trên hoặc ngang cấp, hiển thị lý do và giữ nguyên cả lô.
 - Nghiệm thu thao tác từng dòng và nhiều dòng, chọn lẫn quyền, hủy xác nhận, thử lại khi lỗi và đăng nhập bằng tài khoản đã bị khóa.
 
 ## UI-05 · Bảng cây Cơ cấu tổ chức
@@ -73,6 +73,6 @@ Hai ảnh đầu ghi nhận lỗi bố cục ở Cài đặt chung và Quy tắc
 ## UI-06 · Nghiệm thu
 
 - So sánh trước và sau trên Edge ở 1440, 1280, 768 và 390 px, thêm ca zoom 125%. Chạy chế độ sáng/tối và VI/EN. Ghi hình các trạng thái chưa chọn, chọn một, chọn nhiều và mở/thu gọn cây bằng dữ liệu rà soát của Trạm Hỗ Trợ.
-- Thử Owner, Admin, Technician và User. Đối chiếu kết quả thao tác qua API và dữ liệu MySQL thử. Mỗi hạng mục hoàn thành khi tiêu chí đạt và có ảnh hoặc kết quả kiểm thử tương ứng.
+- Thử Admin, Dispatcher, Technician và User. Đối chiếu kết quả thao tác qua API và dữ liệu MySQL thử. Mỗi hạng mục hoàn thành khi tiêu chí đạt và có ảnh hoặc kết quả kiểm thử tương ứng.
 
-[Báo cáo ngày 28/11/2026](../../progress-report/bao-cao-tien-do-2026-11-28.md) · [Kế hoạch tiến độ](tram-ho-tro-tien-do-va-phan-cong.md) · [Thiết kế IAM/RBAC](ke-hoach-iam-rbac.md)
+[Báo cáo bản đối chiếu](../../../progress-report/bao-cao-tien-do-2026-12-10.md) · [Thiết kế IAM/RBAC](ke-hoach-iam-rbac.md)

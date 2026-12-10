@@ -1,6 +1,6 @@
 # Ma trận Phân quyền & Bảo mật (Security & RBAC Matrix) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu thực tế:** `src/backend/src/modules/organizations/permissions.js`, `src/backend/src/modules/tickets/ticket-access.js`, `src/backend/src/app.js`, `src/frontend/src/app/app.routes.ts`, `src/frontend/src/app/core/auth/session.ts`.
+> **Nguồn đối chiếu thực tế:** `local/src/backend/src/modules/organizations/permissions.js`, `local/src/backend/src/modules/tickets/ticket-access.js`, `local/src/backend/src/app.js`, `local/src/frontend/src/app/app.routes.ts`, `local/src/frontend/src/app/core/auth/session.ts`.
 
 ---
 
@@ -74,7 +74,7 @@ Ký hiệu: **✅** Được phép · **🔒** Giới hạn theo sở hữu/ph�
 | Báo cáo toàn tổ chức (`/admin-management/reports`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Sao lưu, Lập lịch & Khôi phục (`/backups*`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 
-Phiên chat trực tiếp chỉ mở cho thành viên. Người gửi xem phiên của mình. Tổng đài viên thấy hàng đợi và chỉ đọc nội dung sau khi tiếp nhận phiên. Lịch sử của phiên đã chuyển thành phiếu sử dụng cùng quyền đọc với phiếu.
+Phiên chat trực tiếp chỉ mở cho thành viên. Người gửi xem phiên của mình. Quản trị viên và điều phối viên có quyền phù hợp được xem hàng đợi và nhận phiên trong tổ chức. Chỉ người đã tiếp nhận được mở bản nháp hoặc tạo phiếu từ phiên đang xử lý. Lịch sử phiên đã chuyển thành phiếu sử dụng cùng quyền đọc với phiếu.
 
 ---
 

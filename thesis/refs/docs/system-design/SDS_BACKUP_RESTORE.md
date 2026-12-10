@@ -1,21 +1,11 @@
-# Thiết kế hệ thống: Sao lưu và khôi phục
+# Thiết kế sao lưu và phục hồi
 
-## Luồng sao lưu
+## ZIP nghiệp vụ
 
-API sao lưu thu thập dữ liệu từ repository và tệp trong `UPLOAD_DIR`, tạo archive ZIP và ghi metadata của job. Danh sách/detail trả trạng thái, dung lượng và mốc thời gian cho giao diện.
+Backend thu dữ liệu nghiệp vụ trong một snapshot nhất quán và đóng gói tệp đính kèm. API lưu trạng thái công việc và trả lịch sử, dung lượng cùng thời gian thực hiện. Trong phiên phục hồi, API ghi bản sao dự phòng, chặn ghi, kiểm tra cấu trúc và khóa ngoại rồi cập nhật MySQL trong transaction. Phiên bản phiếu và nhiệm vụ được tăng để phát hiện chỉnh sửa dựa trên dữ liệu cũ.
 
-## Luồng khôi phục
+## Phục hồi toàn hệ thống
 
-1. API tải và kiểm tra archive, schema phiên bản và manifest.
-2. Tạo bản sao dự phòng của trạng thái hiện tại.
-3. Đặt maintenance guard để chặn API ghi trong thời gian phục hồi.
-4. Khôi phục dữ liệu và tệp, ghi kết quả job và tắt maintenance guard.
+`setup/disaster-recovery.mjs` xuất DDL và dữ liệu toàn bộ schema bằng mysqldump, lưu cấu hình Compose và các volume tệp, rồi mã hóa gói với AES-256-GCM. Quá trình phục hồi xác thực gói và kiểm tra bộ migration, nhập thử vào một schema tạm và đối chiếu metadata khóa ngoại với dữ liệu bằng truy vấn MySQL. Sau khi kiểm tra thành công, chương trình nạp vào schema đích trống và phục hồi các volume tệp. Người vận hành chủ động khởi động backend và frontend sau khi rà lại cấu hình môi trường.
 
-## Ranh giới truy cập
-
-Route yêu cầu phiên và quyền quản trị. Job và tệp được truy xuất theo ID đã kiểm tra; dữ liệu archive không được xem như input tin cậy.
-
-## Thành phần
-
-`src/backend/src/modules/backups/`, `src/frontend/src/app/features/backups/`, cấu hình `UPLOAD_DIR`/`BACKUP_DIR`.
-
+[Quy trình vận hành](../../../../docker/disaster-recovery.md)

@@ -6,16 +6,11 @@
 - Sau mỗi 15 giây, backend kiểm tra phiếu sắp đến hạn phản hồi hoặc xử lý. Cảnh báo được tạo một lần cho mỗi mốc hạn trong cửa sổ 30 phút trước hạn. Nếu chưa có chuyên viên đang hoạt động, cảnh báo đến nhóm quản trị. SLA dùng hạn đã tính theo lịch làm việc trong [cấu hình SLA](ke-hoach-danh-muc-dich-vu-sla.md).
 - Trình duyệt mở `GET /api/v1/notifications/stream` bằng phiên đăng nhập. Nếu mất kết nối, hệ thống tải lại hộp thư và kết nối lại. Kết nối có tín hiệu định kỳ để kiểm tra phiên và nhận thông báo từ tiến trình khác.
 
-## Email trạng thái
+## Email đi và kích hoạt nhân sự
 
-| Biến môi trường | Ý nghĩa |
-| --- | --- |
-| `SMTP_HOST`, `SMTP_PORT` | Máy chủ và cổng gửi. Mặc định 587. Cổng 465 dùng TLS ngay khi kết nối. Production yêu cầu STARTTLS trên các cổng khác. |
-| `SMTP_USER`, `SMTP_PASSWORD` | Thông tin đăng nhập nếu relay yêu cầu. |
-| `MAIL_FROM` | Hộp thư gửi đã được hệ thống SMTP cho phép. |
-| `MAIL_LANGUAGE` | `vi` hoặc `en`, mặc định `vi`. |
+Quản trị viên cấu hình máy chủ gửi, tài khoản SMTP, cổng, TLS và địa chỉ gửi tại **Cài đặt → Cấu hình Email (SMTP)**. Có thể kiểm tra kết nối, gửi thử, cấu hình các mẫu theo sự kiện và xem Nhật ký gửi. Mật khẩu SMTP được mã hóa khi lưu ở MySQL. Khi có cấu hình trong ứng dụng, hệ thống dùng SMTP của tổ chức. Cấu hình môi trường phục vụ luồng tương thích khi chưa có cấu hình SMTP riêng.
 
-Đặt các biến trong `docker/.env` khi chạy local hoặc file môi trường riêng của production. Khi có máy chủ SMTP và địa chỉ gửi, thay đổi trạng thái phiếu sẽ đưa email cho người gửi vào hàng đợi MySQL. Hàng đợi tự thử lại tối đa năm lần. Email có mã phiếu, trạng thái và liên kết theo địa chỉ web đã cấu hình. Mẫu nằm trong `src/backend/src/modules/notifications/mail-templates.json`. Sau khi khôi phục ZIP, các email cũ đang chờ được dừng để tránh gửi trạng thái từ dữ liệu đã thay thế.
+Khi gửi lời mời nhân sự, hệ thống cấp liên kết kích hoạt có hiệu lực 24 giờ. Nhân sự đặt mật khẩu lần đầu để kích hoạt tài khoản. Khi gửi mail thất bại, quản trị viên có thể kiểm tra Nhật ký gửi và mời lại. Email nghiệp vụ như thay đổi trạng thái phiếu vào hàng đợi, có cơ chế thử lại và tra cứu kết quả. Sau khi khôi phục ZIP, các email đang chờ từ dữ liệu trước được dừng.
 
 ## Nhận email tạo phiếu
 

@@ -2,7 +2,7 @@
 
 > **Trạng thái:** `[Draft / Planned]` · **Ngày lập:** 27/11/2026 · **Nhánh:** `local`
 >
-> **Phạm vi tích hợp:** Mở rộng trang `/reports` (`src/frontend/src/app/features/overview/reports.html` & `pages.ts`) và bổ sung module khảo sát CSAT gắn với vòng đời Ticket (`RESOLVED` / `CLOSED`).
+> **Phạm vi tích hợp:** Mở rộng trang `/reports` (`local/src/frontend/src/app/features/overview/reports.html` & `pages.ts`) và bổ sung module khảo sát CSAT gắn với vòng đời Ticket (`RESOLVED` / `CLOSED`).
 
 ---
 
@@ -68,7 +68,7 @@ Tất cả chỉ số được tính trên tập phiếu chưa xóa mềm (`arch
 3. **Thời gian giải quyết trung bình (MTTR — Mean Time To Resolution):**
    * Tính trên các phiếu có `resolved_at IS NOT NULL`: trung bình `TIMESTAMPDIFF(MINUTE, created_at, resolved_at)`.
 4. **Bảng xếp hạng Hiệu suất Nhân viên:**
-   * Nhóm theo `assignee_id` (`role IN ('TECHNICIAN', 'ADMIN', 'OWNER')`):
+   * Nhóm theo `assignee_id` (`role IN ('TECHNICIAN', 'ADMIN')`):
      * `closedCount`: Số phiếu đạt `CLOSED` (hoặc `RESOLVED`) trong kỳ.
      * `avgCsat`: `AVG(ticket_csat_ratings.score)` và `csatCount`.
      * `slaComplianceRate`: Tỷ lệ hoàn thành đúng hạn SLA của nhân viên đó.
@@ -80,7 +80,7 @@ Tất cả chỉ số được tính trên tập phiếu chưa xóa mềm (`arch
 
 | Method | Endpoint | Role / Auth | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/tickets/:id/csat` | Owner/Tech/Admin | Xem trạng thái khảo sát & kết quả đánh giá của phiếu |
+| `GET` | `/api/v1/tickets/:id/csat` | Admin/Tech | Xem trạng thái khảo sát & kết quả đánh giá của phiếu |
 | `POST` | `/api/v1/tickets/:id/csat` | `requesterId` | Gửi đánh giá `{ score: 1..5, comment? }` trực tiếp trong phiên đăng nhập |
 | `POST` | `/api/v1/csat/submit` | Public (Token) | Gửi đánh giá qua liên kết email `{ token, score, comment? }` |
 | `GET` | `/api/v1/analytics/overview` | `ADMIN` | Trả về KPI (`totalTickets`, `slaMet`, `slaBreached`, `avgFirstResponseMinutes`, `mttrMinutes`, `avgCsat`) theo `from`, `to`, `unitId`, `categoryId` |
