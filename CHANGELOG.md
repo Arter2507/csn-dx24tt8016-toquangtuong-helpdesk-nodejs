@@ -1,5 +1,10 @@
 # Lịch sử phiên bản Trạm Hỗ Trợ
 
+## 1.6.0 — 12/12/2026
+
+- Nginx phục vụ Angular và chuyển tiếp API cùng origin qua HTTPS. Bổ sung kiểm tra TLS, SMTP và tải kéo dài.
+- Chuẩn hóa hướng dẫn khởi tạo quản trị viên, triển khai và kiểm tra phiên bản.
+
 ## 1.5.0 — 12/12/2026
 
 - Bổ sung lệnh pnpm bench:dev để đo HTML, JavaScript, API trực tiếp và qua proxy, kèm RAM khả dụng.

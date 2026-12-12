@@ -9,7 +9,7 @@ Angular và Express dùng Docker Compose làm môi trường phát triển chung
 | Typecheck và lint | `pnpm check` |
 | Dừng môi trường | `pnpm stop` |
 
-API trong container lắng nghe tại cổng 3000. Frontend dev server lắng nghe tại cổng 4200 và proxy `/api` tới service `backend`. Biến trong `docker/.env` cấu hình MySQL và origin. Dữ liệu, tệp và bản sao ở các volume riêng. Production phục vụ build Angular qua Caddy và dùng URL cùng origin cho API. [Hướng dẫn production](../docker/production.md)
+API trong container lắng nghe tại cổng 3000. Frontend dev server lắng nghe tại cổng 4200 và proxy `/api` tới service `backend`. Biến trong `docker/.env` cấu hình MySQL và origin. Dữ liệu, tệp và bản sao ở các volume riêng. Production phục vụ build Angular qua Nginx và dùng URL cùng origin cho API. [Hướng dẫn production](../docker/production.md)
 
 ## Kiểm thử thông qua Docker
 
@@ -21,8 +21,6 @@ docker compose --env-file docker/.env -f docker/compose.yaml run --rm --no-deps 
 docker compose --env-file docker/.env -f docker/compose.yaml run --rm --no-deps frontend pnpm test --watch=false
 ```
 
-Bộ kiểm thử nhanh API dùng fixture trong bộ nhớ. Ca tích hợp MySQL tạo schema thử riêng với tài khoản có quyền tạo và xóa schema thử. [Kiểm thử nghiệm thu](../thesis/refs/docs/testing/README.md)
+Bộ kiểm thử nhanh API dùng fixture trong bộ nhớ. Ca tích hợp MySQL tạo schema thử riêng với tài khoản có quyền tạo và xóa schema thử. [Tùy chọn kiểm thử MySQL](../thesis/refs/docs/testing/README.md) · [Playwright](../thesis/refs/docs/testing/ui-screenshot-index.md)
 
 [Bản đồ frontend](frontend/readme.map) · [Bản đồ backend](backend/readme.map)
-
-[Quy trình phục hồi toàn hệ thống](../docker/disaster-recovery.md)

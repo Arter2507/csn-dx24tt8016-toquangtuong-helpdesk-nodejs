@@ -1,6 +1,6 @@
 {
   "name": "tram-ho-tro",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Trạm Hỗ Trợ — môi trường phát triển Docker Compose",
   "packageManager": "pnpm@12.16.1",
@@ -15,6 +15,7 @@
     "test:validation": "npm --prefix thesis/refs/docs/testing/automation run validation",
     "test:api": "npm --prefix thesis/refs/docs/testing/automation run api",
     "test:performance": "node thesis/refs/docs/testing/automation/performance.mjs",
-    "test:report": "node thesis/refs/docs/testing/automation/write-report.mjs"
+    "test:report": "node thesis/refs/docs/testing/automation/write-report.mjs",
+    "check:version": "node setup/check-version.mjs"
   }
 }

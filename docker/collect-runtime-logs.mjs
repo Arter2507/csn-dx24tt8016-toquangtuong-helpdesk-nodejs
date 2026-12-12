@@ -28,6 +28,9 @@ function diagnostic(source, text) {
     return text.match(/Changes detected\. Rebuilding|Watch mode enabled|Page reload sent|Component update sent/)[0];
   }
   if (/"msg":"serving initial configuration"/.test(text)) return 'Caddy: serving initial configuration';
+  if (/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2} \[notice\] \d+#\d+: start worker processes$/.test(text)) {
+    return 'Nginx: start worker processes';
+  }
   return text.match(/\b(?:TS|NG)\d{4,5}\b/)?.[0];
 }
 

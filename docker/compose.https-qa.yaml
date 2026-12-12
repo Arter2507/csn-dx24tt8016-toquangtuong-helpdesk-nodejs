@@ -1,0 +1,10 @@
+services:
+  frontend:
+    environment:
+      WEBSOCKET_UPSTREAM: wss-probe:3000
+  wss-probe:
+    image: node:26.13.0-bookworm-slim
+    user: node
+    command: ["node", "/wss-probe.mjs"]
+    volumes:
+      - ../scripts/wss-probe.mjs:/wss-probe.mjs:ro

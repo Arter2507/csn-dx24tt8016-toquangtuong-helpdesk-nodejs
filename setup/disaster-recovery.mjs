@@ -150,7 +150,7 @@ async function backup(work, destination, password) {
     image: config.services.db.image, migrations: await migrationDigest(), settings, createdAt: new Date().toISOString(),
   }), { mode: 0o600 });
   await tar(['-czf', resolve(work, 'deployment.tar.gz'), '-C', root, composeFile,
-    'docker/backend.Dockerfile', 'docker/frontend.Dockerfile', 'docker/Caddyfile',
+    'docker/backend.Dockerfile', 'docker/frontend.Dockerfile', 'docker/nginx',
     'docker/collect-runtime-logs.mjs', 'src/backend/prisma']);
   if (running) await compose(['stop', 'backend']);
   try {

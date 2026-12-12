@@ -17,3 +17,5 @@ uploads/
 *.tmp
 ~$*
 * (AutoRecovered).docx
+/docker/tls/
+/.playwright-cli/

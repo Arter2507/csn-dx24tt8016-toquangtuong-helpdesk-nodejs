@@ -84,3 +84,122 @@ pnpm test:performance
 Dùng `PERF_COMPACT=0` để đo lại dashboard với phản hồi đầy đủ. Lấy timestamp bằng `docker compose -p tram-ho-tro-qa --env-file docker/.env -f docker/compose.yaml logs --timestamps db backend frontend` và tài nguyên bằng `docker stats --no-stream`.
 
 [Mã benchmark](automation/performance.mjs) · [Cấu hình Docker](../../../../docker/README.md)
+## Nghiệm thu cấu hình production ngày 10–11/12/2026
+
+Phép đo dưới đây dùng bản production của Angular, Nginx, Express và MySQL trong Docker Desktop. Môi trường có tên dự án riêng, chứng chỉ tự ký cho localhost và người dùng QA. Các số liệu ngày 07/12 ở trên thuộc một đợt đo khác.
+
+### Bundle Angular
+
+Dùng `ng build --configuration production --stats-json` cho cả hai lần đo. Phân tích `browser-stats.json` theo các gói JS/CSS mà Angular đánh dấu là tải ban đầu. Con số truyền ước tính do Angular in trong log, không gồm ảnh, phông chữ và các gói tải theo route.
+
+| Chỉ số | Trước | Sau |
+| --- | ---: | ---: |
+| Tổng initial, chưa nén | 838,23 kB | 487,98 kB |
+| Tổng initial, truyền ước tính | 197,79 kB | 126,70 kB |
+| main.js, chưa nén | 136,10 kB | 40,48 kB |
+| Phông icon WOFF2 | 134.012 byte | 12.392 byte |
+
+Tổng initial giảm **41,78%**. Trong lần đo trước, các phần lớn gồm từ điển giao diện 190,63 kB, CSS Bootstrap Icons 84,76 kB và Angular Forms 60,91 kB. Các route chức năng dùng `loadComponent`. Từ điển đầy đủ, stylesheet của portal, chuông thông báo và chat tải khi vào chức năng tương ứng. Phông icon chỉ giữ các ký tự dự án sử dụng. Cấu hình hiện giới hạn kích thước initial ở 500 kB và giữ trần cứng 8 kB cho CSS thành phần.
+
+Build production hoàn tất với **0 cảnh báo, 0 lỗi**. Bộ kiểm thử frontend **32/32** đạt. [Số liệu phân tích bundle](evidence/integration/angular-production-bundles-2026-12-10.json)
+
+Có thể chạy lại phép đo với các lệnh sau.
+
+```powershell
+pnpm -C src/frontend exec ng build --configuration production --stats-json --output-path ../../.tmp/bundle-after
+node scripts/analyze-angular-bundle.mjs .tmp/bundle-before .tmp/bundle-after
+```
+
+### HTTPS, cookie và realtime
+
+Nginx chuyển HTTP sang HTTPS bằng mã 308 và trả HTTP 200 khi mở URL SPA trực tiếp. Script Node kiểm chứng chứng chỉ localhost, hai cookie có `Secure`, `HttpOnly`, `SameSite=Strict` và request ghi mang origin khác trả HTTP 403. Giám sát trả ba bản tin SSE trong khoảng hai giây, yêu cầu không có phiên trả 401. Luồng thông báo phát bản tin `refresh` qua HTTPS.
+
+Kiểm thử Edge đăng nhập ở cả tiếng Việt và tiếng Anh, tải stylesheet portal sau đăng nhập, thấy trạng thái SSE đang kết nối và chuông thông báo. Ghi nhận 0 request HTTP/WS từ trang HTTPS và 0 lỗi trình duyệt trong luồng này.
+
+[Mã cấu hình và lệnh kiểm chứng](../../../../docker/production.md)
+Edge đối chiếu Dashboard, Quản lý phiếu, Nhân sự và Yêu cầu của tôi với bản trước tối ưu ở chiều rộng 390 px, 1.440 px và 1.920 px. Kích thước chữ gốc, chiều rộng trang, khung bảng và màu nền nút khi hover khớp trong các ca đo. Phần cuộn ngang thuộc khung bảng. Lỗi bố cục phát sinh khi CSS tải theo route đổi thứ tự ưu tiên với các quy tắc dùng chung. Sau khi khôi phục thứ tự, bộ kiểm thử trình duyệt xác nhận stylesheet portal nằm đúng giữa hai phần CSS dùng chung.
+
+Nginx đã chuyển tiếp WSS trên đường dẫn `/socket.io/` với upstream kiểm thử, bắt tay và nhận đúng bản tin. Trạm Hỗ Trợ dùng SSE cho realtime trong các luồng nghiệp vụ hiện hành.
+
+### SMTP
+
+Script xác minh kết nối SMTP, gọi API kiểm tra cấu hình, gửi lời mời kích hoạt và yêu cầu khôi phục mật khẩu. Bằng chứng hộp thư đối chiếu loại thư, người nhận, thời gian gửi và tiêu đề. Hai mật khẩu tạm được dùng để xác minh phiên bắt buộc đổi mật khẩu.
+
+| Môi trường | Kết nối | Kết quả |
+| --- | --- | --- |
+| Mailpit QA trong Docker | STARTTLS 587 và xác thực SMTP | 3/3 được chấp nhận, 3/3 thư nhận được. Kích hoạt và khôi phục hoạt động. |
+| Mailpit QA trong Docker | TLS 465 và xác thực SMTP | 3/3 được chấp nhận, 3/3 thư nhận được. Kích hoạt và khôi phục hoạt động. |
+| Gmail hoặc nhà cung cấp SMTP bên ngoài | Tài khoản SMTP và hộp thư kiểm thử | Đã xác thực qua STARTTLS 587 với Gmail. Ba luồng gửi nhận đến hộp thư Gmail kiểm thử chờ xác nhận địa chỉ nhận. |
+
+[Bằng chứng STARTTLS 587](evidence/integration/smtp-qa-starttls-2026-12-10.json) · [Bằng chứng TLS 465](evidence/integration/smtp-qa-tls-2026-12-10.json) · [Xác thực Gmail 11/12](evidence/integration/smtp-gmail-auth-2026-12-11.json) · [Cấu hình gửi SMTP](../../../../docker/production.md#smtp-bên-ngoài)
+
+### Soak test 15 phút
+
+Các lượt dùng 8 tài khoản QA, cùng nhịp gọi API và cùng giới hạn RAM. Tải gồm tạo, liệt kê và đọc phiếu, tìm FAQ và tin tức. Một phiên quản trị nhận SSE giám sát và nối lại luồng sau khi gia hạn phiên ở phút 12. Lượt sau chạy trên bản đã khôi phục bố cục với các stack phụ đã dừng.
+
+| Lượt | CPU backend / MySQL | Thành công | Lỗi | Tỷ lệ lỗi | Bản tin SSE | Khoảng cách SSE lớn nhất |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lần đầu | 1 / 1 | 16.217 | 12 | 0,074% | 859 | 8,41 s |
+| Đo lại 11/12 | 2 / 2 | 18.773 | 9 | 0,048% | 904 | 1,05 s |
+| Xác nhận 11/12 | 2 / 2 | 18.081 | 2 | 0,011% | 896 | 7,16 s |
+
+Một lần đo lại ngày 10/12 bị gián đoạn kết nối Docker ở khoảng phút 6. Dữ liệu lần này chỉ có số liệu CPU/RAM đến phút 5. [JSON lượt bị gián đoạn](evidence/integration/soak-qa-interrupted-2026-12-10.json)
+
+Lượt đầu ghi 11 timeout và một lỗi kết nối. Giữ kết quả này trong hồ sơ để đối chiếu ngưỡng 0% lỗi.
+
+Bảng dưới đây lấy mẫu theo phút ở lượt đo lại. Mỗi ô ghi CPU và RAM do Docker CLI báo cáo. CPU 100% tương ứng một lõi logic. [Phương pháp đo của Docker](https://docs.docker.com/reference/cli/docker/container/stats/)
+
+| Phút | Frontend CPU / RAM | Backend CPU / RAM | MySQL CPU / RAM |
+| ---: | ---: | ---: | ---: |
+| 0 | 1,00% · 15,23MiB | 7,38% · 66,58MiB | 43,49% · 288,9MiB |
+| 1 | 1,67% · 15,22MiB | 5,85% · 77,25MiB | 14,57% · 302,2MiB |
+| 2 | 0,06% · 15,69MiB | 11,27% · 80,32MiB | 26,71% · 310,3MiB |
+| 3 | 0,89% · 16,29MiB | 7,75% · 80,24MiB | 11,76% · 316,4MiB |
+| 4 | 5,66% · 17,89MiB | 15,61% · 82,27MiB | 15,95% · 317,2MiB |
+| 5 | 1,41% · 17,88MiB | 1,83% · 82,48MiB | 14,16% · 318,6MiB |
+| 6 | 1,56% · 18,46MiB | 6,81% · 78,64MiB | 6,93% · 318,1MiB |
+| 7 | 5,11% · 18,39MiB | 12,09% · 78,16MiB | 15,41% · 319,2MiB |
+| 8 | 2,32% · 19,36MiB | 5,23% · 78,63MiB | 10,84% · 319,6MiB |
+| 9 | 1,97% · 18,77MiB | 10,55% · 81,75MiB | 5,45% · 319,8MiB |
+| 10 | 2,39% · 18,52MiB | 27,34% · 82,36MiB | 17,82% · 320,1MiB |
+| 11 | 1,53% · 19,59MiB | 1,01% · 82,58MiB | 3,87% · 319,8MiB |
+| 12 | 1,15% · 18,99MiB | 15,20% · 81,83MiB | 29,17% · 320,6MiB |
+| 13 | 1,41% · 19,31MiB | 10,84% · 92,69MiB | 19,26% · 320,7MiB |
+| 14 | 2,24% · 18,65MiB | 2,81% · 82,95MiB | 21,32% · 320,8MiB |
+| 15 | 0,01% · 19,18MiB | 0,36% · 82,76MiB | 2,43% · 320,7MiB |
+
+Số lần OOM và restart đều bằng 0. RAM đỉnh theo hạn mức là 15,31% ở Frontend, 18,10% ở Backend và 41,77% ở MySQL. Các kết quả áp dụng trong cửa sổ đo 15 phút.
+
+Lượt chạy lại nhận 904 bản tin SSE với khoảng cách tối đa 1,05 giây và 0 lần OOM hoặc restart. Tất cả 9 lỗi phía máy kiểm thử là timeout được ghi ở giây 60, trên các API đọc. Access log Nginx trong cùng khoảng đo chỉ ghi mã HTTP 200, 201 và 204, kể cả hai kết nối SSE. Lượt này chưa đạt tiêu chí 0% lỗi từ phía máy kiểm thử.
+
+Sau lượt 15 phút, một phép đo chẩn đoán 90 giây qua cùng mốc lấy mẫu phút 1 ghi nhận 1.908 API thành công, 0 lỗi, 94 bản tin SSE và khoảng cách lớn nhất 1,02 giây. Lỗi timeout ở giây 60 chưa xuất hiện lại trong lượt ngắn này. [JSON lượt chẩn đoán](evidence/integration/soak-qa-diagnostic-2026-12-11.json)
+
+[JSON lượt đầu](evidence/integration/soak-qa-first-2026-12-10.json) · [JSON lượt đo lại](evidence/integration/soak-qa-layout-final-2026-12-11.json)
+
+### Lượt xác nhận 15 phút ngày 11/12
+
+Lượt xác nhận chưa đạt toàn bộ tiêu chí nghiệm thu.
+Đo qua HTTPS với 8 tài khoản, hai luồng SSE liên tiếp và 16 mẫu tài nguyên.
+RAM đỉnh theo hạn mức là 17,36% ở Frontend, 15,96% ở Backend và 43,04% ở MySQL.
+Ghi nhận 0 lần OOM và 0 lần khởi động lại trong cửa sổ đo. [JSON lượt xác nhận](evidence/integration/soak-qa-confirmation-2026-12-11.json)
+
+| Phút | Frontend CPU / RAM | Backend CPU / RAM | MySQL CPU / RAM |
+| ---: | ---: | ---: | ---: |
+| 0 | 3,68% · 18,84MiB | 74,84% · 64,76MiB | 56,82% · 322,1MiB |
+| 1 | 0,38% · 19,49MiB | 126,63% · 77,8MiB | 18,22% · 322,4MiB |
+| 2 | 34,12% · 18,78MiB | 6,42% · 80,92MiB | 15,43% · 323,9MiB |
+| 3 | 1,37% · 18,49MiB | 4,81% · 80,96MiB | 48,41% · 325,3MiB |
+| 4 | 2,97% · 18,59MiB | 0,14% · 78MiB | 1,36% · 326MiB |
+| 5 | 0,77% · 19,28MiB | 13,35% · 80,36MiB | 30,77% · 326,6MiB |
+| 6 | 2,39% · 18,99MiB | 6,68% · 81,18MiB | 19,55% · 326,3MiB |
+| 7 | 1,95% · 22,14MiB | 8,67% · 79,81MiB | 5,15% · 330,5MiB |
+| 8 | 1,22% · 21,71MiB | 18,19% · 81,31MiB | 22,04% · 327,3MiB |
+| 9 | 2,55% · 22,22MiB | 8,14% · 81,43MiB | 24,48% · 326,6MiB |
+| 10 | 0,06% · 22,09MiB | 24,30% · 81,7MiB | 1,56% · 327,2MiB |
+| 11 | 4,31% · 22,17MiB | 10,28% · 78,27MiB | 8,11% · 327,8MiB |
+| 12 | 3,47% · 21,4MiB | 19,94% · 79,15MiB | 24,10% · 328MiB |
+| 13 | 0,65% · 21,34MiB | 18,40% · 79,54MiB | 15,52% · 327,5MiB |
+| 14 | 2,72% · 21,43MiB | 3,16% · 81,58MiB | 25,92% · 328MiB |
+| 15 | 0,01% · 21,63MiB | 0,12% · 81,62MiB | 1,37% · 327,5MiB |
+
+Ở giây 764, máy kiểm thử ghi hai timeout khoảng 15 giây khi liệt kê và xem chi tiết phiếu. Access log Nginx trong khoảng đo ghi 17.709 phản hồi 200, 374 phản hồi 201 và 9 phản hồi 204. Khoảng cách SSE lớn nhất là 7,16 giây, vượt ngưỡng 6 giây của script. Dữ liệu hiện có chưa xác định được nguyên nhân timeout.

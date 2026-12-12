@@ -19,6 +19,6 @@ RUN mkdir -p .angular/cache
 EXPOSE 4200
 CMD ["node", "scripts/serve-docker.mjs"]
 
-FROM caddy:2-alpine AS production
+FROM nginx:stable-alpine AS production
 LABEL org.opencontainers.image.title="Trạm Hỗ Trợ"
-COPY --from=compiled /app/dist/frontend/browser/ /srv/
+COPY --from=compiled /app/dist/frontend/browser/ /usr/share/nginx/html/

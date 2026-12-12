@@ -45,7 +45,7 @@ Khởi động lại `pnpm dev` một lần khi cập nhật chính file Compose
 - Lần đầu chạy MySQL, script tạo mật khẩu và khóa JWT ngẫu nhiên vào `docker/.env` nếu file chưa có. File này hợp nhất cấu hình Compose. [Các biến hỗ trợ](.env.example)
 - `MYSQL_IMPORT_FAQ=true` nhập 60 bài FAQ. Lần nhập sau giữ bài đã sửa hoặc lưu trữ dựa theo mã nguồn của bài.
 - `MYSQL_IMPORT_BLOG=true` nhập 30 bài Tin tức & Hướng dẫn. Chạy lại bỏ qua mã nguồn đã có, kể cả bài đã lưu trữ.
-- Giới hạn mặc định MySQL 1 CPU/768 MiB, Express 1 CPU/512 MiB, frontend dev 3 CPU/2048 MiB và Caddy production 0,5 CPU/128 MiB.
+- Giới hạn mặc định MySQL 1 CPU/768 MiB, Express 1 CPU/512 MiB, frontend dev 3 CPU/2048 MiB và Nginx production 0,5 CPU/128 MiB.
 - Dự án Compose local mang tên `tram-ho-tro`. MySQL dùng volume `tram-ho-tro_mysql_data`.
 - Named volumes `mysql_data`, `uploads` và `backups` lần lượt giữ database, tệp của API MySQL và bản sao ZIP. `pnpm stop` giữ các volume này.
 - MySQL trong Docker khởi tạo volume riêng. Nếu đang có dữ liệu trên MySQL cài trực tiếp, dùng quy trình chuyển dữ liệu riêng trước khi chuyển sang volume Docker.
@@ -169,11 +169,11 @@ Mật khẩu SMTP lưu trong MySQL được mã hóa AES-256-GCM. Giữ `SMTP_EN
 
 ### Giới hạn tài nguyên
 
-MySQL giới hạn 768 MiB, backend 512 MiB, frontend Caddy 128 MiB. Các container ứng dụng giữ tối đa ba file log 10 MB và có `/tmp` trong RAM tối đa 64 MiB. MySQL dùng buffer pool 256 MiB và giữ binary log trong ba ngày. Dữ liệu MySQL, upload và sao lưu nằm trên volume riêng.
+MySQL giới hạn 768 MiB, backend 512 MiB, frontend Nginx 128 MiB. Các container ứng dụng giữ tối đa ba file log 10 MB và có `/tmp` trong RAM tối đa 64 MiB. MySQL dùng buffer pool 256 MiB và giữ binary log trong ba ngày. Dữ liệu MySQL, upload và sao lưu nằm trên volume riêng.
 
 Frontend phát triển dự trữ 256 MiB, dùng heap Node 1024 MiB và 1 worker. Docker dev chạy bộ biên dịch TypeScript trong tiến trình Angular, vẫn kiểm tra kiểu và giữ cache biên dịch trên volume. Các biến `DEV_FRONTEND_MEMORY`, `DEV_FRONTEND_HEAP_MB`, `DEV_FRONTEND_CPUS` và `DEV_FRONTEND_WORKERS` trong `docker/.env` ghi đè mặc định.
 
-Trước khi khởi động API, script kiểm tra tên và checksum của các migration đã hoàn tất trong MySQL. Prisma chạy khi cơ sở dữ liệu mới hoặc trạng thái migration cần xác minh. [Báo cáo hiệu năng](../thesis/refs/docs/testing/PERFORMANCE_REPORT.md)
+Trước khi khởi động API, script kiểm tra tên và checksum của các migration đã hoàn tất trong MySQL. Prisma chạy khi cơ sở dữ liệu mới hoặc trạng thái migration cần xác minh. [Báo cáo hiệu năng](../thesis/refs/docs/testing/performance-report.md)
 
 Docker gửi nhật ký của Backend, MySQL và Frontend tới dịch vụ `runtime-logs` qua syslog UDP trên loopback của máy chạy Docker daemon. Cổng mặc định là `15514` cho phát triển và `15515` cho production. Đặt `RUNTIME_LOG_PORT` riêng khi chạy nhiều dự án trên cùng máy. Dịch vụ giữ tối đa 300 dòng chẩn đoán đã lọc cho trang Giám sát hệ thống. Nhật ký gốc vẫn có trong `docker compose logs`.
 
@@ -182,7 +182,7 @@ Docker gửi nhật ký của Backend, MySQL và Frontend tới dịch vụ `run
 
 Trong môi trường phát triển, chạy pnpm dev để áp dụng migration và khởi tạo tiền tố mã phiếu mặc định theo danh mục. Quy tắc đã lưu và mã các phiếu hiện có được giữ theo giá trị đang dùng.
 
-Chạy lệnh dưới đây từ gốc dự án để nạp bộ dữ liệu vận hành cho tổ chức có ID 1. Có thể thay 1 bằng ID tổ chức khác. Tổ chức cần Quản trị viên, Nhân viên, Điều phối viên và ít nhất hai kỹ thuật viên đang hoạt động, có phạm vi chuyên môn phù hợp.
+Chạy lệnh dưới đây từ gốc nhánh local để nạp bộ dữ liệu vận hành cho tổ chức có ID 1. Có thể thay 1 bằng ID tổ chức khác. Tổ chức cần Quản trị viên, Nhân viên, Điều phối viên và ít nhất hai kỹ thuật viên đang hoạt động, có phạm vi chuyên môn phù hợp.
 
 ```powershell
 docker compose --env-file docker/.env -f docker/compose.yaml exec backend pnpm db:operations-2026 1

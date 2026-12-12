@@ -6,7 +6,7 @@ Quản trị viên có quyền sao lưu có thể chạy ngay, đặt lịch, t�
 
 ## Gói phục hồi toàn hệ thống
 
-Người vận hành Docker tạo gói `.tht` mã hóa AES-256-GCM với khóa dẫn xuất bằng scrypt. Gói gồm cấu trúc, dữ liệu của toàn bộ schema ứng dụng MySQL, bảng lịch sử migration Prisma, các bản ghi tài khoản và xác thực, cấu hình email, người dùng và quyền tổ chức, volume tệp tải lên và volume bản sao nghiệp vụ. Gói còn lưu cấu hình môi trường Compose, migration, Dockerfile và Caddyfile. Dùng mã nguồn cùng phiên bản để chạy lại ứng dụng. Nhật ký vận hành, cache frontend, chứng chỉ Caddy do máy chủ cấp và cơ sở dữ liệu hệ thống của MySQL được quản lý riêng.
+Người vận hành Docker tạo gói `.tht` mã hóa AES-256-GCM với khóa dẫn xuất bằng scrypt. Gói gồm cấu trúc, dữ liệu của toàn bộ schema ứng dụng MySQL, bảng lịch sử migration Prisma, các bản ghi tài khoản và xác thực, cấu hình email, người dùng và quyền tổ chức, volume tệp tải lên và volume bản sao nghiệp vụ. Gói còn lưu cấu hình môi trường Compose, migration, Dockerfile và cấu hình trong `docker/nginx/`. Dùng mã nguồn cùng phiên bản để chạy lại ứng dụng. Nhật ký vận hành, cache frontend, chứng chỉ cùng khóa TLS tại `TLS_CERT_DIR` và cơ sở dữ liệu hệ thống của MySQL được quản lý riêng.
 
 Cần Node.js, Docker Compose, một chương trình `tar` và quyền vận hành Docker. Đặt biến `HELPDESK_RECOVERY_KEY` từ trình quản lý bí mật trước khi chạy. Dùng khóa ngẫu nhiên dài ít nhất 24 ký tự và giữ khóa ở một nơi khác với gói đã mã hóa. Các lệnh dưới đây chạy từ thư mục gốc.
 

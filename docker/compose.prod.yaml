@@ -45,7 +45,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
+          cpus: "${PROD_MYSQL_CPUS:-1.0}"
           memory: 768M
         reservations:
           cpus: "0.25"
@@ -81,7 +81,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
+          cpus: "${PROD_BACKEND_CPUS:-1.0}"
           memory: 512M
         reservations:
           cpus: "0.2"
@@ -154,19 +154,21 @@ services:
     restart: unless-stopped
     environment:
       APP_DOMAIN: "${APP_DOMAIN:?Set APP_DOMAIN}"
+      HTTPS_REDIRECT_SUFFIX: "${HTTPS_REDIRECT_SUFFIX:-}"
+      WEBSOCKET_UPSTREAM: "${WEBSOCKET_UPSTREAM:-backend:3000}"
     ports:
       - "${APP_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
       - "${APP_BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/proxy-helpdesk.conf:/etc/nginx/proxy-helpdesk.conf:ro
+      - "${TLS_CERT_DIR:-./tls}:/etc/nginx/tls:ro"
     depends_on:
       backend:
         condition: service_healthy
 
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
       interval: 10s
       timeout: 3s
       retries: 6
@@ -176,5 +178,3 @@ volumes:
   mysql_data:
   uploads:
   backups:
-  caddy_data:
-  caddy_config:
