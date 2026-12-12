@@ -639,14 +639,6 @@
     "vi": "Mật khẩu mới cần có chữ hoa, chữ thường và chữ số.",
     "en": "Use uppercase, lowercase and a digit."
   },
-  "show_password": {
-    "vi": "Hiện {field}",
-    "en": "Show {field}"
-  },
-  "hide_password": {
-    "vi": "Ẩn {field}",
-    "en": "Hide {field}"
-  },
   "profile_role_DISPATCHER": {
     "vi": "Tiếp nhận chat hỗ trợ và điều phối phiếu cho chuyên viên.",
     "en": "Handles support conversations and routes tickets to technicians."
@@ -1198,14 +1190,6 @@
   "api_LIVE_SUPPORT_UNAVAILABLE": {
     "vi": "Cuộc trò chuyện đã được tiếp nhận hoặc thao tác không còn khả dụng.",
     "en": "This chat is already assigned or the action is no longer available."
-  },
-  "login_identifier": {
-    "vi": "Email hoặc tên đăng nhập",
-    "en": "Email or username"
-  },
-  "username": {
-    "vi": "Tên đăng nhập",
-    "en": "Username"
   },
   "username_help": {
     "vi": "Từ 3 đến 32 ký tự. Dùng chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.",
@@ -2027,10 +2011,6 @@
     "vi": "Nhập email để kiểm tra tài khoản hiện có trước khi thêm vào đơn vị.",
     "en": "Enter an email to check for an existing account before adding the person."
   },
-  "register": {
-    "vi": "Đăng ký tài khoản",
-    "en": "Create an account"
-  },
   "register_help": {
     "vi": "Tạo tài khoản Trạm Hỗ Trợ để quản trị viên có thể thêm bạn vào tổ chức.",
     "en": "Create a Trạm Hỗ Trợ account so an administrator can add you to the organization."
@@ -2098,10 +2078,6 @@
   "previous": {
     "vi": "Trang trước",
     "en": "Previous page"
-  },
-  "next": {
-    "vi": "Trang sau",
-    "en": "Next page"
   },
   "directory_users": {
     "vi": "Danh sách người dùng",
@@ -2254,10 +2230,6 @@
   "back_to_list": {
     "vi": "Về danh sách",
     "en": "Back to list"
-  },
-  "try_again": {
-    "vi": "Thử lại",
-    "en": "Try again"
   },
   "search": {
     "vi": "Tìm kiếm",
@@ -2575,10 +2547,6 @@
     "vi": "Sang góc nhìn người gửi",
     "en": "Switch to requester view"
   },
-  "we_couldnt_load_your_data": {
-    "vi": "Không thể tải dữ liệu.",
-    "en": "We couldn’t load your data."
-  },
   "demo_account": {
     "vi": "Tài khoản demo",
     "en": "Demo account"
@@ -2750,14 +2718,6 @@
   "loading": {
     "vi": "Đang tải dữ liệu…",
     "en": "Loading…"
-  },
-  "skip_to_content": {
-    "vi": "Đến nội dung",
-    "en": "Skip to content"
-  },
-  "tr_m_m_o": {
-    "vi": "Trạm Hỗ Trợ",
-    "en": "Trạm Hỗ Trợ"
   },
   "tech_trouble_m_o_can_help": {
     "vi": "Tiếp nhận hỗ trợ yêu cầu kỹ thuật",
@@ -3175,10 +3135,6 @@
     "vi": "Không gian làm việc",
     "en": "Workspace"
   },
-  "overview": {
-    "vi": "Tổng quan",
-    "en": "Overview"
-  },
   "administration": {
     "vi": "Quản trị",
     "en": "Administration"
@@ -3299,10 +3255,6 @@
     "vi": "Menu",
     "en": "Menu"
   },
-  "email": {
-    "vi": "Email",
-    "en": "Email"
-  },
   "sun": {
     "vi": "CN",
     "en": "Sun"
@@ -3378,10 +3330,6 @@
   "api_AUTH_NOT_IMPLEMENTED": {
     "vi": "Tính năng này hiện chỉ dùng được trong bản demo.",
     "en": "This feature is currently available in the demo only."
-  },
-  "browser_title": {
-    "vi": "{page} · Trạm Hỗ Trợ",
-    "en": "{page} · Trạm Hỗ Trợ"
   },
   "language": {
     "vi": "Ngôn ngữ",
@@ -3635,45 +3583,13 @@
     "vi": "Thao tác cho {name}",
     "en": "Actions for {name}"
   },
-  "sign_in": {
-    "vi": "Đăng nhập",
-    "en": "Sign in"
-  },
   "sign_out": {
     "vi": "Đăng xuất",
     "en": "Sign out"
   },
-  "sign_in_help": {
-    "vi": "Dùng tài khoản Trạm Hỗ Trợ của bạn để tiếp tục.",
-    "en": "Use your Trạm Hỗ Trợ account to continue."
-  },
-  "sign_in_unavailable": {
-    "vi": "Chưa kết nối được máy chủ đăng nhập.",
-    "en": "Unable to connect to the sign-in server."
-  },
-  "checking_sign_in": {
-    "vi": "Đang kiểm tra kết nối…",
-    "en": "Checking connection…"
-  },
-  "signing_in": {
-    "vi": "Đang đăng nhập…",
-    "en": "Signing in…"
-  },
-  "password": {
-    "vi": "Mật khẩu",
-    "en": "Password"
-  },
   "initial_password": {
     "vi": "Mật khẩu ban đầu (ít nhất 8 ký tự)",
     "en": "Initial password (at least 8 characters)"
-  },
-  "invalid_credentials": {
-    "vi": "Email hoặc mật khẩu chưa đúng.",
-    "en": "The email or password is incorrect."
-  },
-  "login_limit": {
-    "vi": "Bạn đã thử quá nhiều lần. Hãy đợi rồi thử lại.",
-    "en": "Too many attempts. Wait before trying again."
   },
   "api_FORBIDDEN": {
     "vi": "Bạn không có quyền thực hiện thao tác này.",
@@ -4238,10 +4154,6 @@
   "feedback_skip_rating": {
     "vi": "Bỏ qua đánh giá",
     "en": "Skip rating"
-  },
-  "forgot_password": {
-    "vi": "Quên mật khẩu?",
-    "en": "Forgot password?"
   },
   "reset_password": {
     "vi": "Đặt lại mật khẩu",

@@ -1,3 +1,4 @@
+import { version } from '../../../package.json';
 import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Translate, I18n } from '../core/i18n/i18n';
@@ -8,7 +9,6 @@ import { BackupScheduler } from '../features/backups/backup-scheduler';
 import { Preferences } from '../core/preferences/preferences';
 import { TeamChat } from '../features/notifications/team-chat';
 import { NotificationBell } from '../features/notifications/notification-bell';
-import { Notifications } from '../features/notifications/notifications';
 import { NetworkProgress } from '../core/http/network-progress';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -29,6 +29,7 @@ import { memberRoleLabel } from '../shared/data/iam';
   templateUrl: './shell.html',
 })
 export class Shell {
+  readonly appVersion = version;
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
   readonly mobileToggle = viewChild<ElementRef<HTMLButtonElement>>('mobileMenu');
   private readonly router = inject(Router);
@@ -76,7 +77,6 @@ export class Shell {
   readonly i18n = inject(I18n);
   readonly progress = inject(NetworkProgress);
   readonly navigating = this.router.currentNavigation;
-  private readonly inbox = inject(Notifications);
   private readonly title = inject(Title);
   private readonly pageLabel = signal('overview');
   readonly groups = [

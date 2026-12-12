@@ -27,7 +27,9 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              { "input": "src/styles-tail.css", "bundleName": "styles-tail" },
+              { "input": "src/management-surfaces.css", "bundleName": "management-surfaces", "inject": false }
             ]
           },
           "configurations": {
@@ -36,11 +38,11 @@
                 {
                   "type": "initial",
                   "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumError": "500kB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
+                  "maximumWarning": "8kB",
                   "maximumError": "8kB"
                 }
               ],

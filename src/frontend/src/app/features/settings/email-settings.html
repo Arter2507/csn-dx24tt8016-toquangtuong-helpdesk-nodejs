@@ -31,7 +31,7 @@
       </section>
     } @else {
       <section class="smtp-status smtp-empty">
-        <i class="bi bi-envelope-gear" aria-hidden="true"></i>
+        <i class="bi bi-envelope-check" aria-hidden="true"></i>
         <p>{{ 'smtp_not_configured' | t }}</p>
         <button class="primary" type="button" [disabled]="busy()" (click)="edit()">
           <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'smtp_setup' | t }}

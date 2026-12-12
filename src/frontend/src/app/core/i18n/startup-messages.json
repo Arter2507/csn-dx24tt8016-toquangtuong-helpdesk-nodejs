@@ -1,0 +1,90 @@
+{
+  "show_password": {
+    "vi": "Hiện {field}",
+    "en": "Show {field}"
+  },
+  "hide_password": {
+    "vi": "Ẩn {field}",
+    "en": "Hide {field}"
+  },
+  "login_identifier": {
+    "vi": "Email hoặc tên đăng nhập",
+    "en": "Email or username"
+  },
+  "username": {
+    "vi": "Tên đăng nhập",
+    "en": "Username"
+  },
+  "register": {
+    "vi": "Đăng ký tài khoản",
+    "en": "Create an account"
+  },
+  "next": {
+    "vi": "Trang sau",
+    "en": "Next page"
+  },
+  "try_again": {
+    "vi": "Thử lại",
+    "en": "Try again"
+  },
+  "we_couldnt_load_your_data": {
+    "vi": "Không thể tải dữ liệu.",
+    "en": "We couldn’t load your data."
+  },
+  "skip_to_content": {
+    "vi": "Đến nội dung",
+    "en": "Skip to content"
+  },
+  "tr_m_m_o": {
+    "vi": "Trạm Hỗ Trợ",
+    "en": "Trạm Hỗ Trợ"
+  },
+  "overview": {
+    "vi": "Tổng quan",
+    "en": "Overview"
+  },
+  "email": {
+    "vi": "Email",
+    "en": "Email"
+  },
+  "browser_title": {
+    "vi": "{page} · Trạm Hỗ Trợ",
+    "en": "{page} · Trạm Hỗ Trợ"
+  },
+  "sign_in": {
+    "vi": "Đăng nhập",
+    "en": "Sign in"
+  },
+  "sign_in_help": {
+    "vi": "Dùng tài khoản Trạm Hỗ Trợ của bạn để tiếp tục.",
+    "en": "Use your Trạm Hỗ Trợ account to continue."
+  },
+  "sign_in_unavailable": {
+    "vi": "Chưa kết nối được máy chủ đăng nhập.",
+    "en": "Unable to connect to the sign-in server."
+  },
+  "checking_sign_in": {
+    "vi": "Đang kiểm tra kết nối…",
+    "en": "Checking connection…"
+  },
+  "signing_in": {
+    "vi": "Đang đăng nhập…",
+    "en": "Signing in…"
+  },
+  "password": {
+    "vi": "Mật khẩu",
+    "en": "Password"
+  },
+  "invalid_credentials": {
+    "vi": "Email hoặc mật khẩu chưa đúng.",
+    "en": "The email or password is incorrect."
+  },
+  "login_limit": {
+    "vi": "Bạn đã thử quá nhiều lần. Hãy đợi rồi thử lại.",
+    "en": "Too many attempts. Wait before trying again."
+  },
+  "forgot_password": {
+    "vi": "Quên mật khẩu?",
+    "en": "Forgot password?"
+  }
+}

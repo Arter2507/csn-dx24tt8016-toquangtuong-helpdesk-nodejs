@@ -34,6 +34,11 @@ describe('CategoriesPage', () => {
         meta: null,
       }),
     );
+    await vi.waitFor(() => {
+      const stylesheet = document.head.querySelector('link[href$="management-surfaces.css"]');
+      expect(stylesheet).not.toBeNull();
+      stylesheet?.dispatchEvent(new Event('load'));
+    });
     const harness = await navigation;
     http
       .expectOne((req) => req.url === '/api/v1/categories')

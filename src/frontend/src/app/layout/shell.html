@@ -27,7 +27,7 @@
       <span class="brand-wordmark">
         <strong>{{ 'tr_m_m_o' | t }}</strong>
         <span class="brand-tagline"
-          >{{ 'tech_trouble_m_o_can_help' | t }} <span class="brand-version">v1.3.0</span></span
+          >{{ 'tech_trouble_m_o_can_help' | t }} <span class="brand-version">v{{ appVersion }}</span></span
         >
       </span>
     </a>
@@ -242,12 +242,14 @@
 </div>
 
 <ng-template #accountControls>
-  <app-team-chat />
-  <app-notification-bell
-    [basePath]="portalBase()"
-    class="topbar-notifications"
-    (click)="menuOpen.set(false)"
-  />
+  @defer (on immediate) {
+    <app-team-chat />
+    <app-notification-bell
+      [basePath]="portalBase()"
+      class="topbar-notifications"
+      (click)="menuOpen.set(false)"
+    />
+  }
   <details
     class="account-menu"
     #account

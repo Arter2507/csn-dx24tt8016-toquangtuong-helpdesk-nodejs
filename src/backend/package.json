@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "Trạm Hỗ Trợ — Express API",
   "main": "src/server.js",
   "scripts": {

@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectFunction, Route, Router, Routes } from '@angular/router';
 import { requireSession, Session } from './core/auth/session';
+import { loadVocabulary } from './core/i18n/i18n';
 
 const loadWorkspace = () =>
   import('./features/workspace/workspace').then((module) => module.Workspace);
@@ -325,7 +326,7 @@ const helpRoutes: Routes = [...helpPages, ...helpAccountPages, ...personalSuppor
   data: { ...route.data, portal: 'help' },
 }));
 
-export const routes: Routes = [
+const pages: Routes = [
   {
     path: 'my-organizations',
     loadComponent: () => import('./features/auth/my-organizations').then(module => module.MyOrganizations),
@@ -413,3 +414,35 @@ export const routes: Routes = [
     data: { title: 'page_not_found', message: 'check_the_address_or_go_back_to_the_overview' },
   },
 ];
+
+
+let managementStyles: Promise<void> | undefined;
+
+function loadManagementStyles(): Promise<void> {
+  return managementStyles ??= new Promise<void>((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL('management-surfaces.css', document.baseURI).href;
+    link.onload = () => resolve();
+    link.onerror = () => {
+      link.remove();
+      managementStyles = undefined;
+      reject(new Error('Failed to load management styles'));
+    };
+    // Keep the original cascade. Shared controls follow the portal rules.
+    const sharedStyles = document.head.querySelector('link[href*="styles-tail"][rel="stylesheet"]');
+    document.head.insertBefore(link, sharedStyles);
+  });
+}
+
+export const routes: Routes = pages.map(route =>
+  route.redirectTo !== undefined || route.path === 'login'
+    ? route
+    : {
+        ...route,
+        resolve: {
+          vocabulary: loadVocabulary,
+          styles: loadManagementStyles,
+        },
+      },
+);

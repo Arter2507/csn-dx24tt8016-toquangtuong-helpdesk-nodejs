@@ -1,4 +1,4 @@
-# Trạm Hỗ Trợ v1.3.0
+# Trạm Hỗ Trợ v1.4.0
 
 > Tiếp nhận hỗ trợ yêu cầu kỹ thuật
 
@@ -33,7 +33,7 @@ Website hỗ trợ phân loại yêu cầu hỗ trợ, quản lý mức độ ư
 - Nhận thông báo và cập nhật danh sách phiếu theo thời gian thực. Theo dõi thời hạn hỗ trợ trên bảng điều phối.
 - Tra cứu Kho hướng dẫn, quản lý cơ cấu tổ chức, danh mục, nhiệm vụ nhóm, báo cáo và sao lưu.
 
-Help Center mở tại `/` và yêu cầu đăng nhập để truy cập kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1.3.0.md) · [Báo cáo tiến độ ngày 10/12/2026](progress-report/bao-cao-tien-do-2026-12-10.md) · [Báo cáo ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
+Help Center mở tại `/` và yêu cầu đăng nhập để truy cập kho hướng dẫn, FAQ và phiếu cá nhân. Cổng quản lý tại `/admin-management` có bảng phiếu, thư mục, điều phối công việc, tài khoản và cấu hình. [Sitemap và quyền](thesis/refs/markdown/giao-dien-v1-3-0.md) · [Báo cáo tiến độ ngày 10/12/2026](progress-report/bao-cao-tien-do-2026-12-10.md) · [Báo cáo ngày 06/12/2026](progress-report/bao-cao-tien-do-2026-12-06.md) · [Báo cáo ngày 03/12/2026](progress-report/bao-cao-tien-do-2026-12-03.md)
 
 Ứng dụng hỗ trợ đăng nhập bằng email hoặc tên đăng nhập và phân quyền theo vai trò. Phạm vi mở rộng theo phòng ban được lưu tại [Kế hoạch IAM/RBAC](thesis/refs/markdown/ke-hoach-iam-rbac.md).
 
@@ -45,7 +45,7 @@ Help Center mở tại `/` và yêu cầu đăng nhập để truy cập kho hư
 | Máy chủ | Node.js, Express.js |
 | Cơ sở dữ liệu | MySQL |
 
-Docker Compose dựng môi trường MySQL 8.4 với migration Prisma. Cấu hình production phục vụ Angular tĩnh qua Caddy.
+Docker Compose dựng môi trường MySQL 8.4 với migration Prisma. Cấu hình production phục vụ Angular tĩnh qua Nginx.
 
 ## 5. Cấu trúc thư mục
 
@@ -53,6 +53,7 @@ Docker Compose dựng môi trường MySQL 8.4 với migration Prisma. Cấu hì
 .
 ├── docker/            # Cấu hình local và production
 ├── progress-report/   # Báo cáo tiến độ hằng tuần
+├── scripts/           # Kiểm chứng cấu hình production và hiệu năng
 ├── setup/             # Tệp cài đặt, dữ liệu thử và hướng dẫn triển khai
 ├── soft/              # Phần mềm liên quan, nếu có
 ├── src/               # Mã nguồn và tài nguyên của chương trình
@@ -62,15 +63,23 @@ Docker Compose dựng môi trường MySQL 8.4 với migration Prisma. Cấu hì
 
 Các thư mục con trong `thesis/` sẽ được tổ chức theo quy định: `doc/` cho tài liệu Word, `pdf/` cho tài liệu PDF, `html/` cho tài liệu web, `abs/` cho bài trình bày và tư liệu báo cáo, `refs/` cho tài liệu tham khảo, tùy theo tài liệu thực tế.
 
+Tệp tài liệu và ảnh dùng chữ thường, không dấu và phân tách bằng dấu gạch ngang. Ảnh báo cáo dùng mẫu \`hinh-4-01-dang-nhap.png\`. Mã nguồn và cấu hình giữ quy ước tên của công cụ tương ứng.
+
+Thư mục gốc là nơi chạy lệnh và cập nhật mã nguồn, cấu hình và tài liệu báo cáo.
+
 ## 6. Cài đặt và chạy chương trình
 
 Chạy `pnpm dev` từ thư mục gốc khi đã cài Docker Compose, Node và pnpm. [Mở ứng dụng local](http://127.0.0.1:4200/) · [Hướng dẫn cài đặt](src/README.md) · [Cấu hình máy chủ](docker/production.md)
+
+### Triển khai HTTPS và SMTP
+
+Nginx phục vụ Angular, chuyển HTTP sang HTTPS và chuyển tiếp API cùng origin. Thiết lập SMTP hỗ trợ STARTTLS cổng 587 và TLS cổng 465. Các script trong scripts/ kiểm chứng cấu hình trên môi trường QA riêng. [Hướng dẫn triển khai](docker/production.md) · [Báo cáo hiệu năng](thesis/refs/docs/testing/performance-report.md)
 
 ### Khởi tạo dữ liệu và tài khoản
 
 Docker áp dụng Prisma migration và nhập FAQ/Tin tức & Hướng dẫn theo cấu hình. Ở môi trường mới, tạo tài khoản quản trị viên theo [hướng dẫn Docker](docker/production.md); hệ thống không dùng mật khẩu mẫu cố định.
 
-[Hướng dẫn phục hồi toàn hệ thống](docker/disaster-recovery.md) · [Quyển báo cáo Word](thesis/doc/Bao_cao_thuc_tap_do_an_co_so_nganh_Tran_Ho_Tro_2026.docx)
+[Hướng dẫn phục hồi toàn hệ thống](docker/disaster-recovery.md) · [Quyển báo cáo Word](thesis/doc/bao-cao-thuc-tap-do-an-co-so-nganh-tram-ho-tro-2026.docx)
 
 ## 7. Tiến độ và kết quả
 ### Tuần 1: 04/11/2026 – 10/11/2026
@@ -92,4 +101,4 @@ Docker áp dụng Prisma migration và nhập FAQ/Tin tức & Hướng dẫn the
 
 ## 8. Tài liệu tham khảo
 
-Tài liệu đồ án và tài liệu tham khảo được sắp xếp trong `thesis/` (`doc/`, `pdf/`, `html/`, `abs/`, `refs/`). Các tệp tham khảo, đặc tả và sơ đồ lưu tại `thesis/refs/`.
+Tài liệu đồ án và tài liệu tham khảo được sắp xếp trong `thesis/` (`doc/`, `pdf/`, `html/`, `abs/`, `refs/`). Các tệp tham khảo, đặc tả và sơ đồ lưu tại `thesis/refs/`. Bộ ảnh giao diện dành cho Chương 4 nằm trong [Danh mục ảnh Chương 4](thesis/refs/ui-design/report-figures/chapter-4/README.md).
