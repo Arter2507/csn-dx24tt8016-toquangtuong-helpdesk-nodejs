@@ -1,5 +1,7 @@
 # Chỉ dẫn thiết kế Use Case Diagram tổng quát (Đối chiếu hệ thống thực tế)
 
+[Chỉ mục](../README.md) · [Sitemap hiện hành](../overview/sitemap.md) · [Tài khoản demo](../../../../README.md#demo)
+
 Tài liệu này hướng dẫn thiết kế **Sơ đồ Use Case tổng quát (System-level Use Case Diagram)** cho hệ thống **Trạm Hỗ Trợ (Helpdesk Support Station)**, đảm bảo mọi tác nhân, ranh giới phân hệ và ca sử dụng đều bám sát logic đang vận hành trong mã nguồn `src/backend` và `src/frontend`.
 
 ---
@@ -13,7 +15,7 @@ Khi vẽ Use Case Diagram tổng quát, đặt toàn bộ các Use Case vào tro
    * Backend: `src/backend/src/modules/auth/auth.routes.js`, `modules/accounts/profile.routes.js`, `modules/organizations/permissions.js`
 2. **Cổng trợ giúp (Help Center — Không gian người dùng cuối)** (`portal: 'help'`):
    * Tuyến đường: `/` và `/help-center/...` (`src/frontend/src/app/app.routes.ts`)
-3. **Cổng quản lý (Management Portal — Không gian tác nghiệp)** (`portal: 'management'`):
+3. **Cổng quản lý (Management Portal)** (`portal: 'management'`):
    * Tuyến đường: `/admin-management/...` (`src/frontend/src/app/app.routes.ts`)
 4. **Tiến trình tự động nội bộ (Internal Background Jobs)**:
    * Vận hành bởi bộ đếm nội bộ `setInterval(..., 15000)` trong `src/backend/src/server.js`.
@@ -59,8 +61,8 @@ Khi vẽ Use Case Diagram tổng quát, đặt toàn bộ các Use Case vào tro
 | `UC-AUTH-01` | Đăng nhập & Làm mới phiên | Guest | `/login`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`. |
 | `UC-AUTH-02` | Đăng ký & Kích hoạt tài khoản | Guest | `/register`, `/activate` (`onboarding.ts`). |
 | `UC-AUTH-03` | Khôi phục & Đặt lại mật khẩu | Guest | `/forgot-password`, `/reset-password` (`password-recovery.ts`). |
-| `UC-AUTH-04` | Đổi mật khẩu bắt buộc & Chờ phân quyền | Tài khoản đã xác thực | `/complete-password-change`, `/pending-assignment` (khi `mustChangePassword` hoặc `status === 'UNASSIGNED'`). |
-| `UC-AUTH-05` | Quản lý hồ sơ cá nhân & Tổ chức | Tài khoản đã xác thực | `/personal-profile`, `/my-organizations`, cập nhật avatar, đổi mật khẩu. |
+| `UC-AUTH-04` | Đổi mật khẩu bắt buộc & Chờ phân quyền | Tài khoản đã xác thực | `/complete-password-change`, `/pending-assignment` (khi `user.mustChangePassword = true` hoặc `member.status !== 'ACTIVE'` — gồm `PENDING_ACTIVATION`, `INACTIVE`, `LOCKED` — hoặc chưa thuộc tổ chức, trả `ACCESS_PENDING_ASSIGNMENT`). |
+| `UC-AUTH-05` | Quản lý hồ sơ cá nhân & Tổ chức | Tài khoản đã xác thực | `/personal-profile`, `/my-organizations`, cập nhật avatar, đổi mật khẩu, cài đặt theme (`/api/v1/profile/theme`). |
 
 ### 3.2. Phân hệ Cổng trợ giúp (Help Center)
 
@@ -78,17 +80,17 @@ Khi vẽ Use Case Diagram tổng quát, đặt toàn bộ các Use Case vào tro
 | Mã | Tên Use Case | Tác nhân | Chi tiết thực tế trong code |
 | :--- | :--- | :--- | :--- |
 | `UC-MG-01` | Xem Bảng điều khiển theo vai trò (Dashboard) | Technician, Dispatcher, Admin | `RoleDashboard`, `DispatcherHome`, `AdminDashboard` tại `/admin-management`. |
-| `UC-MG-02` | Tiếp nhận & Điều phối hàng đợi Live Support | Dispatcher *(hoặc quyền `chat:queue`)* | `/admin-management/live-support`: nhận phiên (`chat:claim`), trò chuyện, đóng (`chat:close`), chuyển thành phiếu (`chat:convert`). |
+| `UC-MG-02` | Tiếp nhận & Điều phối hàng đợi Live Support | Dispatcher *(hoặc quyền `chat:queue`)* | `/admin-management/live-support`: nhận phiên (`chat:claim`), trò chuyện, đóng (`chat:close`), lấy bản nháp (`conversion-draft`) và chuyển thành phiếu (`chat:convert`). |
 | `UC-MG-03` | Điều phối, Phân công & Đặt ưu tiên phiếu | Dispatcher, Admin | `PUT .../assignee`, `PUT .../priority`, `PUT .../triage`, `POST /api/v1/tickets/batch` (`actions.js`), bảng điều phối (`dispatch-board`). |
 | `UC-MG-04` | Xử lý, Chuyển tuyến & Cập nhật phiếu hỗ trợ | Technician *(và Admin/có quyền)* | `ticket:claim`, `ticket:edit`, `ticket:route`, `POST .../transitions`, `PUT .../sla-hold`, bình luận & `@mentions`, thao tác trên `tasks` (Agent Desk). |
 | `UC-MG-05` | Quản lý & Lưu trữ phiếu (Classification / Archive) | Admin *(hoặc quyền `ticket:archive`, `category:manage`)* | `PUT .../classification`, `POST /api/v1/tickets/archive`, xem thư mục phiếu (`view=folders`). |
-| `UC-MG-06` | Đóng góp & Quản lý Cơ sở tri thức | Technician (đóng góp), Admin (duyệt) | `/admin-management/knowledge`, tạo bài từ phiếu (`from-ticket/:id`), duyệt bài (`knowledge:review`). |
+| `UC-MG-06` | Đóng góp & Quản lý Cơ sở tri thức | Technician (đóng góp), Admin (duyệt) | `/admin-management/knowledge`, tạo bài từ phiếu (`from-ticket/:id`), duyệt bài (`knowledge:review`), quản lý loại nội dung (`content-types`) và ngày xuất bản (`published_at`). |
 | `UC-MG-07` | Quản lý Kịch bản Bot hỗ trợ | Dispatcher (`write`), Admin (`manage`) | `/admin-management/bot-scenarios` (`scenario:list`, `scenario:write`, `scenario:manage`). |
 | `UC-MG-08` | Trao đổi nội bộ (Team Chat) & Thông báo | Technician, Dispatcher, Admin | `/api/v1/team-chat`, `/admin-management/notifications`. |
-| `UC-MG-09` | Quản lý Danh mục, Tổ chức & Phân quyền RBAC | Admin *(hoặc quyền phân cấp)* | `/admin-management/categories`, `users` (thành viên), `departments` (đơn vị), `roles` (vai trò truy cập), `employee-numbering`, `organizations`. |
-| `UC-MG-10` | Xem & Xuất Báo cáo thống kê | Admin *(hoặc quyền `report:list`)* | `/admin-management/reports` (`reportRoutes`). |
-| `UC-MG-11` | Cấu hình SLA & Tích hợp Email (SMTP) | Admin *(SLA có thể cấp qua `settings:sla`)* | `/admin-management/settings/sla`, `/admin-management/settings/email`. |
-| `UC-MG-12` | Sao lưu, Khôi phục & Giám sát hệ thống | Admin | `/admin-management/backup` (bật chế độ bảo trì `guardWrites`), `/admin-management/system-monitor`. |
+| `UC-MG-09` | Quản lý Danh mục, Tổ chức & Phân quyền RBAC | Admin *(hoặc quyền phân cấp)* | `/admin-management/categories`, `users` (tra cứu tài khoản `account-lookup`, vòng đời thành viên `/:id/membership`, quản lý trực tiếp `reports_to`), `departments` (đơn vị), `roles` (vai trò truy cập), `employee-numbering` (`directory-numbering.ts` / `settings/employee-numbering.ts`), `organizations`. |
+| `UC-MG-10` | Xem & Xuất Báo cáo thống kê | Admin *(hoặc quyền `report:list`)* | `/admin-management/reports` (`reportRoutes`, bộ lọc khoảng ngày nhanh `date-range-preset`). |
+| `UC-MG-11` | Cấu hình SLA & Tích hợp Email (SMTP) | Admin *(SLA có thể cấp qua `settings:sla`)* | `/admin-management/settings/sla`, `/admin-management/settings/email` (SMTP, quy tắc thông báo theo sự kiện `email_notification_rules`, nhật ký gửi `email_logs`). |
+| `UC-MG-12` | Sao lưu, Khôi phục & Giám sát hệ thống | Admin | `/admin-management/backup` (chế độ bảo trì `guardWrites`, kiểm tra khóa ngoại `restore-foreign-keys.js`, phục hồi toàn hệ thống `setup/disaster-recovery.mjs`), `/admin-management/system-monitor` (SSE `stream` kèm `containerLogs`). |
 
 ### 3.4. Khối Tiến trình tự động & Tích hợp Email
 
@@ -111,8 +113,8 @@ Khi vẽ Use Case Diagram tổng quát, đặt toàn bộ các Use Case vào tro
   * `Tiếp nhận & Điều phối Live Support` $\xrightarrow{\text{«extend»}}$ *(hoặc `«include»` khi chuyển đổi)* `Tạo phiếu hỗ trợ` (`chat:convert`).
   * `Gửi Email thông báo` $\xrightarrow{\text{«include»}}$ `Kết nối SMTP Server ngoài` (nối tới External Email Server).
 * **Quan hệ `<<extend>>` (Mở rộng có điều kiện):**
-  * `Đăng nhập` $\xleftarrow{\text{«extend»}}$ `Đổi mật khẩu bắt buộc` (nếu `mustChangePassword = true`).
-  * `Đăng nhập` $\xleftarrow{\text{«extend»}}$ `Chờ phân quyền tổ chức` (nếu `status = 'UNASSIGNED'`).
+  * `Đăng nhập` $\xleftarrow{\text{«extend»}}$ `Đổi mật khẩu bắt buộc` (nếu `user.mustChangePassword = true`).
+  * `Đăng nhập` $\xleftarrow{\text{«extend»}}$ `Chờ phân quyền tổ chức` (nếu `member.status !== 'ACTIVE'` — gồm `PENDING_ACTIVATION`, `INACTIVE`, `LOCKED` — hoặc `!organizationId`).
   * `Tạo phiếu hỗ trợ` $\xleftarrow{\text{«extend»}}$ `Đính kèm tệp`.
   * `Theo dõi & Đóng phiếu` $\xleftarrow{\text{«extend»}}$ `Đánh giá hài lòng (CSAT)` (sau khi đóng/hoàn tất phiếu).
   * `Xử lý & Cập nhật phiếu` $\xleftarrow{\text{«extend»}}$ `Tạm dừng SLA (SLA Hold)` hoặc `Tạo bài viết tri thức từ phiếu`.
@@ -212,7 +214,7 @@ Dispatcher --> UC_Live_Queue
 Dispatcher --> UC_Dispatch
 Dispatcher --> UC_Bot
 Dispatcher --> UC_TeamChat
-UC_Ticket_Create <. UC_Live_Queue : <<extend>>
+UC_Live_Queue .> UC_Ticket_Create : <<include>>\n(khi convert)
 
 Admin --> UC_Dash
 Admin --> UC_Dispatch
@@ -228,13 +230,29 @@ Admin --> UC_SysAdmin
 ' Hệ thống ngoài
 UC_MailOut --> MailServer
 MailServer --> UC_MailIn
-UC_Ticket_Create <. UC_MailIn : <<include>>
+UC_MailIn .> UC_Ticket_Create : <<include>>
 @enduml
 ```
 
 ---
 
-## 6. Checklist kiểm tra trước khi chốt sơ đồ
+## 6. Đối chiếu thực thể `schema.prisma` phục vụ vẽ sơ đồ (ERD / Sequence / Activity)
+
+Khi vẽ các sơ đồ chi tiết từ Use Case (như Class/ERD, Sequence hoặc Activity), đối chiếu trực tiếp tên bảng và enum trong `src/backend/prisma/schema.prisma`:
+
+| Nhóm Use Case | Bảng / Model chính trong `schema.prisma` | Enum / Trạng thái liên quan trong `schema.prisma` |
+| :--- | :--- | :--- |
+| **Định danh, Phiên & Vòng đời thành viên** | `users`, `auth_sessions`, `user_profiles`, `organizations`, `organization_units`, `organization_members`, `organization_membership_periods`, `access_roles`, `default_access_roles` | `TempPasswordReason` (`ACTIVATION`, `RECOVERY`), `MemberRole` (`ADMIN`, `DISPATCHER`, `TECHNICIAN`, `USER`), `MembershipStatus` (`ACTIVE`, `PENDING_ACTIVATION`, `INACTIVE`, `LOCKED`), `MembershipEndStatus` (`INACTIVE`, `LOCKED`), `EmploymentStatus` (`EMPLOYED`, `PROBATION`, `LEFT`), `AccessDataScope` (`PERSONAL`, `DEPARTMENT`, `ORGANIZATION`), `CustomerTier` (`STANDARD`, `PRIORITY`) |
+| **Phiếu hỗ trợ, SLA & Báo cáo** | `tickets`, `ticket_number_rules`, `ticket_comments`, `ticket_attachments`, `ticket_events`, `categories`, `technician_categories`, `sla_settings` | `TicketCommentKind` (`COMMENT`, `WORKLOG`, `RESOLUTION`); trạng thái phiếu (`NEW`, `IN_PROGRESS`, `PENDING_CUSTOMER`, `RESOLVED`, `CLOSED`) |
+| **Nhiệm vụ & Liên kết phiếu** | `task_items`, `task_ticket_links` | `TaskPriority` (`LOW`, `MEDIUM`, `HIGH`, `URGENT`); trạng thái task (`TODO`, `DOING`, `DONE`) |
+| **Tri thức & FAQ** | `knowledge_articles`, `knowledge_article_activity`, `knowledge_article_feedback`, `content_types` | `ContentBaseType` (`GUIDE`, `PROCEDURE`, `ANNOUNCEMENT`), `KnowledgeContentType` (`FAQ`, `GUIDE`, `PROCEDURE`, `ANNOUNCEMENT`), `KnowledgeStatus` (`DRAFT`, `PENDING_REVIEW`, `PUBLISHED`), `KnowledgeVisibility` (`PUBLIC`, `INTERNAL`), `FaqPriority` (`LOW`, `MEDIUM`, `HIGH`, `URGENT`) |
+| **Hỗ trợ trực tuyến & Bot** | `live_support_sessions`, `live_support_messages`, `bot_scenarios` | `LiveSupportLanguage` (`vi`, `en`), `LiveSupportState` (`BOT`, `WAITING`, `HUMAN`, `CLOSED`, `WAITING_AGENT`), `LiveSupportCloseReason` (`REQUESTER`, `IDLE`, `DISPATCHER`, `CONVERTED`, `BOT_RESOLVED`), `LiveSupportSender` (`REQUESTER`, `DISPATCHER`, `BOT`, `SYSTEM`), `BotScenarioState` (`ACTIVE`, `DISABLED`, `PROPOSED`, `ARCHIVED`) |
+| **Chat nội bộ & Thông báo** | `team_messages`, `team_chat_reads`, `notifications` | `TeamChatKind` (`direct`, `unit`) |
+| **Email SMTP & Hàng đợi thư** | `smtp_settings`, `email_notification_rules`, `email_logs`, `email_outbox`, `ticket_status_mail`, `inbound_ticket_mail` | `SmtpSecurity` (`NONE`, `TLS`, `STARTTLS`), `EmailDelivery` (`SENT`, `FAILED`) |
+
+---
+
+## 7. Checklist kiểm tra trước khi chốt sơ đồ
 
 - [ ] **Guest** chỉ nối với các Use Case trong khối **Định danh & Tài khoản** (không nối thẳng vào Cổng trợ giúp khi code vẫn giữ `requireSession`).
 - [ ] **Tự tạo phiếu hỗ trợ** ở Cổng trợ giúp cho phép cả `User`, `Technician`, `Dispatcher` và `Admin` thực hiện (thể hiện qua tác nhân cha hoặc nối từ các nhân sự có quyền `ticket:create`).

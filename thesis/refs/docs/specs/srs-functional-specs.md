@@ -1,7 +1,7 @@
 # Đặc tả Yêu cầu & Nghiệp vụ Chức năng (SRS) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu thực tế:** `local/src/backend/src/modules/*`, `local/src/backend/prisma/schema.prisma`, `local/src/frontend/src/app/features/*`.
-> Các hạng mục có trong kế hoạch thiết kế (`local/documents/markdown/`) nhưng chưa triển khai trong mã nguồn được đánh dấu rõ **`[Draft / Planned]`**.
+> **Nguồn đối chiếu thực tế:** `src/backend/src/modules/*`, `src/backend/prisma/schema.prisma`, `src/frontend/src/app/features/*`.
+> Các hạng mục có trong kế hoạch thiết kế (`thesis/refs/markdown/`) nhưng chưa triển khai trong mã nguồn được đánh dấu rõ **`[Draft / Planned]`**.
 
 ---
 
@@ -38,7 +38,7 @@ Hệ thống vận hành theo mô hình **một tổ chức (`organizations`) tr
   * `ACTIVE`: thành viên đã được cấp quyền làm việc trong tổ chức.
   * `INACTIVE`: đã kết thúc công tác và gỡ khỏi đơn vị.
   * `LOCKED`: quyền tại tổ chức bị khóa kèm lý do.
-  * Thành viên đã rời hoặc bị khóa vẫn có thể đăng nhập cá nhân và xem trang Tổ chức của tôi. API nghiệp vụ trả `403 ACCESS_PENDING_ASSIGNMENT`. [Thiết kế vòng đời nhân sự](../system-design/SYSTEM_DESIGN.md)
+  * Thành viên đã rời hoặc bị khóa vẫn có thể đăng nhập cá nhân và xem trang Tổ chức của tôi. API nghiệp vụ trả `403 ACCESS_PENDING_ASSIGNMENT`. [Thiết kế vòng đời nhân sự](../system-design/system-design.md)
 * **Thông tin nhân sự:** `fullName`, `email`, `phone`, `employeeCode` (duy nhất trong tổ chức), `unitId` / `department`, `position`, `customerTier` (`STANDARD` | `PRIORITY` — dùng để áp dụng hạn mức SLA), `role`.
 * **Thao tác hàng loạt & Thu hồi phiên:** `PATCH /api/v1/users/batch-state` cho phép khóa/mở khóa nhiều nhân sự cấp dưới cùng lúc. Khi khóa tài khoản hoặc thay đổi vai trò, backend tự động thu hồi toàn bộ `auth_sessions` đang hoạt động của tài khoản đó (`revoked_at = UTC_TIMESTAMP(3)`).
 
@@ -74,7 +74,7 @@ Hệ thống hỗ trợ 2 con đường đưa người dùng vào tổ chức:
 * **Tính hạn SLA (`sla/policy.js`):** Nếu tổ chức bật SLA (`policy.enabled = true`), hệ thống lấy cặp `(customerTier, priority)` và tính `response_due_at`, `resolution_due_at` theo lịch làm việc từng ngày trong tuần + danh sách ngày lễ (`holidays`) ở múi giờ Việt Nam (`UTC+7`), lưu bằng `UTC`.
 
 ### 3.2. Máy Trạng thái Ticket (State Machine)
-Định nghĩa trong `local/src/backend/src/modules/tickets/ticket-status.js`:
+Định nghĩa trong `src/backend/src/modules/tickets/ticket-status.js`:
 
 Giao diện hiện **Chờ phân công** với phiếu mới chưa có người xử lý và **Đã phân công** sau khi có chuyên viên. Cả hai bước dùng trạng thái lưu trữ `NEW`, phân biệt bằng `assignee_id`. Sau khi chuyên viên tiếp nhận, phiếu chuyển sang `IN_PROGRESS`.
 

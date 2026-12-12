@@ -1,6 +1,6 @@
 # Quy chuẩn Mã nguồn & Vận hành (Code Conventions) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `local/.ai/rules/source-code.md`, `local/.ai/rules/working-rules.md`, `local/src/backend/eslint.config.js`, `local/src/frontend/.prettierrc`.
+> Đối chiếu với cấu hình của từng gói trong `src/` và các lệnh kiểm tra tại thư mục gốc.
 
 ---
 
@@ -44,16 +44,8 @@
 
 ---
 
-## 4. Quy tắc Bảo mật Cấu hình & Git Workflow (`local/`)
+## 4. Cấu hình và quản lý phiên bản
 
-* **Bảo mật cấu hình:** Không hard-code mật khẩu, `JWT_SECRET` hoặc chuỗi kết nối DB; chỉ đọc qua `src/configs/env.js` và khai báo mẫu trong `.env.example`. Không commit `.env`, `node_modules/`, `dist/`, `.angular/`.
-* **Phạm vi làm việc (`local/.ai/rules/working-rules.md`):**
-  * Công việc phát triển hằng ngày chỉ thực hiện trong thư mục `local/` trên nhánh `local`.
-  * Repository gốc và nhánh `master` chỉ dành cho báo cáo tiến độ/nộp bài khi được chủ dự án duyệt.
-  * Kiểm tra `git status` và chạy `pnpm check` trước khi commit/push.
-* **Quy ước Commit Message (khuyến nghị):** Sử dụng Conventional Commits ngắn gọn, rõ ràng theo phân hệ:
-  * `feat(tickets): ...` — Thêm tính năng mới
-  * `fix(auth): ...` — Sửa lỗi
-  * `docs(specs): ...` — Cập nhật tài liệu kỹ thuật
-  * `refactor(organizations): ...` — Tái cấu trúc mã nguồn không đổi hành vi
-  * `test(sla): ...` — Bổ sung hoặc cập nhật kiểm thử
+- Giữ tệp môi trường, khóa JWT, thông tin SMTP, bản sao MySQL và khóa TLS ngoài Git. Tài khoản công khai chỉ dùng cho môi trường demo riêng.
+- Chạy `pnpm check:version`, `pnpm check` và kiểm thử phân hệ thay đổi. Kiểm tra `git diff --cached` trước khi commit.
+- Mỗi phiên bản tương ứng một commit. Ghi phạm vi, thay đổi và ảnh hưởng tương thích trong CHANGELOG. Giữ nguyên mốc phiên bản của bằng chứng lịch sử.

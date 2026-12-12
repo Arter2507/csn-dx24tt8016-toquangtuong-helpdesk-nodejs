@@ -1,8 +1,10 @@
-# Trạm Hỗ Trợ — đặc tả hệ thống theo mã nguồn ngày 04/12/2026
+# Trạm Hỗ Trợ — đặc tả hệ thống theo mã nguồn ngày 12/12/2026
 
-**Phạm vi và thời điểm.** Đối chiếu mã nguồn đang có trong thư mục `local/` tại ngày 04/12/2026, gồm thay đổi chưa commit. Đây là mô tả cách ứng dụng được lập trình để hoạt động, không khẳng định mọi môi trường đã triển khai cùng phiên bản schema. API được thống kê từ router Express hiện tại; cấu trúc dữ liệu dựa trên Prisma schema và migrations đang có.
+[Chỉ mục](../README.md) · [Sitemap hiện hành](../overview/sitemap.md) · [Tài khoản demo](../../../../README.md#demo)
 
-**Tổng quan hiện tại.** Hệ thống có hai giao diện Angular là cổng trợ giúp và không gian tác nghiệp. Backend Express phục vụ API cho ticket, điều phối, IAM/tổ chức, danh mục, SLA, tri thức, live support, chat nội bộ, task, thông báo/email, báo cáo và sao lưu. MySQL là nguồn dữ liệu vận hành; Node.js còn chạy các job định kỳ phục vụ SLA, phân công, email và phiên live support. Các mục dưới đây mô tả luồng đang được đăng ký trong mã nguồn hiện tại.
+**Phạm vi và thời điểm.** Tài liệu đối chiếu trạng thái mã nguồn ngày 12/12/2026. Nội dung mô tả hành vi được triển khai trong backend, frontend, Prisma schema và migrations; không hàm ý mọi môi trường đã áp dụng cùng phiên bản schema. API được thống kê từ các router Express; cấu trúc dữ liệu dựa trên Prisma schema và migrations.
+
+**Tổng quan hiện tại.** Hệ thống có hai giao diện Angular là cổng trợ giúp và Cổng quản lý. Backend Express phục vụ API cho ticket, điều phối, IAM/tổ chức, vòng đời thành viên, danh mục, SLA, tri thức, live support, chat nội bộ, task, thông báo/email SMTP, giám sát hệ thống (`system-monitor`), báo cáo và sao lưu/phục hồi. MySQL là nguồn dữ liệu vận hành; Node.js còn chạy các job định kỳ phục vụ SLA, phân công, gửi email trạng thái/sự kiện và phiên live support. Các mục dưới đây mô tả luồng đang được đăng ký trong mã nguồn hiện tại.
 
 ## 1. Kiến trúc và ranh giới hệ thống
 
@@ -25,11 +27,11 @@ flowchart LR
 | Express 5, Node.js, Zod, Multer | Đăng ký middleware theo thứ tự, kiểm tra query/params/body, nhận multipart, gọi nghiệp vụ và chuẩn hóa lỗi. |
 | MySQL, mysql2, Prisma 6 | Repository và một số handler dùng SQL trực tiếp qua pool. Prisma mô tả model, migration và seed. Khi vẽ sequence xử lý ticket, thành phần truy cập DB là repository/mysql2. |
 | Nodemailer, kênh thông báo, bộ hẹn giờ | Thư và cảnh báo có thời điểm xử lý riêng so với request thay đổi ticket. |
-| Docker Compose, Dockerfile, Caddy | Có cấu hình phát triển và production trong `docker/`. API mặc định cổng 3000, origin giao diện phát triển mặc định cổng 4200. |
+| Docker Compose, Dockerfile, Nginx | Có cấu hình phát triển và production trong `docker/`. API mặc định cổng 3000, origin giao diện phát triển mặc định cổng 4200. |
 
-**Trình tự khởi động.** `server.js` đọc cấu hình, yêu cầu MySQL, kiểm tra HTTPS origin và độ dài bí mật JWT ở production. Sau khi listen thành công, năm job chạy ngay rồi kiểm tra mỗi 15 giây: cảnh báo SLA, cảnh báo sắp đến hạn phân công, gửi thư trạng thái, đóng chat hết hạn và tự phân công. Mỗi job có cờ tránh chồng lượt trong tiến trình và đi qua cổng kiểm soát ghi khi bảo trì. Nhánh demo trong `app.js` dùng dữ liệu bộ nhớ phục vụ test. Không dùng hành vi sửa ticket trực tiếp của nhánh này để vẽ quy trình vận hành.
+**Trình tự khởi động.** `server.js` đọc cấu hình, yêu cầu MySQL, kiểm tra HTTPS origin và độ dài bí mật JWT ở production. Sau khi listen thành công, `startRuntimeMonitor()` nạp phần cuối log runtime từ file và ghi nhận sự kiện khởi động; sáu job chạy ngay rồi kiểm tra mỗi 15 giây: cảnh báo SLA, cảnh báo sắp đến hạn phân công, gửi thư trạng thái, gửi thư sự kiện (`deliverEventMail`), đóng chat hết hạn và tự phân công. Mỗi job có cờ tránh chồng lượt trong tiến trình và đi qua cổng kiểm soát ghi khi bảo trì. Nhánh demo trong `app.js` dùng dữ liệu bộ nhớ phục vụ test. Không dùng hành vi sửa ticket trực tiếp của nhánh này để vẽ quy trình vận hành.
 
-**Một request.** Express cấp UUID và header `X-Request-Id`, áp dụng bộ kiểm soát ghi. Knowledge được mount sớm, tự gắn kiểm tra origin, tài khoản, thành viên và quyền đọc, có parser riêng cho nội dung lớn. API thông thường dùng JSON giới hạn 100 KB. Endpoint thư đến và nhóm xác thực có vị trí riêng trước cổng kiểm tra thành viên chung. Sau xác thực, tài khoản phải ở trạng thái ACTIVE và có tổ chức. Route tiếp tục kiểm tra quyền thao tác và quyền trên bản ghi. Các API JSON thông thường trả `success`, `data`, `meta`; danh sách phân trang có page, pageSize, totalItems, totalPages. Download trả tệp, một số thao tác thành công trả 204.
+**Một request.** Express cấp UUID và header `X-Request-Id`, gắn middleware `observeApi` ghi nhận thống kê lưu lượng 300 giây gần nhất và tối đa 500 log API gần nhất (kèm `errorCode` và `fields` khi phát sinh lỗi) cho `system-monitor`, rồi áp dụng bộ kiểm soát ghi. Knowledge được mount sớm, tự gắn kiểm tra origin, tài khoản, thành viên và quyền đọc, có parser riêng cho nội dung lớn. API thông thường dùng JSON giới hạn 100 KB. Endpoint thư đến và nhóm xác thực có vị trí riêng trước cổng kiểm tra thành viên chung. Sau xác thực, `requirePersonalAccount` và `requireMember` chặn tài khoản đang có cờ `mustChangePassword` (`403 PASSWORD_CHANGE_REQUIRED`); `requireMember` còn yêu cầu thành viên ở trạng thái `ACTIVE` và có tổ chức. Route tiếp tục kiểm tra quyền thao tác và quyền trên bản ghi. Các API JSON thông thường trả `success`, `data`, `meta`; danh sách phân trang có page, pageSize, totalItems, totalPages. Download trả tệp, một số thao tác thành công trả 204.
 
 ## 2. Tác nhân và ca sử dụng
 
@@ -107,17 +109,18 @@ stateDiagram-v2
 
 | Phân hệ | Đầu vào và trình tự | Kết quả hoặc nhánh cần vẽ |
 |---|---|---|
-| Tài khoản và phiên | Đăng ký/kích hoạt → đăng nhập → tải danh tính và trạng thái thành viên → vào cổng tương ứng. Có refresh, logout, đổi mật khẩu, yêu cầu và xác nhận đặt lại mật khẩu. | Link khôi phục dùng một lần. Đặt lại mật khẩu thu hồi phiên hiện hành. Tách trạng thái chưa được phân vào tổ chức khỏi lỗi sai thông tin đăng nhập. |
-| Tổ chức và nhân sự | Quản trị tạo/sửa đơn vị, gán thành viên và vai trò, cấu hình mã nhân viên, chuyên môn kỹ thuật viên. Người được mời kích hoạt tài khoản. | Đơn vị có phạm vi danh mục và khả năng xử lý. Quan hệ đơn vị, thành viên, chuyên môn tác động đến danh sách người có thể nhận ticket. |
+| Tài khoản và phiên | Đăng ký/kích hoạt → đăng nhập → tải danh tính, tổ chức (`my-organizations`) và trạng thái thành viên → vào cổng tương ứng. Hỗ trợ mật khẩu tạm thời (`mustChangePassword`, bắt buộc đổi qua `complete-password-change`), refresh, logout, đổi mật khẩu, cài đặt theme cá nhân (`/profile/theme`), yêu cầu và xác nhận đặt lại mật khẩu. | Link khôi phục dùng một lần. Đặt lại mật khẩu thu hồi phiên hiện hành. Tài khoản đang dùng mật khẩu tạm bị chặn ở `requirePersonalAccount`/`requireMember` đến khi hoàn tất đổi mật khẩu. |
+| Tổ chức và nhân sự | Quản trị tạo/sửa đơn vị, tra cứu tài khoản (`account-lookup`), gán thành viên, quản lý trực tiếp (`reports_to`), ngày vào làm/trạng thái công tác, vai trò, cấu hình mã nhân viên, chuyên môn kỹ thuật viên và cập nhật tư cách thành viên (`/:id/membership`). Người được mời kích hoạt tài khoản. | Thành viên có vòng đời trạng thái (`ACTIVE`, `PENDING_ACTIVATION`, `INACTIVE`, `LOCKED`); khi kết thúc hoặc khóa sẽ ghi nhận giai đoạn vào `organization_membership_periods`. Đơn vị có phạm vi danh mục và khả năng xử lý. |
 | Danh mục và đánh số | Quản trị duy trì danh mục, trạng thái hoạt động, quy tắc mã. UI có thể xem trước mã trước khi gửi. | Mã hiển thị được cấp trong thao tác tạo. Xem trước không dành chỗ. ID nội bộ vẫn là khóa tham chiếu. |
 | Nhiệm vụ | Tạo tiêu đề, mô tả, trạng thái TODO/DOING/DONE, người phụ trách, hạn ngày, ưu tiên, checklist tối đa 30 mục, tối đa 20 ID ticket khác nhau. | Quan hệ task–ticket qua bảng nối. Có nhắc việc cá nhân giới hạn theo người tạo. Sửa/xóa có kiểm tra version; tập người có thể giao phụ thuộc phạm vi. |
 | Tri thức và FAQ | Chọn loại nội dung, danh mục, phạm vi hiển thị, soạn bài. Người đóng góp mặc định tạo DRAFT, admin mặc định PUBLISHED. Gửi PENDING_REVIEW để duyệt. | Duyệt đăng thành PUBLISHED hoặc trả về DRAFT. Có ghim FAQ, tìm kiếm, ghi hoạt động, phản hồi và chia sẻ. PUBLIC trong kho tri thức vẫn có cổng xác thực của router. Loại nội dung quản lý theo tổ chức dựa trên GUIDE, PROCEDURE, ANNOUNCEMENT. |
-| Hỗ trợ trực tuyến | Người gửi chọn vi/en, bắt đầu ở BOT, dùng kịch bản hoặc câu trả lời nhanh, có thể kết thúc khi bot giải quyết hoặc yêu cầu bàn giao. | Hàng chờ WAITING_AGENT → điều phối viên nhận → HUMAN. Có gửi tệp, trạng thái đang nhập, kết thúc, đánh giá, chuyển thành ticket và đọc lại transcript theo quyền. Job đóng phiên hết hoạt động. WAITING còn có trong enum DB; không suy diễn thêm một bước UI chỉ từ enum. |
+| Hỗ trợ trực tuyến | Người gửi chọn vi/en, bắt đầu ở BOT, dùng kịch bản hoặc câu trả lời nhanh, có thể kết thúc khi bot giải quyết hoặc yêu cầu bàn giao. | Hàng chờ WAITING_AGENT → điều phối viên nhận → HUMAN. Có gửi tệp, trạng thái đang nhập, kết thúc, đánh giá, lấy bản nháp chuyển đổi (`conversion-draft`), chuyển thành ticket và đọc lại transcript theo quyền. Job đóng phiên hết hoạt động. |
 | Kịch bản bot | Quản lý nội dung hội thoại theo các quyền scenario:list/write/manage. Điều phối viên có quyền đọc/viết mặc định; quản trị có quyền quản lý. | Các trạng thái trong schema gồm PROPOSED, ACTIVE, DISABLED, ARCHIVED. Phân biệt đề xuất kịch bản với chuyển trạng thái một phiên chat. |
 | Chat nội bộ | Chọn đối tượng trực tiếp hoặc đơn vị từ directory, tải tin nhắn, gửi nội dung/tệp, cập nhật vị trí đã đọc. | TeamMessage và TeamChatRead phục vụ trao đổi nội bộ. Người tham gia, endpoint và dữ liệu khác phiên hỗ trợ khách. |
-| Thông báo và thư | Một nghiệp vụ ghi thông báo trong giao dịch, phát cập nhật sau commit. Người nhận đọc hộp thư. Thư trạng thái có hàng đợi riêng, job nền gửi qua SMTP. | Thư đến dùng endpoint có cấu hình token/danh mục. Phân biệt thời điểm thay đổi trạng thái, thời điểm tạo thông báo và thời điểm gửi thư. |
-| Dashboard và báo cáo | Màn hình theo vai trò lấy danh sách, workload hoặc tổng quan điều phối. Reports dùng quyền report:list, có API dữ liệu và tùy chọn lọc; frontend có chức năng xuất bảng tính. | Tổng quan điều phối đếm ticket chưa giao, sắp đến hạn, chờ khách và các phiên chờ/đang hỗ trợ. Workload quản trị lấy tối đa năm kỹ thuật viên, đếm ticket NEW/IN_PROGRESS. |
-| Sao lưu và phục hồi | Admin tạo job thủ công (202), xem danh sách, tải tệp, cấu hình lịch, xác nhận phục hồi bằng confirmed=true. Giao diện đủ điều kiện kiểm tra lịch lúc khởi tạo, mỗi 30 giây và khi đổi trạng thái hiển thị. | Kiểm tra lịch trả 204 khi chưa có job, 202 khi bắt đầu. Phục hồi kiểm tra dữ liệu và quản lý phiên bản ticket/task. GET snapshot là một endpoint riêng phục vụ snapshot JSON, lấy tối đa 1.000 người dùng, ticket và danh mục mỗi loại, không phải file backup ZIP đầy đủ. |
+| Thông báo và thư | Một nghiệp vụ ghi thông báo trong giao dịch, phát cập nhật sau commit. Người nhận đọc hộp thư. Thư trạng thái (`ticket_status_mail`) và thư sự kiện (`email_outbox`) có hàng đợi riêng, job nền gửi qua SMTP (cấu hình theo tổ chức hoặc biến môi trường) và ghi `email_logs`. | Admin cấu hình SMTP, kiểm tra/gửi thử, bật tắt quy tắc theo sự kiện (`ACTIVATION`, `PASSWORD`, `TICKET_ASSIGNMENT`, `TICKET_UPDATE`, `TASK_SLA`) và xem log gửi. Thư đến dùng endpoint có cấu hình token/danh mục. |
+| Dashboard và báo cáo | Màn hình theo vai trò lấy danh sách, workload hoặc tổng quan điều phối. Reports dùng quyền report:list, có API dữ liệu và tùy chọn lọc (bao gồm bộ chọn khoảng ngày nhanh `date-range-preset`); frontend có chức năng xuất bảng tính. Truy vấn lọc ngày trên `tickets` được hỗ trợ bởi index `idx_tickets_live_created`. | Tổng quan điều phối đếm ticket chưa giao, sắp đến hạn, chờ khách và các phiên chờ/đang hỗ trợ. Workload quản trị lấy tối đa năm kỹ thuật viên, đếm ticket NEW/IN_PROGRESS. |
+| Sao lưu và phục hồi | Admin tạo job thủ công (202), xem danh sách, tải tệp, cấu hình lịch, xác nhận phục hồi bằng confirmed=true. Giao diện đủ điều kiện kiểm tra lịch lúc khởi tạo, mỗi 30 giây và khi đổi trạng thái hiển thị. | Kiểm tra lịch trả 204 khi chưa có job, 202 khi bắt đầu. Phục hồi kiểm tra dữ liệu, toàn vẹn khóa ngoại (`assertRestoreForeignKeys`, trả `422 RESTORE_FOREIGN_KEY` nếu vi phạm) và quản lý phiên bản ticket/task. GET snapshot lấy tối đa 1.000 người dùng, ticket và danh mục mỗi loại, không phải file backup ZIP đầy đủ. |
+| Giám sát hệ thống | Admin mở màn hình `system-monitor` để nhận SSE stream (`/api/v1/system-monitor/stream`) mỗi 1 giây. | Hiển thị uptime, bộ nhớ RSS, CPU%, chuỗi lưu lượng 300 giây (bước 10 giây), phân bố mã trạng thái (`ok`, `redirect`, `client`, `server`), tối đa 500 log API/runtime gần nhất theo tổ chức và `containerLogs` (từ `CONTAINER_LOG_FILE`, tối đa 512 KB). Giới hạn tối đa 16 kết nối SSE đồng thời. |
 
 ### Activity xử lý yêu cầu chờ bổ sung
 
@@ -147,9 +150,12 @@ erDiagram
   organizations ||--o{ access_roles : "organization"
   organizations ||--o{ default_access_roles : "organization"
   users ||--o| organization_members : "user"
+  users |o--o{ organization_members : "manager"
   organizations ||--o{ organization_members : "organization"
   organization_units |o--o{ organization_members : "unit"
   access_roles |o--o{ organization_members : "accessRole"
+  users ||--o{ organization_membership_periods : "user"
+  organizations ||--o{ organization_membership_periods : "organization"
   users ||--o{ user_roles : "user"
   roles ||--o{ user_roles : "role"
   users ||--o{ auth_sessions : "user"
@@ -193,6 +199,11 @@ erDiagram
   users ||--o{ task_items : "creator"
   task_items ||--o{ task_ticket_links : "task"
   tickets ||--o{ task_ticket_links : "ticket"
+  organizations ||--o| smtp_settings : "organization"
+  organizations ||--o{ email_notification_rules : "organization"
+  organizations ||--o{ email_logs : "organization"
+  organizations ||--o{ email_outbox : "organization"
+  users ||--o{ email_outbox : "user"
 ```
 
 ### Miền giá trị
@@ -214,6 +225,13 @@ erDiagram
 | KnowledgeContentType | FAQ, GUIDE, PROCEDURE, ANNOUNCEMENT |
 | TeamChatKind | direct, unit |
 | BotScenarioState | ACTIVE, DISABLED, PROPOSED, ARCHIVED |
+| TempPasswordReason | ACTIVATION, RECOVERY |
+| MembershipStatus | ACTIVE, PENDING_ACTIVATION, INACTIVE, LOCKED |
+| MembershipEndStatus | INACTIVE, LOCKED |
+| EmploymentStatus | EMPLOYED, PROBATION, LEFT |
+| FaqPriority | LOW, MEDIUM, HIGH, URGENT |
+| SmtpSecurity | NONE, TLS, STARTTLS |
+| EmailDelivery | SENT, FAILED |
 
 ### Từng bảng và ràng buộc
 
@@ -227,7 +245,13 @@ Kiểu theo Prisma; cột cuối giữ kiểu MySQL, giá trị mặc định v�
 | `email` | String | Không | `@unique @db.VarChar(254)` |
 | `username` | String | Có | `@unique(map: "uq_users_username") @db.VarChar(32)` |
 | `password_hash` | String | Có | `@db.VarChar(255)` |
+| `must_change_password` | Boolean | Không | `@default(false)` |
+| `temp_password_expires_at` | DateTime | Có | `@db.DateTime(3)` |
+| `temp_password_reason` | TempPasswordReason | Có | — |
+| `activation_password_hash` | String | Có | `@db.VarChar(255)` |
 | `activation_token_hash` | String | Có | `@unique(map: "uq_users_activation_token_hash")  @db.Char(64)` |
+| `activation_sent_at` | DateTime | Có | `@db.DateTime(3)` |
+| `theme_settings` | Json | Có | — |
 | `activation_expires_at` | DateTime | Có | `@db.DateTime(3)` |
 | `password_reset_token_hash` | String | Có | `@unique(map: "uq_users_password_reset_token_hash")  @db.Char(64)` |
 | `password_reset_expires_at` | DateTime | Có | `@db.DateTime(3)` |
@@ -313,7 +337,13 @@ Ràng buộc cấp bảng: `@@id([organizationId, role])`.
 | `customer_tier` | CustomerTier | Không | `@default(STANDARD)` |
 | `role` | MemberRole | Không | — |
 | `access_role_id` | BigInt | Có | `@db.UnsignedBigInt` |
+| `reports_to` | BigInt | Có | `@db.UnsignedBigInt` |
+| `employment_started` | DateTime | Có | `@db.Date` |
+| `employment_status` | EmploymentStatus | Không | `@default(EMPLOYED)` |
 | `joined_at` | DateTime | Không | `@db.DateTime(3)` |
+| `status` | MembershipStatus | Không | `@default(ACTIVE)` |
+| `end_reason` | String | Có | `@db.VarChar(500)` |
+| `joined_by` | BigInt | Có | `@db.UnsignedBigInt` |
 
 Ràng buộc cấp bảng: `@@index([organizationId, accessRoleId], map: "idx_members_access_role")`.
 
@@ -322,6 +352,27 @@ Ràng buộc cấp bảng: `@@unique([organizationId, employeeCode], map: "uq_me
 Ràng buộc cấp bảng: `@@index([organizationId, role], map: "idx_members_org_role")`.
 
 Ràng buộc cấp bảng: `@@index([organizationId, unitId], map: "idx_members_unit")`.
+
+Ràng buộc cấp bảng: `@@index([organizationId, status], map: "idx_members_org_status")`.
+
+#### organization_membership_periods (OrganizationMembershipPeriod)
+
+| Cột MySQL | Kiểu logic | NULL | Ràng buộc và kiểu lưu |
+|---|---|---|---|
+| `id` | BigInt | Không | `@id @default(autoincrement()) @db.UnsignedBigInt` |
+| `user_id` | BigInt | Không | `@db.UnsignedBigInt` |
+| `organization_id` | Int | Không | `@db.UnsignedTinyInt` |
+| `department` | String | Không | `@db.VarChar(100)` |
+| `position` | String | Không | `@db.VarChar(100)` |
+| `role` | MemberRole | Không | — |
+| `status` | MembershipEndStatus | Không | — |
+| `end_reason` | String | Có | `@db.VarChar(500)` |
+| `joined_by` | BigInt | Có | `@db.UnsignedBigInt` |
+| `ended_by` | BigInt | Có | `@db.UnsignedBigInt` |
+| `joined_at` | DateTime | Không | `@db.DateTime(3)` |
+| `left_at` | DateTime | Không | `@db.DateTime(3)` |
+
+Ràng buộc cấp bảng: `@@index([userId, leftAt, id], map: "idx_membership_periods_user")`.
 
 #### sla_settings (SlaSettings)
 
@@ -398,6 +449,14 @@ Ràng buộc cấp bảng: `@@unique([organizationId, seedKey], map: "uq_content
 
 | Cột MySQL | Kiểu logic | NULL | Ràng buộc và kiểu lưu |
 |---|---|---|---|
+| `published_at` | DateTime | Có | `@db.DateTime(3)` |
+| `external_id` | String | Có | `@db.VarChar(100)` |
+| `slug` | String | Có | `@db.VarChar(160)` |
+| `error_code` | String | Có | `@db.VarChar(50)` |
+| `priority` | FaqPriority | Không | `@default(MEDIUM)` |
+| `image_ref` | String | Có | `@db.VarChar(500)` |
+| `author_name` | String | Có | `@db.VarChar(255)` |
+| `source` | String | Có | `@db.VarChar(255)` |
 | `content_type_id` | BigInt | Có | `@db.UnsignedBigInt` |
 | `incident_until` | DateTime | Có | `@db.DateTime(3)` |
 | `content_type` | KnowledgeContentType | Không | `@default(GUIDE)` |
@@ -408,8 +467,8 @@ Ràng buộc cấp bảng: `@@unique([organizationId, seedKey], map: "uq_content
 | `source_updated_at` | DateTime | Có | `@db.DateTime(3)` |
 | `id` | BigInt | Không | `@id @default(autoincrement()) @db.UnsignedBigInt` |
 | `category_id` | BigInt | Có | `@db.UnsignedBigInt` |
-| `title` | String | Không | `@db.VarChar(200)` |
-| `body` | String | Không | `@db.Text` |
+| `title` | String | Không | `@db.VarChar(255)` |
+| `body` | String | Không | `@db.LongText` |
 | `images` | Json | Có | — |
 | `tags` | Json | Có | — |
 | `cover_image` | String | Có | `@db.MediumText` |
@@ -421,6 +480,10 @@ Ràng buộc cấp bảng: `@@unique([organizationId, seedKey], map: "uq_content
 | `visibility` | KnowledgeVisibility | Không | `@default(INTERNAL)` |
 | `updated_at` | DateTime | Không | `@default(now())  @db.DateTime(3)` |
 | `archived_at` | DateTime | Có | `@db.DateTime(3)` |
+
+Ràng buộc cấp bảng: `@@unique([organizationId, externalId], map: "uq_kb_external")`.
+
+Ràng buộc cấp bảng: `@@index([organizationId, errorCode], map: "idx_kb_error")`.
 
 Ràng buộc cấp bảng: `@@index([categoryId], map: "idx_kb_category")`.
 
@@ -492,6 +555,8 @@ Ràng buộc cấp bảng: `@@index([requesterId, createdAt, id], map: "idx_tick
 Ràng buộc cấp bảng: `@@index([assigneeId, status, createdAt, id], map: "idx_tickets_assignee_status_created")`.
 
 Ràng buộc cấp bảng: `@@index([status, createdAt, id], map: "idx_tickets_status_created")`.
+
+Ràng buộc cấp bảng: `@@index([archivedAt, createdAt, id], map: "idx_tickets_live_created")`.
 
 Ràng buộc cấp bảng: `@@index([responseDueAt], map: "idx_tickets_response_due")`.
 
@@ -746,6 +811,63 @@ Ràng buộc cấp bảng: `@@unique([organizationId, seedKey], map: "uq_bot_see
 
 Ràng buộc cấp bảng: `@@index([organizationId, state], map: "idx_bot_org_state")`.
 
+#### smtp_settings (SmtpSetting)
+
+| Cột MySQL | Kiểu logic | NULL | Ràng buộc và kiểu lưu |
+|---|---|---|---|
+| `organization_id` | Int | Không | `@id @db.UnsignedTinyInt` |
+| `provider` | String | Không | `@db.VarChar(20)` |
+| `host` | String | Không | `@db.VarChar(253)` |
+| `port` | Int | Không | `@db.UnsignedSmallInt` |
+| `secure_type` | SmtpSecurity | Không | — |
+| `username` | String | Không | `@db.VarChar(254)` |
+| `encrypted_password` | String | Không | `@db.VarChar(2048)` |
+| `from_email` | String | Không | `@db.VarChar(254)` |
+| `from_name` | String | Không | `@db.VarChar(150)` |
+| `is_active` | Boolean | Không | `@default(true)` |
+| `verified_at` | DateTime | Có | `@db.DateTime(3)` |
+
+#### email_notification_rules (EmailNotificationRule)
+
+| Cột MySQL | Kiểu logic | NULL | Ràng buộc và kiểu lưu |
+|---|---|---|---|
+| `organization_id` | Int | Không | `@db.UnsignedTinyInt` |
+| `event_type` | String | Không | `@db.VarChar(30)` |
+| `is_enabled` | Boolean | Không | `@default(true)` |
+| `subject_template` | Json | Có | — |
+| `body_template` | Json | Có | — |
+
+Ràng buộc cấp bảng: `@@id([organizationId, eventType])`.
+
+#### email_logs (EmailLog)
+
+| Cột MySQL | Kiểu logic | NULL | Ràng buộc và kiểu lưu |
+|---|---|---|---|
+| `id` | BigInt | Không | `@id @default(autoincrement()) @db.UnsignedBigInt` |
+| `organization_id` | Int | Không | `@db.UnsignedTinyInt` |
+| `recipient` | String | Không | `@db.VarChar(254)` |
+| `event_type` | String | Không | `@db.VarChar(30)` |
+| `subject` | String | Không | `@db.VarChar(255)` |
+| `status` | EmailDelivery | Không | — |
+| `error_message` | String | Có | `@db.VarChar(500)` |
+| `sent_at` | DateTime | Không | `@default(now()) @db.DateTime(3)` |
+
+Ràng buộc cấp bảng: `@@index([organizationId, id], map: "ix_email_logs_org")`.
+
+#### email_outbox (EmailOutbox)
+
+| Cột MySQL | Kiểu logic | NULL | Ràng buộc và kiểu lưu |
+|---|---|---|---|
+| `id` | BigInt | Không | `@id @default(autoincrement()) @db.UnsignedBigInt` |
+| `organization_id` | Int | Không | `@db.UnsignedTinyInt` |
+| `user_id` | BigInt | Không | `@db.UnsignedBigInt` |
+| `event_type` | String | Không | `@db.VarChar(30)` |
+| `fields` | Json | Không | — |
+| `attempts` | Int | Không | `@default(0) @db.UnsignedTinyInt` |
+| `available_at` | DateTime | Không | `@default(now()) @db.DateTime(3)` |
+
+Ràng buộc cấp bảng: `@@index([availableAt, id], map: "ix_email_outbox_ready")`.
+
 ## 6. Danh mục API đang đăng ký trong chế độ MySQL
 
 Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn dựng bằng vòng lặp và router lồng. Hai khai báo cùng method/URL được gộp một dòng (middleware cấp quyền có thể đăng ký riêng với handler). Tham số có dấu hai chấm được thay bằng ID hoặc giá trị tương ứng khi gọi.
@@ -756,6 +878,7 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 |---|---|
 | GET | `/api/v1/knowledge` |
 | GET | `/api/v1/knowledge/public-topics` |
+| GET | `/api/v1/knowledge/link-options` |
 | GET | `/api/v1/knowledge/categories` |
 | GET | `/api/v1/knowledge/from-ticket/:id` |
 | GET | `/api/v1/knowledge/:id/cover` |
@@ -790,8 +913,10 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 | POST | `/api/v1/auth/refresh` |
 | POST | `/api/v1/auth/logout` |
 | GET | `/api/v1/auth/me` |
+| GET | `/api/v1/auth/my-organizations` |
 | PATCH | `/api/v1/auth/me` |
 | PATCH | `/api/v1/auth/me/password` |
+| POST | `/api/v1/auth/complete-password-change` |
 
 ### mail
 
@@ -803,6 +928,8 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 
 | HTTP | Đường dẫn |
 |---|---|
+| GET | `/api/v1/profile/theme` |
+| PUT | `/api/v1/profile/theme` |
 | GET | `/api/v1/profile` |
 | PATCH | `/api/v1/profile` |
 | POST | `/api/v1/profile/avatar` |
@@ -837,6 +964,25 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 | PUT | `/api/v1/settings/ticket-number-rules/:id` |
 | GET | `/api/v1/settings/sla` |
 | PUT | `/api/v1/settings/sla` |
+
+### settings/email
+
+| HTTP | Đường dẫn |
+|---|---|
+| GET | `/api/v1/settings/email` |
+| PUT | `/api/v1/settings/email` |
+| DELETE | `/api/v1/settings/email` |
+| POST | `/api/v1/settings/email/verify` |
+| POST | `/api/v1/settings/email/test` |
+| GET | `/api/v1/settings/email/rules` |
+| PUT | `/api/v1/settings/email/rules/:event` |
+| GET | `/api/v1/settings/email/logs` |
+
+### system-monitor
+
+| HTTP | Đường dẫn |
+|---|---|
+| GET | `/api/v1/system-monitor/stream` |
 
 ### tickets
 
@@ -920,6 +1066,7 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 | POST | `/api/v1/live-support/:id/claim` |
 | POST | `/api/v1/live-support/:id/close` |
 | POST | `/api/v1/live-support/:id/resolve-bot` |
+| GET | `/api/v1/live-support/:id/conversion-draft` |
 | POST | `/api/v1/live-support/:id/convert` |
 | POST | `/api/v1/live-support/:id/rate` |
 
@@ -940,6 +1087,9 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 | GET | `/api/v1/users/:id/categories` |
 | PUT | `/api/v1/users/:id/categories` |
 | PATCH | `/api/v1/users/batch-state` |
+| POST | `/api/v1/users/account-lookup` |
+| PATCH | `/api/v1/users/:id/membership` |
+| GET | `/api/v1/users/manager-choices` |
 | POST | `/api/v1/users/:id/invitation` |
 | GET | `/api/v1/users/:id/avatar` |
 | POST | `/api/v1/users/:id/avatar` |
@@ -1000,7 +1150,7 @@ Các URL dưới đây lấy từ router đã nạp, gồm cả đường dẫn 
 
 ## 7. Đối chiếu mã nguồn và kịch bản kiểm chứng
 
-Các đường dẫn dưới đây tính từ local/. Test được liệt kê theo khai báo để truy dấu hành vi; danh sách không chứng nhận kết quả chạy.
+Các đường dẫn dưới đây tính từ thư mục gốc. Test được liệt kê theo khai báo để truy dấu hành vi; danh sách không chứng nhận kết quả chạy.
 
 ### categories.test.js
 
@@ -1031,6 +1181,10 @@ Các đường dẫn dưới đây tính từ local/. Test được liệt kê t
 - resolution pause excludes working time without erasing a breach
 - SLA goals support continuous coverage and extended shifts
 
+### system-monitor.test.js
+
+- runtime keeps only the latest 500 logs and measures the full traffic window
+
 ### workspace.test.js
 
 - demo user and ticket management preserves state on a stale update
@@ -1041,13 +1195,14 @@ Các đường dẫn dưới đây tính từ local/. Test được liệt kê t
 ### Bản đồ triển khai backend
 
 - **accounts** — `accounts.routes.js`, `profile.routes.js`.
-- **auth** — `auth.repository.js`, `auth.routes.js`, `username.js`.
+- **auth** — `auth.repository.js`, `auth.routes.js`, `temporary-password.js`, `username.js`.
 - **backups** — `backup-data.js`, `backup.routes.js`, `backup.service.js`, `maintenance.js`, `restore.js`, `restore-foreign-keys.js`.
 - **categories** — `category.controller.js`, `category.routes.js`, `category.service.js`, `category.validator.js`, `demo.repository.js`, `hierarchy.js`, `mysql.repository.js`.
 - **knowledge** — `article-excerpt.js`, `content-types.js`, `routes.js`, `search.js`.
 - **live-support** — `bot-scenarios.js`, `live-support.routes.js`, `live-support.service.js`, `scenario.routes.js`, `scenarios.json`.
-- **notifications** — `inbox.js`, `incoming-mail.js`, `mail-templates.json`, `outgoing-mail.js`, `sla-warnings.js`.
-- **organizations** — `access-roles.routes.js`, `activation.js`, `employee-numbering.js`, `members.repository.js`, `organization.routes.js`, `permissions.js`, `team-chat.routes.js`, `units.routes.js`.
+- **monitor** — `container-logs.js`, `routes.js`, `runtime.js`.
+- **notifications** — `inbox.js`, `incoming-mail.js`, `mail-rules.js`, `mail-templates.json`, `outgoing-mail.js`, `sla-warnings.js`, `smtp.js`, `smtp.routes.js`, `system-mail-templates.json`.
+- **organizations** — `access-roles.routes.js`, `activation.js`, `employee-numbering.js`, `members.repository.js`, `membership-history.js`, `organization.routes.js`, `permissions.js`, `team-chat.routes.js`, `units.routes.js`.
 - **sla** — `clock.js`, `policy.js`, `sla.routes.js`.
 - **tasks** — `task.routes.js`.
 - **tickets** — `actions.js`, `assignment-policy.js`, `attachments.js`, `auto-assignment.js`, `chat-session.js`, `comments.js`, `mysql.repository.js`, `numbering.js`, `priority-rules.json`, `priority.js`, `reports.routes.js`, `resolution.js`, `ticket-access.js`, `ticket-status.js`, `tickets.js`, `unit-scope.js`.
@@ -1055,7 +1210,7 @@ Các đường dẫn dưới đây tính từ local/. Test được liệt kê t
 
 ### Bản đồ màn hình Angular
 
-- **auth** — `login.ts`, `onboarding.ts`, `password-recovery.ts`.
+- **auth** — `login.ts`, `my-organizations.ts`, `onboarding.ts`, `password-recovery.ts`.
 - **backups** — `backup-detail-modal.ts`, `backup-scheduler.ts`, `backups.ts`.
 - **categories** — `catalog.ts`, `categories-page.ts`.
 - **directory** — `access-roles.ts`, `directory-numbering.ts`, `directory-page.ts`.
@@ -1066,7 +1221,8 @@ Các đường dẫn dưới đây tính từ local/. Test được liệt kê t
 - **organization** — `members.ts`, `org-canvas.ts`, `organization.ts`, `unit-tree.ts`.
 - **overview** — `admin-dashboard.ts`, `dispatcher-home.ts`, `pages.ts`, `report-spreadsheet.ts`, `reports.ts`, `role-dashboard.ts`.
 - **profile** — `profile.ts`.
-- **settings** — `employee-numbering.ts`, `settings-nav.ts`, `settings-page.ts`, `sla-settings.ts`, `theme-settings.ts`, `ticket-number-settings.ts`.
+- **settings** — `email-settings.ts`, `employee-numbering.ts`, `settings-nav.ts`, `settings-page.ts`, `sla-settings.ts`, `theme-settings.ts`, `ticket-number-settings.ts`.
+- **system-monitor** — `system-monitor.ts`.
 - **tasks** — `dispatch-board.ts`, `tasks.ts`.
 - **workspace** — `bulk-actions.ts`, `drawer-conversation.ts`, `folder-colors.ts`, `quick-ticket.ts`, `ticket-actions.ts`, `ticket-folders.ts`, `ticket-quick-actions.ts`, `ticket-sla.ts`, `ticket-supplement.ts`, `workspace.ts`.
 
@@ -1185,7 +1341,7 @@ Bảng này đọc từ cả CREATE TABLE và ALTER TABLE trong tram-ho-tro-sche
 
 ### Dữ liệu kho tri thức khởi tạo
 
-Docker nhập 60 bài vào MySQL từ [dataset FAQ](../../../../src/backend/data/it-helpdesk-faq.json). Bộ Tin tức & Hướng dẫn nhập thêm 30 bài, giữ ngày xuất bản, tác giả, từ khóa, nguồn và ghim bài khẩn cấp. Hai bộ giữ mã bài gốc làm khóa nhập lại. Help Center tìm theo mã lỗi và từ khóa. Bot dùng cùng chỉ mục để gợi ý bài đã xuất bản. Tìm hiểu thêm về [cấu trúc dữ liệu](DATABASE_DESIGN.md).
+Docker nhập 60 bài vào MySQL từ [dataset FAQ](../../../../src/backend/data/it-helpdesk-faq.json). Bộ Tin tức & Hướng dẫn nhập thêm 30 bài, giữ ngày xuất bản, tác giả, từ khóa, nguồn và ghim bài khẩn cấp. Hai bộ giữ mã bài gốc làm khóa nhập lại. Help Center tìm theo mã lỗi và từ khóa. Bot dùng cùng chỉ mục để gợi ý bài đã xuất bản. Tìm hiểu thêm về [cấu trúc dữ liệu](database-design.md).
 
 
 ## 10. Ghi chú cập nhật so với bản mô tả cũ
@@ -1194,6 +1350,7 @@ Docker nhập 60 bài vào MySQL từ [dataset FAQ](../../../../src/backend/data
 - Chế độ MySQL hiện tại là đường chạy của máy chủ. `demo` chỉ được chấp nhận khi chạy test.
 - Nghiệp vụ ticket có endpoint riêng cho phân công, chuyển tuyến, triage, phân loại, chuyển trạng thái, tạm dừng SLA và phản hồi. PATCH tổng quát ticket bị chặn ở chế độ MySQL.
 - Task, live support, chat nội bộ, vai trò truy cập tùy chỉnh, loại nội dung tri thức, báo cáo và job phân công tự động đều có mã backend và giao diện riêng trong snapshot hiện tại.
+- Cập nhật đến 12/12/2026: bổ sung cấu hình SMTP & quy tắc/hàng đợi gửi email theo sự kiện (`smtp_settings`, `email_notification_rules`, `email_outbox`, `email_logs`), giám sát API/runtime & `containerLogs` qua SSE (`/api/v1/system-monitor/stream`), mật khẩu tạm thời (`mustChangePassword`), vòng đời thành viên tổ chức (`organization_membership_periods`), `published_at` & metadata FAQ cho kho tri thức, `conversion-draft` cho live support, index `idx_tickets_live_created` tối ưu lọc ngày báo cáo, kiểm tra khóa ngoại khi phục hồi MySQL (`restore-foreign-keys.js`) và cài đặt giao diện cá nhân (`/api/v1/profile/theme`).
 - Các màn hình, API và mô hình DB trong tài liệu này phản ánh mã nguồn trên đĩa. Cần áp dụng migration tương ứng trên môi trường triển khai trước khi dùng làm sơ đồ mô tả một database cụ thể.
 
 ## Phục hồi toàn hệ thống

@@ -1,16 +1,16 @@
 # Kiến trúc Hệ thống (System Architecture) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu:** `local/src/backend/src/app.js`, `local/src/backend/src/server.js`, `local/src/frontend/src/app/app.config.ts`, `local/docker/compose.prod.yaml`, `local/docker/Caddyfile`.
+> **Nguồn đối chiếu:** `src/backend/src/app.js`, `src/backend/src/server.js`, `src/frontend/src/app/app.config.ts`, `docker/compose.prod.yaml`, `docker/nginx/default.conf.template`.
 
 ---
 
 ## 1. Kiến trúc Phân tầng Tổng thể
 
-Hệ thống áp dụng kiến trúc **Client–Server tách biệt** (Angular SPA + Express REST API) giao tiếp qua cùng origin (Proxy trong Dev, Caddy Reverse Proxy trong Production) để đảm bảo cookie `SameSite=Strict` hoạt động an toàn.
+Hệ thống áp dụng kiến trúc **Client–Server tách biệt** (Angular SPA + Express REST API) giao tiếp qua cùng origin (Proxy trong Dev, Nginx Reverse Proxy trong Production) để đảm bảo cookie `SameSite=Strict` hoạt động an toàn.
 
-Angular có hai cổng điều hướng từ v1.3.0. Help Center (`/`) phục vụ tra cứu nội bộ và yêu cầu cá nhân sau đăng nhập. Management Portal (`/admin-management`) phục vụ điều phối và xử lý nghiệp vụ theo quyền. Hai cổng dùng chung phiên, API, MySQL và các biểu mẫu phiếu. [Sitemap và luồng người dùng](../../markdown/giao-dien-v1.3.0.md)
+Angular có hai cổng điều hướng. Help Center (`/`) phục vụ tra cứu nội bộ và yêu cầu cá nhân sau đăng nhập. Cổng quản lý (`/admin-management`) phục vụ điều phối và xử lý nghiệp vụ theo quyền. Hai cổng dùng chung phiên, API, MySQL và các biểu mẫu phiếu. [Sitemap và luồng người dùng](../overview/sitemap.md)
 
-MySQL khởi tạo bằng migration Prisma. Bảng knowledge_articles chứa FAQ và bài hướng dẫn có ngày xuất bản, hai SQL view phục vụ tra cứu theo loại. API kiểm tra thành viên và quyền khi đọc, ghi hoặc mở ảnh theo bài. Cấu hình SMTP theo tổ chức được dùng cho lời mời kích hoạt và gửi thông báo qua hàng đợi. Bốn vai trò chính là ADMIN, DISPATCHER, TECHNICIAN và USER. [Cấu trúc dữ liệu](DATABASE_DESIGN.md) · [Vai trò và phạm vi](../guidelines/SECURITY_AND_RBAC_MATRIX.md)
+MySQL khởi tạo bằng migration Prisma. Bảng knowledge_articles chứa FAQ và bài hướng dẫn có ngày xuất bản, hai SQL view phục vụ tra cứu theo loại. API kiểm tra thành viên và quyền khi đọc, ghi hoặc mở ảnh theo bài. Cấu hình SMTP theo tổ chức được dùng cho lời mời kích hoạt và gửi thông báo qua hàng đợi. Bốn vai trò chính là ADMIN, DISPATCHER, TECHNICIAN và USER. [Cấu trúc dữ liệu](database-design.md) · [Vai trò và phạm vi](../guidelines/security-and-rbac-matrix.md)
 
 
 ```mermaid
@@ -28,7 +28,7 @@ flowchart TB
         UI --> Http
     end
 
-    subgraph Proxy ["Tầng Reverse Proxy (Caddy Prod / Angular Proxy Dev)"]
+    subgraph Proxy ["Tầng Reverse Proxy (Nginx Prod / Angular Proxy Dev)"]
         RP["/api/* -> Backend :3000\n/* -> Static SPA /index.html"]
     end
 
@@ -91,7 +91,7 @@ flowchart TB
 | :--- | :--- |
 | **Xác thực JWT & Session** | Access Token JWT (`HS256`, `15m`, chứa `sid` & `sub`) + Refresh Token (`64 hex` băm `SHA-256` lưu `auth_sessions` với **token rotation**). |
 | **Cookie & CSRF** | Cookie `tram_meo_access` (`path: /api/v1`) và `tram_meo_refresh` (`path: /api/v1/auth`) đặt `HttpOnly`, `SameSite=Strict`, `Secure` (Production). Kết hợp middleware `sameOrigin` kiểm tra header `Origin`. |
-| **Mật khẩu & Token** | Bắt buộc mật khẩu mới ≥ 12 ký tự (≤ 72 byte), băm `bcryptjs` (cost 12). Chống timing attack khi đăng nhập bằng dummy hash và `timingSafeEqual` cho inbound mail token. |
+| **Mật khẩu & Token** | Bắt buộc mật khẩu mới ≥ 8 ký tự (≤ 72 byte), băm `bcryptjs` (cost 12). Chống timing attack khi đăng nhập bằng dummy hash và `timingSafeEqual` cho inbound mail token. |
 | **Rate Limiting** | Giới hạn theo IP & thao tác trong bộ nhớ (`checkRate` trong `auth.routes.js`): `register` (10/15p), `activate` (15/15p), `login` (30/15p), trả `429` + `Retry-After`. |
 | **Tệp tải lên** | Kiểm tra `magic bytes` thực tế (`fileType()` trong `attachments.js`), đối chiếu MIME type, giới hạn số lượng/dung lượng, trả `X-Content-Type-Options: nosniff` khi tải xuống. |
 | **Chống SQL Injection** | 100% truy vấn `mysql2` dùng prepared statements (`?`), whitelist cột sắp xếp (`sortMap`), escape ký tự đặc biệt `%`, `_`, `!` khi tìm `LIKE`. |

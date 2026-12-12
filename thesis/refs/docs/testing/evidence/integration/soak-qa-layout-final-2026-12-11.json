@@ -1,0 +1,538 @@
+{
+  "runId": "0611c9165e",
+  "project": "tram-ho-tro-production-qa",
+  "origin": "https://localhost",
+  "durationSeconds": 900,
+  "concurrency": 8,
+  "startedAt": "2026-12-10T17:31:15.799Z",
+  "endedAt": "2026-12-10T17:46:19.350Z",
+  "samples": [
+    {
+      "minute": 0,
+      "seconds": 2,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1,
+          "memory": "15.23MiB / 128MiB",
+          "memoryPercent": 11.9,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 7.38,
+          "memory": "66.58MiB / 512MiB",
+          "memoryPercent": 13,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 43.49,
+          "memory": "288.9MiB / 768MiB",
+          "memoryPercent": 37.61,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 1,
+      "seconds": 62,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.67,
+          "memory": "15.22MiB / 128MiB",
+          "memoryPercent": 11.89,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 5.85,
+          "memory": "77.25MiB / 512MiB",
+          "memoryPercent": 15.09,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 14.57,
+          "memory": "302.2MiB / 768MiB",
+          "memoryPercent": 39.35,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 2,
+      "seconds": 122,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 0.06,
+          "memory": "15.69MiB / 128MiB",
+          "memoryPercent": 12.26,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 11.27,
+          "memory": "80.32MiB / 512MiB",
+          "memoryPercent": 15.69,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 26.71,
+          "memory": "310.3MiB / 768MiB",
+          "memoryPercent": 40.4,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 3,
+      "seconds": 182,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 0.89,
+          "memory": "16.29MiB / 128MiB",
+          "memoryPercent": 12.72,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 7.75,
+          "memory": "80.24MiB / 512MiB",
+          "memoryPercent": 15.67,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 11.76,
+          "memory": "316.4MiB / 768MiB",
+          "memoryPercent": 41.2,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 4,
+      "seconds": 242,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 5.66,
+          "memory": "17.89MiB / 128MiB",
+          "memoryPercent": 13.97,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 15.61,
+          "memory": "82.27MiB / 512MiB",
+          "memoryPercent": 16.07,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 15.95,
+          "memory": "317.2MiB / 768MiB",
+          "memoryPercent": 41.3,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 5,
+      "seconds": 302,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.41,
+          "memory": "17.88MiB / 128MiB",
+          "memoryPercent": 13.97,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 1.83,
+          "memory": "82.48MiB / 512MiB",
+          "memoryPercent": 16.11,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 14.16,
+          "memory": "318.6MiB / 768MiB",
+          "memoryPercent": 41.49,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 6,
+      "seconds": 362,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.56,
+          "memory": "18.46MiB / 128MiB",
+          "memoryPercent": 14.43,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 6.81,
+          "memory": "78.64MiB / 512MiB",
+          "memoryPercent": 15.36,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 6.93,
+          "memory": "318.1MiB / 768MiB",
+          "memoryPercent": 41.42,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 7,
+      "seconds": 422,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 5.11,
+          "memory": "18.39MiB / 128MiB",
+          "memoryPercent": 14.36,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 12.09,
+          "memory": "78.16MiB / 512MiB",
+          "memoryPercent": 15.27,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 15.41,
+          "memory": "319.2MiB / 768MiB",
+          "memoryPercent": 41.56,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 8,
+      "seconds": 482,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 2.32,
+          "memory": "19.36MiB / 128MiB",
+          "memoryPercent": 15.12,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 5.23,
+          "memory": "78.63MiB / 512MiB",
+          "memoryPercent": 15.36,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 10.84,
+          "memory": "319.6MiB / 768MiB",
+          "memoryPercent": 41.62,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 9,
+      "seconds": 542,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.97,
+          "memory": "18.77MiB / 128MiB",
+          "memoryPercent": 14.66,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 10.55,
+          "memory": "81.75MiB / 512MiB",
+          "memoryPercent": 15.97,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 5.45,
+          "memory": "319.8MiB / 768MiB",
+          "memoryPercent": 41.64,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 10,
+      "seconds": 602,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 2.39,
+          "memory": "18.52MiB / 128MiB",
+          "memoryPercent": 14.47,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 27.34,
+          "memory": "82.36MiB / 512MiB",
+          "memoryPercent": 16.09,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 17.82,
+          "memory": "320.1MiB / 768MiB",
+          "memoryPercent": 41.68,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 11,
+      "seconds": 662,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.53,
+          "memory": "19.59MiB / 128MiB",
+          "memoryPercent": 15.31,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 1.01,
+          "memory": "82.58MiB / 512MiB",
+          "memoryPercent": 16.13,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 3.87,
+          "memory": "319.8MiB / 768MiB",
+          "memoryPercent": 41.64,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 12,
+      "seconds": 722,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.15,
+          "memory": "18.99MiB / 128MiB",
+          "memoryPercent": 14.83,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 15.2,
+          "memory": "81.83MiB / 512MiB",
+          "memoryPercent": 15.98,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 29.17,
+          "memory": "320.6MiB / 768MiB",
+          "memoryPercent": 41.74,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 13,
+      "seconds": 782,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.41,
+          "memory": "19.31MiB / 128MiB",
+          "memoryPercent": 15.09,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 10.84,
+          "memory": "92.69MiB / 512MiB",
+          "memoryPercent": 18.1,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 19.26,
+          "memory": "320.7MiB / 768MiB",
+          "memoryPercent": 41.75,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 14,
+      "seconds": 842,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 2.24,
+          "memory": "18.65MiB / 128MiB",
+          "memoryPercent": 14.57,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 2.81,
+          "memory": "82.95MiB / 512MiB",
+          "memoryPercent": 16.2,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 21.32,
+          "memory": "320.8MiB / 768MiB",
+          "memoryPercent": 41.77,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 15,
+      "seconds": 903,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 0.01,
+          "memory": "19.18MiB / 128MiB",
+          "memoryPercent": 14.98,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 0.36,
+          "memory": "82.76MiB / 512MiB",
+          "memoryPercent": 16.16,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 2.43,
+          "memory": "320.7MiB / 768MiB",
+          "memoryPercent": 41.75,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    }
+  ],
+  "api": {
+    "ticket:create": {
+      "success": 389,
+      "errors": 0,
+      "totalMs": 21027.802800000776,
+      "maxMs": 195.7335000000312
+    },
+    "ticket:list": {
+      "success": 4593,
+      "errors": 3,
+      "totalMs": 150265.40280000312,
+      "maxMs": 212.62910000002012
+    },
+    "faq:search": {
+      "success": 4594,
+      "errors": 2,
+      "totalMs": 197688.39349999913,
+      "maxMs": 263.6131999999925
+    },
+    "news:search": {
+      "success": 4594,
+      "errors": 2,
+      "totalMs": 190796.37919999997,
+      "maxMs": 285.0037000000011
+    },
+    "ticket:detail": {
+      "success": 4594,
+      "errors": 2,
+      "totalMs": 172468.34689999965,
+      "maxMs": 230.0832999999402
+    },
+    "auth:refresh": {
+      "success": 9,
+      "errors": 0,
+      "totalMs": 349.1429000000935,
+      "maxMs": 41.677900000009686
+    }
+  },
+  "sse": {
+    "connections": 2,
+    "frames": 904,
+    "maxGapMs": 1052.3593999999575
+  },
+  "errors": [
+    {
+      "seconds": 60,
+      "operation": "ticket:list",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "faq:search",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "news:search",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "ticket:detail",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "ticket:list",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "faq:search",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "news:search",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "ticket:detail",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "ticket:list",
+      "message": "The operation was aborted due to timeout"
+    }
+  ],
+  "totals": {
+    "success": 18773,
+    "errors": 9,
+    "errorRate": 0.0004791821957193057
+  }
+}

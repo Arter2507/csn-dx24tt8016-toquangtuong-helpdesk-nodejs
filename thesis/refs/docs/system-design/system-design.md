@@ -27,4 +27,4 @@ Trang `/my-organizations` lấy dữ liệu theo tài khoản đã đăng nhập
 
 Bản cài đặt hiện phục vụ một tổ chức hoạt động. API lịch sử có khóa tổ chức cho mỗi đợt. Việc dùng chung một cơ sở dữ liệu cho nhiều workspace cần bổ sung khóa tổ chức trực tiếp cho các bảng nghiệp vụ và thẩm định các truy vấn báo cáo, danh mục và sao lưu trước khi bật chuyển workspace. Trong mô hình hiện tại, mã tổ chức của hồ sơ công tác hiện hành được giữ cố định để các truy vấn lịch sử phiếu theo người tạo tiếp tục xác định đúng nguồn dữ liệu.
 
-Xem [đặc tả API](API_SPECS.md) và [báo cáo kiểm thử](../testing/TEST_ACCEPTANCE_REPORT.md).
+Xem [đặc tả API](api-specs.md) và [báo cáo kiểm thử](../testing/test-acceptance-report.md).

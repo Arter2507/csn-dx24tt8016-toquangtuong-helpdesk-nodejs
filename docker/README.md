@@ -4,7 +4,7 @@
 
 Môi trường local chạy Angular, Express và MySQL 8.4 bằng một file Compose. Express chờ database sẵn sàng và áp dụng Prisma migration trước khi mở cổng. [Cấu hình production trên máy chủ](production.md)
 
-Chạy các lệnh từ thư mục gốc nhánh `local`.
+Chạy các lệnh từ thư mục gốc dự án.
 
 | Lệnh | Kết quả |
 | --- | --- |

@@ -1,6 +1,6 @@
-# Trạm Hỗ Trợ v1.6.0
+# Trạm Hỗ Trợ v1.7.0
 
-Hệ thống quản lý yêu cầu hỗ trợ kỹ thuật nội bộ. [Cài đặt nhanh](#cai-dat) · [Kiểm thử](#kiem-thu) · [Lịch sử phiên bản](CHANGELOG.md) · [Tài liệu](#tai-lieu)
+Hệ thống quản lý yêu cầu hỗ trợ kỹ thuật nội bộ. [Sitemap](thesis/refs/docs/overview/sitemap.md) · [4 tài khoản demo](#demo) · [Cài đặt nhanh](#cai-dat) · [Kiểm thử](#kiem-thu) · [Lịch sử phiên bản](CHANGELOG.md) · [Tài liệu](#tai-lieu)
 
 ## 1. Thông tin đồ án
 
@@ -20,6 +20,23 @@ Hệ thống quản lý yêu cầu hỗ trợ kỹ thuật nội bộ. [Cài đ�
 | Repository nộp đồ án | [csn-dx24tt8016-toquangtuong-helpdesk-nodejs](https://github.com/Arter2507/csn-dx24tt8016-toquangtuong-helpdesk-nodejs) |
 | Trạng thái | Luồng nghiệp vụ MySQL chạy local, đã chuẩn bị cấu hình máy chủ |
 
+<a id="demo"></a>
+
+## Trình diễn với bốn tài khoản
+
+Cài công cụ và tải mã nguồn theo [mục 6](#cai-dat). Mở Docker Desktop, đứng tại thư mục gốc và chạy `pnpm demo`. Sau khi lệnh hoàn tất, mở [Cổng trợ giúp](http://127.0.0.1:4290/) hoặc [Cổng quản lý](http://127.0.0.1:4290/admin-management). Dùng hồ sơ trình duyệt riêng cho từng vai trò để tránh ghi đè phiên đăng nhập.
+
+| Vai trò | Họ tên | Tên đăng nhập | Mật khẩu demo | Thao tác gợi ý |
+| --- | --- | --- | --- | --- |
+| USER | Phạm Hoàng Anh Duy | `anhduy` | `Demo@Help26` | Tạo phiếu loại Mạng, ghi lại mã phiếu |
+| DISPATCHER | Nguyễn Thị Ngọc Mai | `ngocmai` | `Demo@Help26` | Tìm mã phiếu và giao cho Trần Minh Khang |
+| TECHNICIAN | Trần Minh Khang | `minhkhang` | `Demo@Help26` | Tiếp nhận, ghi nguyên nhân và kết quả xử lý |
+| ADMIN | Tô Quang Tường | `admin` | `Demo@Help26` | Kiểm tra chi tiết, báo cáo và giám sát |
+
+Đăng nhập lại bằng `anhduy` để xác nhận kết quả và đánh giá. [Video đầy đủ](thesis/abs/demo-csn-dx24tt8016-toquangtuong-helpdesk-nodejs.mp4) · [Video rút gọn](thesis/abs/demo-csn-dx24tt8016-toquangtuong-helpdesk-nodejs-rut-gon.webm). Video ghi trên v1.6.0 với dữ liệu riêng nên mã phiếu và số liệu có thể khác lần chạy mới.
+
+Môi trường này chỉ dùng trên máy cá nhân. Compose tạo dự án `tram-ho-tro-demo` với MySQL riêng, API cổng 3090 và giao diện cổng 4290. Lệnh `pnpm demo:stop` dừng demo và giữ dữ liệu. Chạy lại không đặt lại mật khẩu đã thay đổi. Không dùng mật khẩu công khai này cho môi trường chính hoặc production. `pnpm dev` trên cổng 4200 không tự tạo bốn tài khoản trên.
+
 ## 2. Tổng quan
 Trạm Hỗ Trợ là ứng dụng web quản lý tập trung các yêu cầu hỗ trợ kỹ thuật liên quan đến phần mềm, phần cứng, mạng và tài khoản. Hệ thống tổ chức quy trình tiếp nhận, phân loại, phân công, xử lý, xác nhận kết quả và đánh giá mức độ hài lòng thông qua phiếu yêu cầu (Ticket).
 
@@ -36,7 +53,7 @@ Trạm Hỗ Trợ là ứng dụng web quản lý tập trung các yêu cầu h�
 | Không gian | Đường dẫn | Mục đích |
 | --- | --- | --- |
 | Cổng trợ giúp (Help Center) | / | Tạo và theo dõi phiếu cá nhân, tra cứu hướng dẫn, FAQ và hỗ trợ trực tuyến |
-| Không gian tác nghiệp (Workspace) | /admin-management | Điều phối, xử lý phiếu, quản lý tổ chức và vận hành hệ thống theo quyền hạn |
+| Cổng quản lý (Workspace) | /admin-management | Điều phối, xử lý phiếu, quản lý tổ chức và vận hành hệ thống theo quyền hạn |
 
 Các chức năng nghiệp vụ yêu cầu tài khoản đã xác thực và quyền truy cập tương ứng.
 
@@ -213,6 +230,8 @@ Từ v1.4.0, mỗi phiên bản tương ứng một commit. Tăng MAJOR khi phá
 <a id="tai-lieu"></a>
 
 ## 9. Tài liệu dự án
+
+- [Chỉ mục tài liệu và phạm vi đối chiếu](thesis/refs/docs/README.md) · [Sitemap ứng dụng](thesis/refs/docs/overview/sitemap.md)
 
 - [Báo cáo đồ án](thesis/doc/) và [tư liệu tham khảo](thesis/refs/)
 - [Hướng dẫn mã nguồn](src/README.md) và [cấu hình Docker](docker/README.md)

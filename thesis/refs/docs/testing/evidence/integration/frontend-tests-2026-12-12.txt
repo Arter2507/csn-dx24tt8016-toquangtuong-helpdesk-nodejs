@@ -1,0 +1,10 @@
+Application bundle generation complete. [31.865 seconds] - 2026-12-11T20:48:23.563Z
+
+
+ RUN  v5.1.0 C:/Workspaces/01_Projects/csn-dx24tt8016-toquangtuong-helpdesk-nodejs/src/frontend
+
+
+ Test Files  3 passed (3)
+      Tests  32 passed (32)
+   Start at  03:48:26
+   Duration  22.04s (environment 41%, setup 35%, tests 13%, transform 6%, import 4%, worker 1%)

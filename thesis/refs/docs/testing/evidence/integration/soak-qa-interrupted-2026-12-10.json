@@ -1,0 +1,351 @@
+{
+  "runId": "313a400c58",
+  "project": "tram-ho-tro-production-qa",
+  "origin": "https://localhost",
+  "durationSeconds": 900,
+  "concurrency": 8,
+  "startedAt": "2026-12-10T13:41:39.658Z",
+  "endedAt": "2026-12-10T13:56:40.669Z",
+  "samples": [
+    {
+      "minute": 0,
+      "seconds": 2,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.59,
+          "memory": "17.3MiB / 128MiB",
+          "memoryPercent": 13.52,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 33.94,
+          "memory": "65.52MiB / 512MiB",
+          "memoryPercent": 12.8,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 55.08,
+          "memory": "312.9MiB / 768MiB",
+          "memoryPercent": 40.74,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 1,
+      "seconds": 62,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.63,
+          "memory": "17.26MiB / 128MiB",
+          "memoryPercent": 13.49,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 6.83,
+          "memory": "73.06MiB / 512MiB",
+          "memoryPercent": 14.27,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 16.09,
+          "memory": "319MiB / 768MiB",
+          "memoryPercent": 41.54,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 2,
+      "seconds": 122,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.35,
+          "memory": "17.79MiB / 128MiB",
+          "memoryPercent": 13.9,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 9.15,
+          "memory": "77.5MiB / 512MiB",
+          "memoryPercent": 15.14,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 35.45,
+          "memory": "321.7MiB / 768MiB",
+          "memoryPercent": 41.89,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 3,
+      "seconds": 182,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.24,
+          "memory": "17.66MiB / 128MiB",
+          "memoryPercent": 13.79,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 9.45,
+          "memory": "78.92MiB / 512MiB",
+          "memoryPercent": 15.41,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 32.04,
+          "memory": "323.8MiB / 768MiB",
+          "memoryPercent": 42.16,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 4,
+      "seconds": 242,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 3.3,
+          "memory": "17.68MiB / 128MiB",
+          "memoryPercent": 13.81,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 23.9,
+          "memory": "76.68MiB / 512MiB",
+          "memoryPercent": 14.98,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 23.8,
+          "memory": "324.5MiB / 768MiB",
+          "memoryPercent": 42.25,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 5,
+      "seconds": 303,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 6.72,
+          "memory": "17.11MiB / 128MiB",
+          "memoryPercent": 13.37,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 5.93,
+          "memory": "78.87MiB / 512MiB",
+          "memoryPercent": 15.4,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 11.78,
+          "memory": "324.4MiB / 768MiB",
+          "memoryPercent": 42.24,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    }
+  ],
+  "api": {
+    "ticket:create": {
+      "success": 158,
+      "errors": 232,
+      "totalMs": 17827.5194000002,
+      "maxMs": 1118.9422000000195
+    },
+    "ticket:list": {
+      "success": 1861,
+      "errors": 2776,
+      "totalMs": 65101.73960000064,
+      "maxMs": 1247.4743000000017
+    },
+    "faq:search": {
+      "success": 1862,
+      "errors": 2775,
+      "totalMs": 88874.24439999978,
+      "maxMs": 1252.8867000000319
+    },
+    "news:search": {
+      "success": 1862,
+      "errors": 2775,
+      "totalMs": 85997.1665000005,
+      "maxMs": 1250.2579999999725
+    },
+    "ticket:detail": {
+      "success": 1862,
+      "errors": 2775,
+      "totalMs": 74162.7346000012,
+      "maxMs": 1248.3450999999768
+    },
+    "auth:refresh": {
+      "success": 0,
+      "errors": 9,
+      "totalMs": 0,
+      "maxMs": 0
+    }
+  },
+  "sse": {
+    "connections": 1,
+    "frames": 368,
+    "maxGapMs": 1933.7124000000185,
+    "errors": 2
+  },
+  "errors": [
+    {
+      "seconds": 60,
+      "operation": "ticket:list",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "faq:search",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "news:search",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "ticket:detail",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "seconds": 60,
+      "operation": "ticket:list",
+      "message": "The operation was aborted due to timeout"
+    },
+    "terminated",
+    {
+      "seconds": 369,
+      "operation": "ticket:list",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "faq:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "news:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:detail",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:list",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "faq:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "news:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:detail",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:list",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "faq:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "news:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:detail",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:list",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "faq:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "news:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:detail",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "ticket:list",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "faq:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    {
+      "seconds": 369,
+      "operation": "news:search",
+      "message": "fetch failed (ECONNRESET)"
+    },
+    "fetch failed",
+    "SSE không nối lại sau khi gia hạn."
+  ],
+  "totals": {
+    "success": 7605,
+    "errors": 11342,
+    "errorRate": 0.5986171953343538
+  },
+  "infrastructureInterruption": {
+    "lastDockerSampleMinute": 5,
+    "firstConnectionResetSecond": 369
+  }
+}

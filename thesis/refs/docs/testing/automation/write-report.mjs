@@ -2,6 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { evidenceRoot } from './environment.mjs';
 
+const testedVersion = process.env.QA_APP_VERSION || JSON.parse(
+  readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'),
+).version;
 const reportDir = resolve(evidenceRoot, '..');
 const read = path => readFileSync(join(reportDir, path), 'utf8');
 const postman = JSON.parse(read('evidence/postman/postman_results.json'));
@@ -133,7 +136,7 @@ for (const item of [...retest.filter(item => !resolutions[item.id]), ...membersh
     [...item.screenshots, ...item.attachments].map(fileLink).join(' ') || fileLink(item.id.startsWith('TC_IAM') ? membershipPath : retestPath), '',
   ]);
 }
-output('TEST_CASES.md', '# Bộ ca kiểm thử nghiệm thu\n\n'
+output('test-cases.md', '# Bộ ca kiểm thử nghiệm thu\n\n'
   + 'Các biến Postman trong cột đầu vào nhận giá trị khi chạy. Tài khoản đăng nhập và thông tin phiên lấy từ môi trường của người chạy.\n\n'
   + table(headers, cases));
 writeFileSync(join(reportDir, 'test_cases.csv'), csvTable(headers, cases));
@@ -201,8 +204,8 @@ const membershipImages = guideImages(membership);
 const imageContent = list => list.map(item => '### ' + item.caption
   + '\n\n![' + item.caption + '](' + item.path + ')'
   + '\n\nCa ' + item.id + ' · ' + (item.path.includes('25-') ? '390×844' : '1440×900') + '. ' + fileLink(item.path)).join('\n\n');
-output('UI_SCREENSHOT_INDEX.md', '# Ảnh giao diện phục vụ báo cáo đồ án\n\n'
-  + 'Các ảnh được chụp từ ứng dụng Trạm Hỗ Trợ v1.3.0 khi đang kết nối tới MySQL. Mã ca bên dưới mỗi ảnh dẫn chiếu sang bộ kiểm thử.\n\n'
+output('ui-screenshot-index.md', '# Ảnh giao diện phục vụ báo cáo đồ án\n\n'
+  + 'Các ảnh được chụp từ ứng dụng Trạm Hỗ Trợ v' + testedVersion + ' khi đang kết nối tới MySQL. Mã ca bên dưới mỗi ảnh dẫn chiếu sang bộ kiểm thử.\n\n'
   + '## Bộ ảnh nghiệm thu ban đầu\n\n' + imageContent(images)
   + (releaseImages.length ? '\n\n## Xác thực, phân quyền phiếu và giám sát\n\n' + imageContent(releaseImages) : '')
   + (membershipImages.length ? '\n\n## Vòng đời nhân sự\n\n' + imageContent(membershipImages) : ''));
@@ -247,7 +250,7 @@ const annotatedDefect = path => existsSync(join(reportDir, path.replace('/defect
   ? path.replace('/defects/', '/annotated/') : path;
 const emailFeedback = extra.find(item => item.id === 'TC_VAL_11' && item.status === 'Fail');
 const emailDefect = 'evidence/annotated/DEF-02-email-sai-khong-giai-thich.png';
-if (extra.length) output('VALIDATION_SUPPLEMENT.md', [
+if (extra.length) output('validation-supplement.md', [
   '# Kiểm thử bổ sung đăng ký, mật khẩu và dữ liệu nhập',
   'Các ca chạy trên bản sao MySQL, với cùng phiên bản Trạm Hỗ Trợ dùng cho báo cáo nghiệm thu. SMTP dùng máy nhận TCP loopback.',
   table(['Ca', 'Nghiệp vụ', 'Đầu vào', 'Mong đợi', 'Quan sát thực tế', 'Trạng thái', 'Bằng chứng'], extra.map(item => [
@@ -261,7 +264,7 @@ if (extra.length) output('VALIDATION_SUPPLEMENT.md', [
 const note = [
   '# Báo cáo nghiệm thu kiểm thử · Trạm Hỗ Trợ',
   '\n## 1. Thông tin phiên kiểm thử\n',
-  'Ứng dụng Trạm Hỗ Trợ v1.3.0, nhánh local. Phiên trình duyệt chạy ngày ' + date
+  'Ứng dụng Trạm Hỗ Trợ v' + testedVersion + '. Phiên trình duyệt chạy ngày ' + date
     + ' (múi giờ Việt Nam). Frontend Angular và API Express chạy qua Docker Compose, dữ liệu nghiệp vụ nằm trong bản sao MySQL 8.4 riêng. '
     + 'Các vai trò Admin, Điều phối, Kỹ thuật và Nhân viên đều dùng tài khoản đã tồn tại trong bản sao. Máy chủ SMTP loopback không chuyển tiếp thư ra Internet.',
   runtime ? 'Môi trường quan sát được gồm Edge ' + runtime.edge + ', Docker Engine ' + runtime.docker
@@ -269,7 +272,7 @@ const note = [
     + '. Bản kiểm thử được dựng từ working tree local trên commit nền ' + runtime.sourceHead
     + ' cùng các thay đổi đang có trong workspace. [Thông tin môi trường](' + runtimePath + ').' : '',
   table(['Vai trò', 'Tài khoản đại diện', 'Ca đăng nhập', 'Kết quả'], testedAccounts),
-  'Phương pháp và điều kiện tái lập xem tại [hướng dẫn chạy](README.md). Đối chiếu từng ca tại [Test Cases](TEST_CASES.md) hoặc [CSV](test_cases.csv).',
+  'Phương pháp và điều kiện tái lập xem tại [hướng dẫn chạy](README.md). Đối chiếu từng ca tại [Test Cases](test-cases.md) hoặc [CSV](test_cases.csv).',
   '\n## 2. Kết quả thực thi\n',
   'Tỷ lệ đạt = Pass / (Pass + Fail). Blocked là ca thiếu điều kiện hoặc chưa thực thi. Lỗi xác thực và validation dự kiến được tính Pass khi hệ thống từ chối đúng.',
   table(resultsHeaders, [...modes].map(([key, entries]) => resultRow(key, entries)).concat([resultRow('Tổng', checks)])),
@@ -277,7 +280,7 @@ const note = [
     defect ? 'TC_UI_SPEC_01 đối chiếu quyền xem phiếu với SRS' : '',
     emailFeedback ? 'TC_VAL_11 kiểm tra thông báo email sai trên form đăng ký' : '',
   ].filter(Boolean).join(', ') + '. Xem mục 6 để đọc kết quả và ảnh khoanh vùng.' : '',
-  extra.length ? '[Bảng kiểm thử bổ sung về đăng ký, email, mật khẩu, dữ liệu nhập và SMTP](VALIDATION_SUPPLEMENT.md).' : '',
+  extra.length ? '[Bảng kiểm thử bổ sung về đăng ký, email, mật khẩu, dữ liệu nhập và SMTP](validation-supplement.md).' : '',
   '\n### Theo phân hệ\n',
   table(resultsHeaders, [...grouped].map(([key, entries]) => resultRow(key, entries))),
   '\nBộ test sẵn có chạy độc lập, ngoài các ca ở bảng trên. Node runner ghi nhận **' + backendPass + '/' + backendCount
@@ -293,7 +296,7 @@ const note = [
   table(['Ca', 'Phương thức', 'Endpoint', 'HTTP dự kiến', 'HTTP thực tế', 'ms', 'Kết quả'],
     postman.requests.map(item => [item.id, item.method, item.url, item.expected, item.status, item.durationMs, item.result])),
   '\n## 5. Ảnh giao diện tiêu biểu\n',
-  'Bộ ảnh giữ kích thước viewport và có thể dùng trực tiếp trong báo cáo. [Danh mục đầy đủ ' + (images.length + releaseImages.length + membershipImages.length) + ' ảnh](UI_SCREENSHOT_INDEX.md).',
+  'Bộ ảnh giữ kích thước viewport và có thể dùng trực tiếp trong báo cáo. [Danh mục đầy đủ ' + (images.length + releaseImages.length + membershipImages.length) + ' ảnh](ui-screenshot-index.md).',
   imageContent(images.filter(image => /\/(?:01|02|06|08|09|10|15|19|21)-/.test(image.path))),
   '\n## 6. Sai lệch, lỗi và giới hạn\n',
   table(['Ca', 'Nghiệp vụ', 'Trạng thái', 'Quan sát', 'Bằng chứng'], findings),
@@ -301,7 +304,7 @@ const note = [
     + 'API ' + defect.path + ' trả HTTP ' + defect.status + ' cho chuyên viên. Phiếu chưa có người xử lý và do người khác tạo. '
     + 'Giao diện đã hiển thị tiêu đề phiếu. SRS ghi chỉ xem phiếu được giao hoặc do chính mình gửi, trong khi README.local.md mô tả hàng đợi hợp lệ theo đơn vị và chuyên môn. '
     + 'Đây là sai lệch ghi nhận trong lần chạy đầu. '
-    + '[SRS](../specs/SRS_FUNCTIONAL_SPECS.md) · [Log](' + defectLog + ')\n\n'
+    + '[SRS](../specs/srs-functional-specs.md) · [Log](' + defectLog + ')\n\n'
     + '![Sai lệch đặc tả quyền xem phiếu trong hàng đợi](' + annotatedDefect(defectImage) + ')' : '',
   emailFeedback ? '### DEF-02 · Form đăng ký thiếu phản hồi khi email sai định dạng\n\n'
     + 'Sau khi rời ô email sai, nút đăng ký bị khóa nhưng biểu mẫu không giải thích lỗi bên cạnh trường. '
@@ -340,5 +343,5 @@ const note = [
     + 'Các ca Failed và Blocked trong bảng cần được làm rõ trước khi ký nghiệm thu toàn bộ. Quyết định nghiệm thu và vận hành chính thức thuộc người phụ trách UAT.',
   'Phạm vi xác nhận gồm các ca đã liệt kê. Kiểm thử trên thiết bị vật lý, gửi thư tới nhà cung cấp bên ngoài, tải đồng thời, và mọi tổ hợp dữ liệu hoặc quyền chưa có ca riêng vẫn nằm ngoài kết luận.',
 ];
-output('TEST_ACCEPTANCE_REPORT.md', note.filter(Boolean).join('\n\n'));
+output('test-acceptance-report.md', note.filter(Boolean).join('\n\n'));
 console.log(JSON.stringify({ ui: totals(checks.filter(c => c.method === 'UI E2E')), api: totals(api), validation: totals(extra), images: images.length, total: checks.length }));

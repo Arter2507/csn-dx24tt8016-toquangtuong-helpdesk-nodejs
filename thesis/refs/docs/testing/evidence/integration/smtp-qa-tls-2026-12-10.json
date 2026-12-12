@@ -1,0 +1,37 @@
+{
+  "startedAt": "2026-12-10T13:20:07.434Z",
+  "host": "mailpit",
+  "port": 465,
+  "transport": "TLS",
+  "connectionVerified": true,
+  "smtpAccepted": {
+    "PASSWORD": {
+      "status": "SENT",
+      "logId": 6,
+      "subject": "Thông báo mật khẩu Trạm Hỗ Trợ",
+      "sentAt": "2026-12-10T13:20:18.921Z"
+    },
+    "ACTIVATION": {
+      "status": "SENT",
+      "logId": 5,
+      "subject": "Kích hoạt tài khoản Trạm Hỗ Trợ",
+      "sentAt": "2026-12-10T13:20:08.666Z"
+    },
+    "TEST": {
+      "status": "SENT",
+      "logId": 4,
+      "subject": "Trạm Hỗ Trợ • SMTP",
+      "sentAt": "2026-12-10T13:20:08.087Z"
+    }
+  },
+  "mailboxReceived": {
+    "TEST": true,
+    "ACTIVATION": true,
+    "PASSWORD": true
+  },
+  "accountCheck": {
+    "activation": true,
+    "recovery": true
+  },
+  "endedAt": "2026-12-10T13:21:38.020Z"
+}

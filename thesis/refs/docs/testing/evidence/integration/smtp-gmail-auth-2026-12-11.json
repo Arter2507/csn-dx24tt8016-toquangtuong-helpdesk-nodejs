@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-12-10T17:35:13.863Z",
+  "host": "smtp.gmail.com",
+  "port": 587,
+  "transport": "STARTTLS",
+  "certificateVerified": true,
+  "authenticated": true,
+  "messagesSent": 0,
+  "receiptChecks": 0
+}

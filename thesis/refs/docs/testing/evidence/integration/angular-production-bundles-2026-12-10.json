@@ -1,0 +1,182 @@
+[
+  {
+    "directory": "baseline",
+    "bytes": 838233,
+    "files": [
+      {
+        "file": "styles-GZB7Y6J5.css",
+        "bytes": 208097
+      },
+      {
+        "file": "chunk-C6y8ElTl.js",
+        "bytes": 192320
+      },
+      {
+        "file": "chunk-XlEoXSkc.js",
+        "bytes": 296182
+      },
+      {
+        "file": "chunk-wNkcRAp8.js",
+        "bytes": 4411
+      },
+      {
+        "file": "chunk-zM8vrE_w.js",
+        "bytes": 1125
+      },
+      {
+        "file": "main-VXEYCU7D.js",
+        "bytes": 136098
+      }
+    ],
+    "largestInputs": [
+      {
+        "input": "src/app/core/i18n/messages.json",
+        "bytes": 190625
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs",
+        "bytes": 156600
+      },
+      {
+        "input": "src/styles.css",
+        "bytes": 106721
+      },
+      {
+        "input": "node_modules/.pnpm/bootstrap-icons@1.13.2/node_modules/bootstrap-icons/font/bootstrap-icons.css",
+        "bytes": 84764
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+router@22.2.4_@ang_9b5d622b0bb4adcae376e6f89cd9ca2f/node_modules/@angular/router/fesm2022/_router-chunk.mjs",
+        "bytes": 75288
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+forms@22.2.4_@angu_3781e36f99ccc45cfe4e831d2d382e14/node_modules/@angular/forms/fesm2022/forms.mjs",
+        "bytes": 60910
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs",
+        "bytes": 36604
+      },
+      {
+        "input": "src/app/features/notifications/team-chat.ts",
+        "bytes": 28396
+      },
+      {
+        "input": "src/app/layout/shell.ts",
+        "bytes": 24701
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+common@22.2.4_@ang_7ea9f4e30ad2714b6d6b85e05e758550/node_modules/@angular/common/fesm2022/_module-chunk.mjs",
+        "bytes": 20329
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+common@22.2.4_@ang_7ea9f4e30ad2714b6d6b85e05e758550/node_modules/@angular/common/fesm2022/_common_module-chunk.mjs",
+        "bytes": 15727
+      },
+      {
+        "input": "src/app/app.routes.ts",
+        "bytes": 11507
+      },
+      {
+        "input": "src/portals.css",
+        "bytes": 11082
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+platform-browser@2_ba6246a7f2b4019ef6bc8d4bee6f2a5b/node_modules/@angular/platform-browser/fesm2022/_dom_renderer-chunk.mjs",
+        "bytes": 9286
+      },
+      {
+        "input": "src/app/features/notifications/notification-bell.ts",
+        "bytes": 9190
+      }
+    ]
+  },
+  {
+    "directory": "layout-preserved",
+    "bytes": 487983,
+    "files": [
+      {
+        "file": "styles-UGOVSTDF.css",
+        "bytes": 100066
+      },
+      {
+        "file": "styles-tail-IDHBWE6V.css",
+        "bytes": 11186
+      },
+      {
+        "file": "chunk-B5PiOddh.js",
+        "bytes": 192452
+      },
+      {
+        "file": "chunk-Cm0ne2aP.js",
+        "bytes": 143802
+      },
+      {
+        "file": "main-KK3BWPFR.js",
+        "bytes": 40477
+      }
+    ],
+    "largestInputs": [
+      {
+        "input": "node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs",
+        "bytes": 156266
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+router@22.2.4_@ang_9b5d622b0bb4adcae376e6f89cd9ca2f/node_modules/@angular/router/fesm2022/_router-chunk.mjs",
+        "bytes": 89488
+      },
+      {
+        "input": "src/styles.css",
+        "bytes": 77564
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs",
+        "bytes": 36494
+      },
+      {
+        "input": "src/app/layout/shell.ts",
+        "bytes": 25040
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+common@22.2.4_@ang_7ea9f4e30ad2714b6d6b85e05e758550/node_modules/@angular/common/fesm2022/_module-chunk.mjs",
+        "bytes": 24164
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+common@22.2.4_@ang_7ea9f4e30ad2714b6d6b85e05e758550/node_modules/@angular/common/fesm2022/_common_module-chunk.mjs",
+        "bytes": 18694
+      },
+      {
+        "input": "src/app/app.routes.ts",
+        "bytes": 12172
+      },
+      {
+        "input": "src/styles-tail.css",
+        "bytes": 11185
+      },
+      {
+        "input": "src/portals.css",
+        "bytes": 11082
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+platform-browser@2_ba6246a7f2b4019ef6bc8d4bee6f2a5b/node_modules/@angular/platform-browser/fesm2022/_dom_renderer-chunk.mjs",
+        "bytes": 11037
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+router@22.2.4_@ang_9b5d622b0bb4adcae376e6f89cd9ca2f/node_modules/@angular/router/fesm2022/_router_module-chunk.mjs",
+        "bytes": 10698
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+core@22.2.4_@angular+compiler@22.2.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/_resource-chunk.mjs",
+        "bytes": 8113
+      },
+      {
+        "input": "node_modules/.pnpm/@angular+common@22.2.4_@ang_7ea9f4e30ad2714b6d6b85e05e758550/node_modules/@angular/common/fesm2022/http.mjs",
+        "bytes": 7229
+      },
+      {
+        "input": "src/icons.css",
+        "bytes": 5890
+      }
+    ]
+  }
+]

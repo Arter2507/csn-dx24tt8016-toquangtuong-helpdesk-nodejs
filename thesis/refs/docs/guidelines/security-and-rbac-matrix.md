@@ -1,6 +1,6 @@
 # Ma trận Phân quyền & Bảo mật (Security & RBAC Matrix) — Trạm Hỗ Trợ
 
-> **Nguồn đối chiếu thực tế:** `local/src/backend/src/modules/organizations/permissions.js`, `local/src/backend/src/modules/tickets/ticket-access.js`, `local/src/backend/src/app.js`, `local/src/frontend/src/app/app.routes.ts`, `local/src/frontend/src/app/core/auth/session.ts`.
+> **Nguồn đối chiếu thực tế:** `src/backend/src/modules/organizations/permissions.js`, `src/backend/src/modules/tickets/ticket-access.js`, `src/backend/src/app.js`, `src/frontend/src/app/app.routes.ts`, `src/frontend/src/app/core/auth/session.ts`.
 
 ---
 

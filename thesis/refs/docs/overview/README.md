@@ -1,12 +1,12 @@
 # Tổng quan & Bản đồ Dự án — Trạm Hỗ Trợ (Helpdesk System)
 
-> **Phiên bản** 1.3.0. Tài liệu của đồ án.
+> **Phiên bản** 1.7.0 · [Sitemap](sitemap.md) · [Khởi chạy và tài khoản demo](../../../../README.md#demo)
 
 ---
 
 ## 1. Giới thiệu & Mục tiêu Hệ thống
 
-**Trạm Hỗ Trợ** là ứng dụng web quản lý hỗ trợ kỹ thuật, gồm cổng trợ giúp cho người gửi yêu cầu và không gian tác nghiệp cho đội ngũ hỗ trợ. Frontend Angular giao tiếp với API REST Express. Chế độ máy chủ yêu cầu MySQL. Backend dùng `mysql2` và SQL trong lúc chạy, Prisma quản lý schema, migration và seed.
+**Trạm Hỗ Trợ** là ứng dụng web quản lý hỗ trợ kỹ thuật, gồm cổng trợ giúp cho người gửi yêu cầu và Cổng quản lý cho đội ngũ hỗ trợ. Frontend Angular giao tiếp với API REST Express. Chế độ máy chủ yêu cầu MySQL. Backend dùng `mysql2` và SQL trong lúc chạy, Prisma quản lý schema, migration và seed.
 
 ### Bảng tổng quan chức năng hiện tại
 
@@ -25,7 +25,7 @@
 | Nhiệm vụ | Nhân sự có quyền task | Tạo và cập nhật nhiệm vụ, giao người phụ trách, hạn ngày, mức ưu tiên, checklist, liên kết ticket và nhắc việc cá nhân theo phạm vi. | `features/tasks`; backend `tasks` |
 | Dashboard và báo cáo | Dashboard thay đổi theo vai trò; ADMIN có báo cáo | Tổng quan theo vai trò, hàng đợi điều phối, khối lượng kỹ thuật viên, lọc và thống kê ticket theo thời gian, danh mục, đơn vị người gửi, kỹ thuật viên và SLA; xuất bảng tính ở giao diện báo cáo. | `features/overview`; backend `tickets/reports.routes.js`, `tickets/actions.js` |
 | Sao lưu và phục hồi | ADMIN | Tạo bản sao lưu, xem/tải/xóa bản lưu, cấu hình lịch và khôi phục dữ liệu có xác nhận. Giao diện kiểm tra lịch tự động khi phiên admin hoạt động. | `features/backups`; backend `backups` |
-| Vận hành hệ thống | Quản trị triển khai | Cấu hình Docker phát triển/production, reverse proxy Caddy, volume dữ liệu, bảo trì ghi và tác vụ nền định kỳ. | `docker/`; backend `server.js`, `backups/maintenance.js` |
+| Vận hành hệ thống | Quản trị triển khai | Cấu hình Docker phát triển/production, reverse proxy Nginx, volume dữ liệu, bảo trì ghi và tác vụ nền định kỳ. | `docker/`; backend `server.js`, `backups/maintenance.js` |
 
 ### Vai trò chính
 
@@ -46,88 +46,29 @@ Người gửi tạo ticket → backend xác thực thành viên, kiểm tra dan
 
 ---
 
-## 2. Sơ đồ Cây Thư mục Dự án (`local/`)
+## 2. Cấu trúc thư mục gốc
 
 ```text
-local/
-├── .ai/                              # Quy tắc làm việc & chuẩn mã nguồn cho AI Agent
-│   └── rules/
-│       ├── working-rules.md          # Quy tắc phạm vi local/, nhánh Git, đồng bộ repo
-│       └── source-code.md            # Quy ước kiến trúc Backend/Frontend & bảo mật
-├── docker/                           # Cấu hình Docker Compose cho Dev & Production
-│   ├── compose.yaml                  # Stack Dev (MySQL 8.4 + Express watch + Angular dev + watch)
-│   ├── compose.prod.yaml             # Stack Prod (MySQL 8.4 + Express + Caddy HTTPS reverse proxy)
-│   ├── backend.Dockerfile            # Image Node.js cho Express API & Prisma
-│   ├── frontend.Dockerfile           # Multi-stage Dockerfile (dev server / Caddy static)
-│   ├── Caddyfile                     # Reverse proxy /api/* và SPA fallback + nén (trừ SSE)
-│   ├── .env.example / .env.production.example
-│   ├── README.md                     # Hướng dẫn chạy Docker Dev
-│   └── production.md                 # Hướng dẫn triển khai Production HTTPS
-├── docs/                             # Bộ tài liệu kỹ thuật chuẩn (tài liệu hiện tại)
-│   ├── overview/                     # Tổng quan, bản đồ dự án, tech stack
-│   ├── specs/                        # Đặc tả chức năng (SRS) & luồng người dùng (User Flows)
-│   ├── system-design/                # Kiến trúc hệ thống, thiết kế CSDL & đặc tả API
-│   └── guidelines/                   # Quy chuẩn mã nguồn & ma trận phân quyền RBAC
-├── documents/                        # Tài liệu đồ án, bản thảo kế hoạch & thiết kế UI gốc
-│   ├── diagrams/                     # Sơ đồ Use-case, Activity (.drawio, .png)
-│   ├── markdown/                     # Các bản kế hoạch kỹ thuật (IAM/RBAC, SLA, Đa kênh, API/DB demo)
-│   ├── Phase-1-Design-UI/            # Design System, UX/UI Kit & quy định linh vật Mèo
-│   ├── docx/, pdf/, xlsx/            # Biểu mẫu báo cáo, rubric, kế hoạch đề tài
-├── output/playwright/                # Bộ kiểm thử E2E Playwright & log chạy thử
-├── progress-report/                  # Báo cáo tiến độ theo mốc ngày
-├── setup/
-│   └── docker.mjs                    # Script điều phối `pnpm dev`, `build`, `check`, `stop`
+.
+├── docker/                 # Docker Compose, Dockerfile và cấu hình Nginx
+├── scripts/                # Kiểm chứng HTTPS, SMTP và tải dài hạn
+├── setup/                  # Lệnh chạy Docker và phục hồi hệ thống
 ├── src/
-│   ├── README.md                     # Hướng dẫn kỹ thuật & kiểm thử chi tiết
-│   ├── backend/                      # Express 5 REST API (ESM)
-│   │   ├── prisma/                   # schema.prisma, seed.js và migrations/
-│   │   ├── scripts/                  # check-syntax, clean-cache, docker-init-db, import-faq...
-│   │   ├── sql/                      # SQL thuần tham chiếu (tram-ho-tro-schema.sql, sample-data...)
-│   │   ├── test/                     # Unit & Integration test (`node --test`)
-│   │   └── src/
-│   │       ├── app.js                # Khai báo middleware toàn cục & mount tất cả routes `/api/v1`
-│   │       ├── server.js             # Khởi động HTTP server & background jobs (SLA, Mail)
-│   │       ├── configs/env.js        # Đọc và chuẩn hóa biến môi trường
-│   │       ├── database/pool.js      # Kết nối MySQL2 Pool
-│   │       ├── middlewares/          # error.js (AppError -> JSON), validate.js (Zod)
-│   │       ├── shared/               # errors.js, async-resource.routes.js, archive.js, batch-state.js
-│   │       └── modules/              # Các module nghiệp vụ tách biệt
-│   │           ├── accounts/         # Hồ sơ cá nhân (profile.routes.js) & danh bạ/chuyên môn (accounts.routes.js)
-│   │           ├── auth/             # Đăng ký, kích hoạt, đăng nhập JWT/Cookie, refresh rotation
-│   │           ├── backups/          # Tạo ZIP, tải về, lịch tự động, khôi phục & maintenance lock
-│   │           ├── categories/       # Danh mục dịch vụ cha-con (Route -> Controller -> Service -> Repo)
-│   │           ├── knowledge/        # Cơ sở tri thức (PUBLIC/INTERNAL, Fulltext search)
-│   │           ├── notifications/    # SSE stream, Inbox, SLA warnings job, Outgoing & Inbound mail
-│   │           ├── organizations/    # Tổ chức, nhân sự, cây đơn vị, phân quyền RBAC, token kích hoạt
-│   │           ├── sla/              # Chính sách SLA, lịch làm việc tuần/ngày lễ, tính hạn UTC+7
-│   │           ├── tasks/            # Nhiệm vụ nhóm (TODO/DOING/DONE, optimistic lock)
-│   │           ├── tickets/          # Yêu cầu hỗ trợ, state machine, comment/chat, đính kèm, đánh số, batch
-│   │           └── users/            # Dữ liệu/schema người dùng cho chế độ demo
-│   └── frontend/                     # Angular 22 Standalone SPA (Signals + Vite + Vitest)
-│       ├── public/                   # Fonts (Chivo), favicon & bộ minh họa mascot Trạm Hỗ Trợ
-│       └── src/app/
-│           ├── app.config.ts         # Router, HttpClient + interceptor renewSession, I18n
-│           ├── app.routes.ts         # Định tuyến bảo vệ bằng `requireSession` & role `data.access`
-│           ├── core/                 # auth/session.ts, http/ (api-response, network-progress), i18n/, preferences/
-│           ├── layout/               # Khung giao diện chính (shell.ts / shell.html)
-│           ├── shared/               # data/ (workspace.service, iam, types, labels), date/, ui/ (loading, row-menu, batch)
-│           └── features/             # Các phân hệ màn hình theo tính năng
-│               ├── auth/             # Login & Onboarding (register, activate, pending-assignment)
-│               ├── backups/          # Quản lý sao lưu, khôi phục & lịch tự động
-│               ├── categories/       # Quản lý loại phiếu & danh mục dịch vụ
-│               ├── directory/        # Danh mục chung (nhân sự + loại phiếu)
-│               ├── knowledge/        # Cổng tra cứu KB & KnowledgeLinks (gợi ý / picker)
-│               ├── notifications/    # Chuông thông báo SSE & trang Hộp thư thông báo
-│               ├── organization/     # Cơ cấu tổ chức (cây đơn vị, sơ đồ liên kết) & Nhân sự
-│               ├── overview/         # Dashboard Admin, RoleDashboard (Tech/User), Reports
-│               ├── profile/          # Hồ sơ cá nhân, đổi mật khẩu, ảnh đại diện
-│               ├── settings/         # Cài đặt chung, Quy tắc đánh số phiếu, Cài đặt SLA
-│               ├── tasks/            # Nhiệm vụ nhóm (Điều phối, Kanban, Lịch, Danh sách, liên kết phiếu)
-│               └── workspace/        # Quản lý Ticket, QuickTicket modal, BulkActions, Live Chat
-└── package.json                      # Workspace scripts (`pnpm dev`, `build`, `check`, `stop`)
+│   ├── backend/             # Express, MySQL, Prisma và kiểm thử API
+│   └── frontend/            # Angular, assets và kiểm thử giao diện
+├── progress-report/         # Báo cáo tiến độ theo ngày
+└── thesis/
+    ├── abs/                # Video và trình chiếu
+    ├── doc/                 # Báo cáo và biểu mẫu Word
+    ├── pdf/                 # Quy định và phiếu đánh giá
+    └── refs/
+        ├── docs/            # Đặc tả, thiết kế hệ thống và kiểm thử
+        ├── diagrams/        # Sơ đồ có thể chỉnh sửa
+        ├── ui-design/       # Mẫu thiết kế và ảnh báo cáo theo chương
+        └── markdown/        # Tài liệu nghiệp vụ tham khảo
 ```
 
----
+Khởi chạy `pnpm dev` từ thư mục gốc. [Hướng dẫn cài đặt](../../../../README.md#6-cài-đặt-và-chạy-chương-trình) · [Bằng chứng kiểm thử](../testing/README.md)
 
 ## 3. Vai trò Từng Module Chính
 

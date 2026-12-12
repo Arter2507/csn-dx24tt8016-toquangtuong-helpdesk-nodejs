@@ -1,5 +1,10 @@
 # Lịch sử phiên bản Trạm Hỗ Trợ
 
+## 1.7.0 — 13/12/2026
+
+- Thêm môi trường demo riêng với bốn tài khoản theo vai trò.
+- Bổ sung sitemap hai cổng, cập nhật hướng dẫn khởi động và tài liệu kỹ thuật.
+
 ## 1.6.0 — 12/12/2026
 
 - Nginx phục vụ Angular và chuyển tiếp API cùng origin qua HTTPS. Bổ sung kiểm tra TLS, SMTP và tải kéo dài.

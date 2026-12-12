@@ -4,7 +4,7 @@
 
 ### Thêm nhân sự
 
-1. Trong cổng quản trị, mở **Danh mục → Nhân sự → Thêm nhân sự**.
+1. Trong Cổng quản lý, mở **Danh mục → Nhân sự → Thêm nhân sự**.
 2. Nhập email công việc, sau đó chọn phòng ban, chức vụ và vai trò cho đợt công tác.
 3. Khi email đã có tài khoản, kiểm tra thông tin trong hộp xác nhận trước khi lưu. Tùy trường hợp, hệ thống hiện tên chủ tài khoản, chức vụ gần nhất hoặc lý do đã khóa. Thông tin cá nhân lấy từ tài khoản đã có. Bạn có thể chọn gửi email thông báo cấp quyền.
 4. Với email chưa đăng ký, chọn gửi email kích hoạt nếu muốn cấp mật khẩu tạm qua SMTP. Hồ sơ mới ở trạng thái chờ kích hoạt.
@@ -56,4 +56,4 @@ Quản trị viên hoặc điều phối viên mở **Hỗ trợ trực tuyến*
 
 [Ảnh thông báo email sai định dạng](../testing/evidence/retest/DEF-02-email-sai-co-giai-thich.png)
 
-Xem [thiết kế hệ thống](../system-design/SYSTEM_DESIGN.md), [danh mục ảnh](../testing/UI_SCREENSHOT_INDEX.md) và [báo cáo nghiệm thu](../testing/TEST_ACCEPTANCE_REPORT.md).
+Xem [thiết kế hệ thống](../system-design/system-design.md), [danh mục ảnh](../testing/ui-screenshot-index.md) và [báo cáo nghiệm thu](../testing/test-acceptance-report.md).

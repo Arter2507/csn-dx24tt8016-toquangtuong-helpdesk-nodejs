@@ -1,3 +1,5 @@
+> Tư liệu lịch sử v1.3.0. [Sitemap hiện hành](../docs/overview/sitemap.md).
+
 # Thiết kế giao diện v1.3.0
 
 **Đề tài** — Thiết kế website quản lý yêu cầu hỗ trợ kỹ thuật
@@ -29,7 +31,7 @@
 4. Người dùng cuối có thể tra cứu Help Center. Kỹ thuật viên chuyển được giữa hai cổng và chỉ thấy phiếu được giao hoặc phiếu do mình gửi theo quy tắc hiện có. Admin thực hiện thao tác quản lý theo quyền đã được API kiểm tra.
 5. Thư mục dùng loại phiếu trực tiếp để tránh đếm trùng danh mục cha và con. Năm và tháng dựa theo ngày tạo tại múi giờ Việt Nam. Nhóm phòng ban theo đơn vị hiện tại của người gửi, với nhóm riêng cho người chưa gán đơn vị. Bảng đã lọc mở ngay trong thư mục, giữ điều hướng, tìm kiếm và phân trang tại chỗ.
 6. Nhiệm vụ nhóm mở ở Bảng điều phối. Các tab kế tiếp là Bảng công việc, Lịch và Danh sách. Khi tạo nhiệm vụ, có thể tìm và gắn tới 20 phiếu đang có. Mã phiếu mở chi tiết và trạng thái lấy trực tiếp từ phiếu liên kết.
-7. Admin quản lý phòng ban tại tab **Phòng ban** thuộc **Cài đặt → Tổ chức**. Gán vai trò và đọc mô tả quyền tại ô chọn vai trò trong hồ sơ nhân sự. Đường dẫn cũ `/admin-management/roles` chuyển về **Nhân sự**. [Ma trận quyền theo tài nguyên](../docs/guidelines/SECURITY_AND_RBAC_MATRIX.md)
+7. Admin quản lý phòng ban tại tab **Phòng ban** thuộc **Cài đặt → Tổ chức**. Gán vai trò và đọc mô tả quyền tại ô chọn vai trò trong hồ sơ nhân sự. Đường dẫn cũ `/admin-management/roles` chuyển về **Nhân sự**. [Ma trận quyền theo tài nguyên](../docs/guidelines/security-and-rbac-matrix.md)
 
 ## Giao diện
 
@@ -39,7 +41,7 @@
 - Tám bộ màu gồm navy, cam đào, hồng phấn, lavender, xanh lá dịu, vàng mật ong, xám khói và xanh ngọc. Mỗi bộ có màu dùng riêng cho sáng và tối.
 - Kính mờ dùng bốn ảnh sáng và năm ảnh tối. Khung xem trước có tỷ lệ ngang 16:9. Ảnh nền lấp đầy cửa sổ và giữ hướng gốc. Hộp thoại, danh sách gợi ý và menu dùng nền đặc theo chế độ màu để đọc chữ rõ. Trình duyệt ghi nhớ bộ màu, chế độ hiển thị và ảnh đã chọn.
 - Bảng phiếu, nhân sự và kho hướng dẫn hỗ trợ mở menu thao tác từ nút trên dòng hoặc bằng chuột phải. Kho hướng dẫn có mở, sửa và lưu trữ ngay từ bảng. Trình soạn có in đậm, in nghiêng, tiêu đề, danh sách, chèn ảnh và xem trước.
-- Xem thêm [quy tắc thiết kế](../docs/system-design/SYSTEM_DESIGN.md) và [kiến trúc hệ thống](../docs/system-design/SYSTEM_ARCHITECTURE.md).
+- Xem thêm [quy tắc thiết kế](../docs/system-design/system-design.md) và [kiến trúc hệ thống](../docs/system-design/system-architecture.md).
 
 ## Kịch bản nghiệm thu
 

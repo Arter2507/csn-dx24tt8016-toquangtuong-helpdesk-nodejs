@@ -1,0 +1,135 @@
+{
+  "runId": "897ed61d7b",
+  "project": "tram-ho-tro-production-qa",
+  "origin": "https://localhost",
+  "durationSeconds": 90,
+  "concurrency": 8,
+  "startedAt": "2026-12-10T17:47:16.491Z",
+  "endedAt": "2026-12-10T17:48:50.043Z",
+  "samples": [
+    {
+      "minute": 0,
+      "seconds": 2,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 2.72,
+          "memory": "18.33MiB / 128MiB",
+          "memoryPercent": 14.32,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 24.42,
+          "memory": "78.52MiB / 512MiB",
+          "memoryPercent": 15.34,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 16,
+          "memory": "320.6MiB / 768MiB",
+          "memoryPercent": 41.75,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 1,
+      "seconds": 62,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 1.87,
+          "memory": "18.77MiB / 128MiB",
+          "memoryPercent": 14.66,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 6.61,
+          "memory": "83.29MiB / 512MiB",
+          "memoryPercent": 16.27,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 18.76,
+          "memory": "321.9MiB / 768MiB",
+          "memoryPercent": 41.91,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    },
+    {
+      "minute": 1.5,
+      "seconds": 93,
+      "containers": {
+        "frontend": {
+          "cpuPercent": 0.09,
+          "memory": "18.64MiB / 128MiB",
+          "memoryPercent": 14.57,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "backend": {
+          "cpuPercent": 3.31,
+          "memory": "83.32MiB / 512MiB",
+          "memoryPercent": 16.27,
+          "oomKilled": false,
+          "restarts": 0
+        },
+        "db": {
+          "cpuPercent": 6.87,
+          "memory": "322.1MiB / 768MiB",
+          "memoryPercent": 41.94,
+          "oomKilled": false,
+          "restarts": 0
+        }
+      }
+    }
+  ],
+  "api": {
+    "ticket:create": {
+      "success": 40,
+      "errors": 0,
+      "totalMs": 1422.8350999999993,
+      "maxMs": 101.17420000000857
+    },
+    "ticket:list": {
+      "success": 467,
+      "errors": 0,
+      "totalMs": 11551.615199999927,
+      "maxMs": 70.15739999999641
+    },
+    "faq:search": {
+      "success": 467,
+      "errors": 0,
+      "totalMs": 15726.708799999986,
+      "maxMs": 106.68880000000354
+    },
+    "news:search": {
+      "success": 467,
+      "errors": 0,
+      "totalMs": 14791.021099999922,
+      "maxMs": 90.20150000000285
+    },
+    "ticket:detail": {
+      "success": 467,
+      "errors": 0,
+      "totalMs": 11724.790199999916,
+      "maxMs": 75.96130000000267
+    }
+  },
+  "sse": {
+    "connections": 1,
+    "frames": 94,
+    "maxGapMs": 1023.6440000000002
+  },
+  "errors": [],
+  "totals": {
+    "success": 1908,
+    "errors": 0,
+    "errorRate": 0
+  }
+}

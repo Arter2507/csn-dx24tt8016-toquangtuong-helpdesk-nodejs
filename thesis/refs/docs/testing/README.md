@@ -1,14 +1,28 @@
 # Kiểm thử nghiệm thu Trạm Hỗ Trợ
 
-- [Danh mục ca kiểm thử](TEST_CASES.md) và [bảng Excel đọc được](test_cases.csv).
-- [Báo cáo nghiệm thu](TEST_ACCEPTANCE_REPORT.md).
-- [Hướng dẫn các chức năng mới](../guidelines/HUONG_DAN_CHUC_NANG_MOI.md) và [thiết kế vòng đời nhân sự](../system-design/SYSTEM_DESIGN.md).
-- [Chương kiểm thử mẫu bằng Word](Mau_chuong_kiem_thu_Tran_Ho_Tro.docx).
-- [Kiểm thử bổ sung đăng ký, mật khẩu và dữ liệu nhập](VALIDATION_SUPPLEMENT.md).
+[Chỉ mục](../README.md) · [Sitemap hiện hành](../overview/sitemap.md) · [Tài khoản demo](../../../../README.md#demo)
+
+- [Danh mục ca kiểm thử](test-cases.md) và [bảng Excel đọc được](test_cases.csv).
+- [Báo cáo nghiệm thu](test-acceptance-report.md).
+- [Hướng dẫn các chức năng mới](../guidelines/huong-dan-chuc-nang-moi.md) và [thiết kế vòng đời nhân sự](../system-design/system-design.md).
+- [Chương kiểm thử mẫu bằng Word](mau-chuong-kiem-thu-tram-ho-tro.docx).
+- [Kiểm thử bổ sung đăng ký, mật khẩu và dữ liệu nhập](validation-supplement.md).
 - [Bằng chứng lỗi DEF-01 có chú thích](evidence/annotated/DEF-01-quyen-xem-hang-doi.png) và [ảnh lỗi đăng ký DEF-02](evidence/annotated/DEF-02-email-sai-khong-giai-thich.png).
-- [Ảnh giao diện phục vụ quyển báo cáo](UI_SCREENSHOT_INDEX.md).
+- [Ảnh giao diện phục vụ quyển báo cáo](ui-screenshot-index.md).
 - [Kết quả Newman HTML](evidence/postman/postman_report.html) và [dữ liệu JSON](evidence/postman/postman_results.json).
 - [Collection](postman/IT_Helpdesk_API.postman_collection.json) và [môi trường Postman](postman/IT_Helpdesk_Local.postman_environment.json).
+
+## Kiểm tra môi trường demo v1.7.0 ngày 13/12/2026
+
+Khởi chạy `pnpm demo` và kiểm tra qua proxy tại cổng 4290. Dữ liệu nằm trong schema `helpdesk_demo`.
+
+| Kiểm tra | Kết quả thực đo |
+| --- | --- |
+| POST /api/v1/auth/login với bốn tài khoản trong README | HTTP 200 cho từng tài khoản, lần lượt đúng ADMIN, DISPATCHER, TECHNICIAN và USER |
+| GET /api/v1/tickets/technicians?categoryId=2 với ngocmai | HTTP 200, có Trần Minh Khang trong danh sách chuyên môn Mạng |
+| Cùng truy vấn với anhduy | HTTP 403, không trả danh sách kỹ thuật viên |
+
+Mã 2 là ID danh mục Mạng của lần chạy này. Khi tạo lại báo cáo từ dữ liệu lưu trước đây, đặt `QA_APP_VERSION` theo phiên bản lúc thu thập. Các kết quả lịch sử bên dưới không được tính lại từ ba phép kiểm tra này.
 
 ## Chạy lại
 

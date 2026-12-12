@@ -15,7 +15,7 @@ Môi trường quan sát được gồm Edge 158.0.4370.61, Docker Engine 29.10.
 | TECHNICIAN | Trần Minh Khang | TC_UI_AUTH_06 | Pass |
 | USER | Phạm Hoàng Anh Duy | TC_UI_AUTH_07 | Pass |
 
-Phương pháp và điều kiện tái lập xem tại [hướng dẫn chạy](README.md). Đối chiếu từng ca tại [Test Cases](TEST_CASES.md) hoặc [CSV](test_cases.csv).
+Phương pháp và điều kiện tái lập xem tại [hướng dẫn chạy](README.md). Đối chiếu từng ca tại [Test Cases](test-cases.md) hoặc [CSV](test_cases.csv).
 
 
 ## 2. Kết quả thực thi
@@ -33,7 +33,7 @@ Tỷ lệ đạt = Pass / (Pass + Fail). Blocked là ca thiếu điều kiện h
 
 **Các ca Fail** TC_UI_SPEC_01 đối chiếu quyền xem phiếu với SRS, TC_VAL_11 kiểm tra thông báo email sai trên form đăng ký. Xem mục 6 để đọc kết quả và ảnh khoanh vùng.
 
-[Bảng kiểm thử bổ sung về đăng ký, email, mật khẩu, dữ liệu nhập và SMTP](VALIDATION_SUPPLEMENT.md).
+[Bảng kiểm thử bổ sung về đăng ký, email, mật khẩu, dữ liệu nhập và SMTP](validation-supplement.md).
 
 
 ### Theo phân hệ
@@ -211,7 +211,7 @@ Newman thực thi 103 yêu cầu và 470 điều kiện xác nhận. Trung vị 
 ## 5. Ảnh giao diện tiêu biểu
 
 
-Bộ ảnh giữ kích thước viewport và có thể dùng trực tiếp trong báo cáo. [Danh mục đầy đủ 46 ảnh](UI_SCREENSHOT_INDEX.md).
+Bộ ảnh giữ kích thước viewport và có thể dùng trực tiếp trong báo cáo. [Danh mục đầy đủ 46 ảnh](ui-screenshot-index.md).
 
 ### Màn hình đăng nhập và điều hướng người chưa có phiên
 
@@ -280,7 +280,7 @@ Ca TC_UI_VIEW_10 · 1440×900. [21-bao-cao-va-thong-ke.png](evidence/ui_passed/2
 
 ### DEF-01 · Phạm vi xem phiếu trong SRS lệch với hàng đợi hiện hành
 
-API /api/v1/tickets/61 trả HTTP 200 cho chuyên viên. Phiếu chưa có người xử lý và do người khác tạo. Giao diện đã hiển thị tiêu đề phiếu. SRS ghi chỉ xem phiếu được giao hoặc do chính mình gửi, trong khi README.local.md mô tả hàng đợi hợp lệ theo đơn vị và chuyên môn. Đây là sai lệch ghi nhận trong lần chạy đầu. [SRS](../specs/SRS_FUNCTIONAL_SPECS.md) · [Log](evidence/error_logs/DEF-01-quyen-xem-hang-doi.json)
+API /api/v1/tickets/61 trả HTTP 200 cho chuyên viên. Phiếu chưa có người xử lý và do người khác tạo. Giao diện đã hiển thị tiêu đề phiếu. SRS ghi chỉ xem phiếu được giao hoặc do chính mình gửi, trong khi README.local.md mô tả hàng đợi hợp lệ theo đơn vị và chuyên môn. Đây là sai lệch ghi nhận trong lần chạy đầu. [SRS](../specs/srs-functional-specs.md) · [Log](evidence/error_logs/DEF-01-quyen-xem-hang-doi.json)
 
 ![Sai lệch đặc tả quyền xem phiếu trong hàng đợi](evidence/annotated/DEF-01-quyen-xem-hang-doi.png)
 

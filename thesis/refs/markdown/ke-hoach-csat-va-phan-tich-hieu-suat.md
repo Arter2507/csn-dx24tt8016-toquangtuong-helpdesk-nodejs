@@ -2,7 +2,7 @@
 
 > **Trạng thái:** `[Draft / Planned]` · **Ngày lập:** 27/11/2026 · **Nhánh:** `local`
 >
-> **Phạm vi tích hợp:** Mở rộng trang `/reports` (`local/src/frontend/src/app/features/overview/reports.html` & `pages.ts`) và bổ sung module khảo sát CSAT gắn với vòng đời Ticket (`RESOLVED` / `CLOSED`).
+> **Phạm vi tích hợp:** Mở rộng trang `/reports` (`src/frontend/src/app/features/overview/reports.html` & `pages.ts`) và bổ sung module khảo sát CSAT gắn với vòng đời Ticket (`RESOLVED` / `CLOSED`).
 
 ---
 

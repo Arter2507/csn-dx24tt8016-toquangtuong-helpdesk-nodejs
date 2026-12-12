@@ -1,6 +1,6 @@
 # Thiết kế Cơ sở Dữ liệu (Database Design) — Trạm Hỗ Trợ
 
-> **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `local/src/backend/prisma/schema.prisma` và các bản migration trong `local/src/backend/prisma/migrations/`.
+> **Hệ quản trị:** MySQL 8.4 (`utf8mb4`) · **Nguồn đối chiếu 1-1:** `src/backend/prisma/schema.prisma` và các bản migration trong `src/backend/prisma/migrations/`.
 > Schema Prisma hiện có **37 model**. ERD dưới đây thể hiện các bảng chính của các luồng nghiệp vụ.
 
 ---
@@ -128,7 +128,7 @@ Chỉ mục tra cứu gồm `idx_members_org_role(organization_id, role)`, `idx_
 | `joined_at`, `left_at` | `DATETIME(3)` | Thời điểm mở và kết thúc đợt công tác |
 | `joined_by`, `ended_by` | `BIGINT UNSIGNED` | Mã người cấp và thu hồi quyền, có thể trống trong bản ghi chuyển đổi |
 
-Chỉ mục `idx_membership_periods_user(user_id, left_at, id)` hỗ trợ tra cứu lịch sử của từng tài khoản. Hệ thống ghi đợt kết thúc và cập nhật trạng thái hiện hành trong cùng giao dịch. [Thiết kế vòng đời nhân sự](SYSTEM_DESIGN.md)
+Chỉ mục `idx_membership_periods_user(user_id, left_at, id)` hỗ trợ tra cứu lịch sử của từng tài khoản. Hệ thống ghi đợt kết thúc và cập nhật trạng thái hiện hành trong cùng giao dịch. [Thiết kế vòng đời nhân sự](system-design.md)
 
 #### Bảng `auth_sessions` — Phiên đăng nhập & Refresh Token
 | Cột | Kiểu dữ liệu | Ràng buộc / Index | Mô tả |
