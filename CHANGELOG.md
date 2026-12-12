@@ -1,5 +1,10 @@
 # Lịch sử phiên bản Trạm Hỗ Trợ
 
+## 1.5.0 — 12/12/2026
+
+- Bổ sung lệnh pnpm bench:dev để đo HTML, JavaScript, API trực tiếp và qua proxy, kèm RAM khả dụng.
+- Hướng dẫn kiểm tra dịch vụ khi Compose Watch giữ terminal mở.
+
 ## 1.4.0 — 12/12/2026
 
 - Tải các trang chức năng và từ điển đầy đủ khi cần. Tách CSS và rút gọn bộ biểu tượng.

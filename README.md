@@ -1,4 +1,4 @@
-# Trạm Hỗ Trợ v1.4.0
+# Trạm Hỗ Trợ v1.5.0
 
 > Tiếp nhận hỗ trợ yêu cầu kỹ thuật
 
@@ -102,3 +102,5 @@ Docker áp dụng Prisma migration và nhập FAQ/Tin tức & Hướng dẫn the
 ## 8. Tài liệu tham khảo
 
 Tài liệu đồ án và tài liệu tham khảo được sắp xếp trong `thesis/` (`doc/`, `pdf/`, `html/`, `abs/`, `refs/`). Các tệp tham khảo, đặc tả và sơ đồ lưu tại `thesis/refs/`. Bộ ảnh giao diện dành cho Chương 4 nằm trong [Danh mục ảnh Chương 4](thesis/refs/ui-design/report-figures/chapter-4/README.md).
+
+Đo thời gian phản hồi khi đang chạy Docker bằng "pnpm bench:dev".

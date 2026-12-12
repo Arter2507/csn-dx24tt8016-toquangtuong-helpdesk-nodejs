@@ -98,6 +98,7 @@ try {
     if (action === 'dev') {
       // Keep Compose's interactive shortcuts from toggling watch or detaching.
       process.env.COMPOSE_MENU = 'false';
+      console.log('Watch giữ terminal mở. Nếu dịch vụ đã chạy, Compose có thể không in lại URL. Kiểm tra ở terminal khác bằng pnpm bench:dev.');
       run([...compose, 'up', '--build', '--remove-orphans', '--watch']);
     } else if (action === 'build') {
       run([...compose, 'build']);
